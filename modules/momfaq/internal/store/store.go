@@ -248,6 +248,21 @@ CREATE TABLE IF NOT EXISTS share_events (
 );
 CREATE INDEX IF NOT EXISTS idx_share_events_kind ON share_events(kind, ts);
 CREATE INDEX IF NOT EXISTS idx_share_events_item ON share_events(item_id);
+
+-- 搜索同义词：同 group 的词互为别名，搜索时扩展成整组一起查。
+-- 用 INSERT OR IGNORE 预置制造现场常见叫法；用户可在库里自行增删。
+CREATE TABLE IF NOT EXISTS synonyms (
+  word  TEXT PRIMARY KEY,
+  grp   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_synonyms_grp ON synonyms(grp);
+INSERT OR IGNORE INTO synonyms(word, grp) VALUES
+  ('条码','barcode'),('条形码','barcode'),('barcode','barcode'),
+  ('工单','workorder'),('工令','workorder'),('work order','workorder'),
+  ('品检','qc'),('质检','qc'),('qc','qc'),('检验','qc'),
+  ('报工','report'),('回报','report'),
+  ('物料','material'),('料号','material'),('material','material'),
+  ('库存','inventory'),('仓库','inventory'),('inventory','inventory');
 `
 
 // Open 打开（必要时创建）数据库、建表并执行兼容迁移。
@@ -872,14 +887,59 @@ type SearchHit struct {
 }
 
 // Search 先用 FTS5 trigram 做子串检索（中文可用），短词回退标题 LIKE。
-func (s *Store) Search(query string, limit int) ([]SearchHit, error) {
-	if limit <= 0 || limit > 100 {
-		limit = 50
+// expandQuery 把查询词扩展成「原词 + 同义词替换后的变体」，原词永远排第一。
+// 例：词表里 条码/条形码/barcode 同组，查「条形码异常」会得到「条码异常」「barcode异常」。
+func (s *Store) expandQuery(query string) []string {
+	terms := []string{query}
+	seen := map[string]bool{strings.ToLower(query): true}
+
+	type pair struct{ word, grp string }
+	rows, err := s.db.Query(`SELECT word, grp FROM synonyms`)
+	if err != nil {
+		return terms
 	}
-	query = strings.TrimSpace(query)
-	if query == "" {
-		return []SearchHit{}, nil
+	pairs := []pair{}
+	groups := map[string][]string{}
+	for rows.Next() {
+		var w, g string
+		if rows.Scan(&w, &g) == nil && w != "" {
+			pairs = append(pairs, pair{w, g})
+			groups[g] = append(groups[g], w)
+		}
 	}
+	rows.Close()
+
+	lower := strings.ToLower(query)
+	hitGroups := map[string]bool{}
+	matchedWord := map[string]string{}
+	for _, p := range pairs {
+		if strings.Contains(lower, strings.ToLower(p.word)) {
+			hitGroups[p.grp] = true
+			// 记录该组里实际出现在查询中的词（较长的优先，避免「qc」抢在「品检」前）。
+			if cur, ok := matchedWord[p.grp]; !ok || len(p.word) > len(cur) {
+				matchedWord[p.grp] = p.word
+			}
+		}
+	}
+	for g := range hitGroups {
+		from := matchedWord[g]
+		for _, to := range groups[g] {
+			if strings.EqualFold(from, to) {
+				continue
+			}
+			variant := strings.ReplaceAll(query, from, to)
+			key := strings.ToLower(variant)
+			if variant != "" && !seen[key] {
+				seen[key] = true
+				terms = append(terms, variant)
+			}
+		}
+	}
+	return terms
+}
+
+// searchOne 对单个词做 FTS5 子串检索，无结果回退标题 LIKE。
+func (s *Store) searchOne(query string, limit int) []SearchHit {
 	out := []SearchHit{}
 	phrase := `"` + strings.ReplaceAll(query, `"`, `""`) + `"`
 	rows, err := s.db.Query(`SELECT item_id, lang, snippet(fts, 0, '<mark>', '</mark>', '…', 14)
@@ -896,13 +956,13 @@ func (s *Store) Search(query string, limit int) ([]SearchHit, error) {
 		rows.Close()
 	}
 	if len(out) > 0 {
-		return out, nil
+		return out
 	}
 	like := "%" + query + "%"
 	rows2, err := s.db.Query(`SELECT item_id, lang, title FROM item_translations
 		WHERE title LIKE ? LIMIT ?`, like, limit)
 	if err != nil {
-		return out, err
+		return out
 	}
 	defer rows2.Close()
 	for rows2.Next() {
@@ -914,6 +974,37 @@ func (s *Store) Search(query string, limit int) ([]SearchHit, error) {
 			h.Snippet = h.Snippet[:120] + "…"
 		}
 		out = append(out, h)
+	}
+	return out
+}
+
+func (s *Store) Search(query string, limit int) ([]SearchHit, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return []SearchHit{}, nil
+	}
+
+	// 原词命中优先；同义词变体只补充原词没找到的结果，按 item+lang 去重。
+	out := []SearchHit{}
+	seen := map[string]bool{}
+	for _, term := range s.expandQuery(query) {
+		for _, h := range s.searchOne(term, limit) {
+			key := h.ItemID + "\x00" + h.Lang
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, h)
+		}
+		if len(out) >= limit {
+			break
+		}
+	}
+	if len(out) > limit {
+		out = out[:limit]
 	}
 	return out, nil
 }
