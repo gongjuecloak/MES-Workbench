@@ -2,7 +2,7 @@ package routeflow
 
 // 入模成型(PROC-199) 的 MES 报工不是普通完工报工：必须先做「成型绑定」，
 // 即先扫模具、再扫产品条码，把模具/设备/条码绑到一起，MES 才允许报工。
-// 直接调 /mes/serial-no/resolve-operation-scan 会返回「条码不能在当前工序操作」。
+// 直接调 /mes/production-report/v2/scan 会返回「条码不能在当前工序操作」。
 //
 // 这里走 MES 官方两步：
 //  1. POST /mes/molding-bind-order/scan-code      —— 扫模具 + 产品，拿到成型任务

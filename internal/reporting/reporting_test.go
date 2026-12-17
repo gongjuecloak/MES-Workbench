@@ -3,7 +3,6 @@ package reporting
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -60,15 +59,15 @@ func TestProcessesUseSharedLoginAndAccountContext(t *testing.T) {
 	}
 }
 
-func TestExecuteResolveOperationScanAndReturnsReportIDs(t *testing.T) {
+func TestExecuteUsesOfficialV2ScanAndReturnsReportIDs(t *testing.T) {
 	const requestID = "01234567-89ab-4cde-8fab-0123456789ab"
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/mes/serial-no/resolve-operation-scan" || r.Method != http.MethodPost {
+		if r.URL.Path != "/mes/production-report/v2/scan" || r.Method != http.MethodPost {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		if len(body) != 4 || body["operationType"] != "REPORT" || body["processCode"] != "PROC-193" || body["workstationCode"] != "WS001" || body["scanCode"] != "SN-1" {
+		if body["requestId"] != requestID || body["scanCode"] != "SN-1" || body["processId"] != float64(204) || body["workstationCode"] != "WS001" {
 			t.Fatalf("unexpected scan body: %#v", body)
 		}
 		writeUpstream(w, map[string]any{
@@ -77,7 +76,7 @@ func TestExecuteResolveOperationScanAndReturnsReportIDs(t *testing.T) {
 		})
 	}))
 	defer upstream.Close()
-	body := `{"requestId":"` + requestID + `","scanCode":"SN-1","processId":204,"processCode":"PROC-193","processName":"裁切报工","workstationCode":"WS001","selectedTaskNo":""}`
+	body := `{"requestId":"` + requestID + `","scanCode":"SN-1","processId":204,"processName":"裁切报工","workstationCode":"WS001","selectedTaskNo":""}`
 	recorder := httptest.NewRecorder()
 	testServer(upstream).execute(recorder, httptest.NewRequest(http.MethodPost, "/api/execute", bytes.NewBufferString(body)))
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"status":"success"`) || !strings.Contains(recorder.Body.String(), `"reportId":9001`) || !strings.Contains(recorder.Body.String(), `"reportDetailIds":[9101]`) {
@@ -89,14 +88,6 @@ func TestExecuteAutoSelectsTheOnlyReportTask(t *testing.T) {
 	const requestID = "11111111-1111-4111-8111-111111111111"
 	var calls int
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/mes/process-task/getTaskDataById" {
-			json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": map[string]any{"taskNo": "T77"}})
-			return
-		}
-		if r.URL.Path == "/mes/report-collect-config/getReportConfigDataByTaskNo" {
-			json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": []any{}})
-			return
-		}
 		calls++
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -104,13 +95,13 @@ func TestExecuteAutoSelectsTheOnlyReportTask(t *testing.T) {
 			writeUpstream(w, map[string]any{"status": "NEEDS_SELECTION", "matches": []map[string]any{{"serialNo": "SN-2", "needsSelection": true, "candidates": []map[string]any{{"id": 77, "taskNo": "T77", "woNo": "WO-2"}}}}})
 			return
 		}
-		if r.URL.Path != "/mes/production-report-detail/commit-auto" || body["requestId"] != requestID || !strings.Contains(fmt.Sprint(body["serialNos"]), "candidateTaskNo:T77") {
-			t.Fatalf("unexpected commit: %v", body)
+		if body["selectedTaskNo"] != "T77" || body["requestId"] == requestID {
+			t.Fatalf("single task was not safely retried: %#v", body)
 		}
 		writeUpstream(w, map[string]any{"status": "COMPLETED", "successfulSerials": []map[string]any{{"serialNo": "SN-2", "taskId": 77, "taskNo": "T77", "reportId": 9002, "reportDetailIds": []int64{9102}}}})
 	}))
 	defer upstream.Close()
-	body := `{"requestId":"` + requestID + `","scanCode":"SN-2","processId":204,"processCode":"PROC-193","processName":"裁切报工","workstationCode":"WS001","selectedTaskNo":""}`
+	body := `{"requestId":"` + requestID + `","scanCode":"SN-2","processId":204,"processName":"裁切报工","workstationCode":"WS001","selectedTaskNo":""}`
 	recorder := httptest.NewRecorder()
 	testServer(upstream).execute(recorder, httptest.NewRequest(http.MethodPost, "/api/execute", bytes.NewBufferString(body)))
 	if recorder.Code != http.StatusOK || calls != 2 || !strings.Contains(recorder.Body.String(), `"status":"success"`) {
@@ -123,7 +114,7 @@ func TestExecuteDoesNotGuessRequiredCollectionData(t *testing.T) {
 		writeUpstream(w, map[string]any{"status": "INPUT_REQUIRED", "serial": map[string]any{"serialNo": "SN-3", "taskId": 9, "taskNo": "T9", "configurationVersion": "v1"}})
 	}))
 	defer upstream.Close()
-	body := `{"requestId":"22222222-2222-4222-8222-222222222222","scanCode":"SN-3","processId":204,"processCode":"PROC-193","processName":"裁切报工","workstationCode":"WS001","selectedTaskNo":""}`
+	body := `{"requestId":"22222222-2222-4222-8222-222222222222","scanCode":"SN-3","processId":204,"processName":"裁切报工","workstationCode":"WS001","selectedTaskNo":""}`
 	recorder := httptest.NewRecorder()
 	testServer(upstream).execute(recorder, httptest.NewRequest(http.MethodPost, "/api/execute", bytes.NewBufferString(body)))
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"status":"needs_input"`) || !strings.Contains(recorder.Body.String(), "未自动填写") {

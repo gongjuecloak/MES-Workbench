@@ -161,7 +161,7 @@ func registerResponsibility(ctx context.Context, config smomauth.Config, empCode
 		"requestId": id, "scanCode": empCode,
 		"processId": processID, "workstationCode": station,
 	})
-	raw, err := request(ctx, http.MethodPost, config.BaseURL+"/mes/serial-no/resolve-operation-scan", config.TenantID, config.Token, body)
+	raw, err := request(ctx, http.MethodPost, config.BaseURL+"/mes/production-report/v2/scan", config.TenantID, config.Token, body)
 	if err != nil {
 		return err
 	}

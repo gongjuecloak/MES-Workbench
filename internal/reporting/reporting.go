@@ -82,7 +82,6 @@ type responsibility struct {
 }
 
 type scanInput struct {
-	ProcessCode     string `json:"processCode"`
 	RequestID       string `json:"requestId"`
 	ScanCode        string `json:"scanCode"`
 	ProcessID       int64  `json:"processId"`
@@ -407,30 +406,14 @@ func (s *server) execute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) scan(ctx context.Context, config smomauth.Config, input scanInput) (scanResult, error) {
-	code := strings.TrimSpace(input.ProcessCode)
-	if code == "" {
-		raw, e := s.mes(ctx, config, http.MethodGet, "/mes/process-task/getReportableProcessList?processType=DISPATCH", nil)
-		if e != nil {
-			return scanResult{}, e
-		}
-		var list []struct {
-			ID   int64  `json:"id"`
-			Code string `json:"processCode"`
-		}
-		if json.Unmarshal(raw, &list) == nil {
-			for _, item := range list {
-				if item.ID == input.ProcessID {
-					code = strings.TrimSpace(item.Code)
-					break
-				}
-			}
-		}
+	body := map[string]any{
+		"requestId": input.RequestID, "scanCode": input.ScanCode,
+		"processId": input.ProcessID, "workstationCode": input.WorkstationCode,
 	}
-	if code == "" {
-		return scanResult{}, errors.New("缺少工序编码，请刷新工序后重选")
+	if input.SelectedTaskNo != "" {
+		body["selectedTaskNo"] = input.SelectedTaskNo
 	}
-	body := map[string]any{"scanCode": input.ScanCode, "operationType": "REPORT", "processCode": code, "workstationCode": input.WorkstationCode}
-	raw, err := s.mes(ctx, config, http.MethodPost, "/mes/serial-no/resolve-operation-scan", body)
+	raw, err := s.mes(ctx, config, http.MethodPost, "/mes/production-report/v2/scan", body)
 	if err != nil {
 		return scanResult{}, err
 	}
@@ -438,13 +421,7 @@ func (s *server) scan(ctx context.Context, config smomauth.Config, input scanInp
 	if json.Unmarshal(raw, &result) != nil {
 		return result, errors.New("SMOM 完工扫码响应无法解析")
 	}
-	if result.Status != "" && result.Status != "RESOLVED" && result.Status != "SUCCESS" && result.Status != "NEEDS_SELECTION" {
-		return result, nil
-	}
-	if len(result.SuccessfulSerials) > 0 || len(result.FailedSerials) > 0 {
-		return result, nil
-	}
-	return s.commitResolved(ctx, config, input, code, raw, result)
+	return result, nil
 }
 
 func responseFor(result scanResult, barcode string) executeResponse {
@@ -453,7 +430,7 @@ func responseFor(result scanResult, barcode string) executeResponse {
 		response.TaskID, response.TaskNo, response.WoNo, response.MaterialCode = result.Serial.TaskID, result.Serial.TaskNo, result.Serial.WoNo, result.Serial.MaterialCode
 	}
 	for _, item := range result.SuccessfulSerials {
-		if item.SerialNo == barcode && item.ReportID > 0 {
+		if item.SerialNo == barcode || response.ReportID == 0 {
 			response.Status, response.Message = "success", resultMessage(result, "完工报工完成")
 			response.TaskID, response.TaskNo, response.WoNo, response.MaterialCode = item.TaskID, item.TaskNo, item.WoNo, item.MaterialCode
 			response.ReportID, response.ReportDetailIDs = item.ReportID, item.ReportDetailIDs
@@ -467,7 +444,7 @@ func responseFor(result scanResult, barcode string) executeResponse {
 
 func optionsFor(result scanResult, barcode string) []reportTask {
 	for _, match := range result.Matches {
-		if match.SerialNo == barcode {
+		if match.SerialNo == barcode || len(result.Matches) == 1 {
 			return match.Candidates
 		}
 	}
