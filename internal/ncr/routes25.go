@@ -2,7 +2,7 @@ package ncr
 
 import (
 	"context"
-	"crypto/rand"
+
 	"fmt"
 	"net/url"
 	"smom-helper-workbench/internal/fast25"
@@ -224,12 +224,12 @@ func (s *server) measure25(ctx context.Context, token string, row *barcodeStatus
 	var body obj25
 	switch row.NextOperation {
 	case "report":
-		var req [16]byte
-		if _, err = rand.Read(req[:]); err != nil {
+		if row.reportProcessCode == "" {
+			row.NextReason = "缺少工序编码，请重新查询"
 			return
 		}
 		path = "/mes/serial-no/resolve-operation-scan"
-		body = obj25{"requestId": fmt.Sprintf("%x", req), "scanCode": row.Barcode, "processId": id, "workstationCode": row.stationCode}
+		body = obj25{"scanCode": row.Barcode, "operationType": "REPORT", "processCode": row.reportProcessCode, "workstationCode": row.stationCode}
 	case "recv", "move", "mold":
 		emp, e := s.currentEmployee(ctx, token)
 		if e != nil || emp.EmployeeID <= 0 || !emp.Mapped {

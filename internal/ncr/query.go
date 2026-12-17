@@ -16,6 +16,7 @@ import (
 )
 
 type barcodeStatus struct {
+	reportProcessCode                                                       string
 	stationCode, stationID, moldCode, targetOrder, targetMaterial, source25 string
 	measureID                                                               string
 	Barcode                                                                 string `json:"barcode"`

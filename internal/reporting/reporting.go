@@ -82,6 +82,7 @@ type responsibility struct {
 }
 
 type scanInput struct {
+	ProcessCode     string `json:"processCode"`
 	RequestID       string `json:"requestId"`
 	ScanCode        string `json:"scanCode"`
 	ProcessID       int64  `json:"processId"`
@@ -406,10 +407,29 @@ func (s *server) execute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) scan(ctx context.Context, config smomauth.Config, input scanInput) (scanResult, error) {
-	body := map[string]any{
-		"requestId": input.RequestID, "scanCode": input.ScanCode,
-		"processId": input.ProcessID, "workstationCode": input.WorkstationCode,
+	code := strings.TrimSpace(input.ProcessCode)
+	if code == "" {
+		raw, e := s.mes(ctx, config, http.MethodGet, "/mes/process-task/getReportableProcessList?processType=DISPATCH", nil)
+		if e != nil {
+			return scanResult{}, e
+		}
+		var list []struct {
+			ID   int64  `json:"id"`
+			Code string `json:"processCode"`
+		}
+		if json.Unmarshal(raw, &list) == nil {
+			for _, item := range list {
+				if item.ID == input.ProcessID {
+					code = strings.TrimSpace(item.Code)
+					break
+				}
+			}
+		}
 	}
+	if code == "" {
+		return scanResult{}, errors.New("缺少工序编码，请刷新工序后重选")
+	}
+	body := map[string]any{"scanCode": input.ScanCode, "operationType": "REPORT", "processCode": code, "workstationCode": input.WorkstationCode}
 	if input.SelectedTaskNo != "" {
 		body["selectedTaskNo"] = input.SelectedTaskNo
 	}

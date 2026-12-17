@@ -181,6 +181,7 @@ func (s *server) fastNext(ctx context.Context, token string, serial map[string]a
 		row.NextReason = "路线与目标工序 ID 不一致"
 		return
 	}
+	row.reportProcessCode = stringValue(node, "processCode")
 	row.stationCode = stringValue(node, "workstationCode", "workStationCode")
 	row.stationID = stringValue(node, "workstationId", "workStationId")
 	if row.source25 == "当前路线" {
