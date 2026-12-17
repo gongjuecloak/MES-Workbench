@@ -156,3 +156,16 @@ export function topTags(items: Item[], limit = 14): { tag: string; count: number
     .sort((a, b) => b.count - a.count)
     .slice(0, limit)
 }
+
+/**
+ * 清洗后端 FTS5 的 snippet：先整体转义，再把高亮标记 <mark> 还原。
+ * snippet 由用户正文拼成，直接 v-html 会注入脚本，必须只放行 mark 这一个标签。
+ */
+export function safeSnippet(s: string): string {
+  const esc = (x: string) => x.replace(/[&<>"']/g, c => (
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]
+  ))
+  return esc(s || '')
+    .replace(/&lt;mark&gt;/g, '<mark>')
+    .replace(/&lt;\/mark&gt;/g, '</mark>')
+}

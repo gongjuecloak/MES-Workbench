@@ -10,7 +10,8 @@ import {
 import { useWorkbenchStore, type Item } from '@/stores/workbench'
 import { useAuthStore } from '@/stores/auth'
 import StatusTag from '@/components/ui/StatusTag.vue'
-import { categoryCounts, excerpt, fmtDay, isFresh, topTags } from '@/services/faq'
+import { api } from '@/services/api/client'
+import { categoryCounts, excerpt, fmtDay, isFresh, topTags, safeSnippet } from '@/services/faq'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,9 +23,17 @@ const cat = ref(String(route.query.cat || ''))
 const tag = ref(String(route.query.tag || ''))
 const status = ref(String(route.query.status || ''))
 const lang = ref(String(route.query.lang || ''))
-const sort = ref<'updated' | 'title' | 'created'>('updated')
+const sort = ref<'relevance' | 'updated' | 'title' | 'created'>('relevance')
 const limit = ref(20)
 const showFilters = ref(false)
+
+// 服务端全文检索命中，保留后端相关度顺序。
+// 'done' 且空数组＝服务器确认无命中（不回退）；'failed'＝网络失败，才用本地宽泛匹配兜底。
+interface SearchHit { itemId: string; lang: string; title: string; snippet: string }
+const serverHits = ref<SearchHit[]>([])
+const searchState = ref<'idle' | 'loading' | 'done' | 'failed'>('idle')
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+let searchSeq = 0
 
 const master = computed(() => wb.master)
 const counts = computed(() => categoryCounts(wb.items, lang.value || master.value, master.value))
@@ -45,19 +54,72 @@ const statusOptions = [
 
 function titleOf(it: Item) { return wb.titleOf(it, lang.value || master.value) }
 function statusOf(it: Item) { return wb.trOf(it, lang.value || master.value).status }
+// 服务端命中时显示带高亮的片段；其余情况回退到正文摘录。
+function snippetOf(it: Item): string {
+  if (searchState.value === 'done') {
+    const hit = serverHits.value.find(h => h.itemId === it.id)
+    if (hit?.snippet) return hit.snippet
+  }
+  return excerpt(it, lang.value || master.value, 130)
+}
 
-const filtered = computed(() => {
+// 后端全文检索：防抖 + 序号丢弃过期响应；服务器明确返回时用其结果，网络失败再回退本地。
+function runSearch() {
+  const kw = q.value.trim()
+  const seq = ++searchSeq
+  if (searchTimer) clearTimeout(searchTimer)
+  if (!kw) { serverHits.value = []; searchState.value = 'idle'; return }
+  searchState.value = 'loading'
+  searchTimer = setTimeout(async () => {
+    try {
+      const r = await api.get<{ hits: SearchHit[] }>(`/api/search?q=${encodeURIComponent(kw)}`, true)
+      if (seq !== searchSeq) return
+      serverHits.value = r.hits || []
+      searchState.value = 'done'
+    } catch {
+      if (seq !== searchSeq) return
+      serverHits.value = []
+      searchState.value = 'failed'
+    }
+  }, 240)
+}
+
+// 关键词候选集：服务端命中优先（按相关度去重排序）→ 无结果保持空 → 失败才本地兜底。
+function keywordMatches(): { items: Item[]; byServer: boolean } {
   const kw = q.value.trim().toLowerCase()
-  const inLang = lang.value || master.value
-  let list = wb.items.filter(it => (it.translations?.[inLang]?.q || '').trim())
+  if (!kw) return { items: wb.items.filter(it => (it.translations?.[master.value]?.q || '').trim()), byServer: false }
 
-  if (kw) {
-    list = list.filter(it => {
-      const tr = it.translations?.[inLang]
-      const hay = [tr?.q, tr?.a, it.category, ...(it.tags || [])].join(' ').toLowerCase()
+  if (searchState.value === 'done') {
+    const byId = new Map(wb.items.map(it => [it.id, it]))
+    const seen = new Set<string>()
+    const items: Item[] = []
+    for (const h of serverHits.value) {
+      if (seen.has(h.itemId)) continue
+      seen.add(h.itemId)
+      const it = byId.get(h.itemId)
+      if (it) items.push(it)
+    }
+    return { items, byServer: true }
+  }
+
+  if (searchState.value === 'failed' || searchState.value === 'loading') {
+    // 离线兜底：跨语言、跨字段宽泛匹配，保证断网也能用。
+    const items = wb.items.filter(it => {
+      const hay = [it.category, ...(it.tags || []), ...Object.values(it.translations || {}).flatMap(tr => [tr.q, tr.a])]
+        .join(' ').toLowerCase()
       return hay.includes(kw)
     })
+    return { items, byServer: false }
   }
+  return { items: [], byServer: true }
+}
+
+const filtered = computed(() => {
+  const inLang = lang.value || master.value
+  let { items: list, byServer } = keywordMatches()
+
+  // 服务端命中只按条目存在性过滤；语言筛选仍作用于译文，避免命中语言与筛选语言错位时误杀。
+  if (lang.value) list = list.filter(it => (it.translations?.[lang.value]?.q || '').trim())
   if (cat.value) list = list.filter(it => (it.category || '未分类') === cat.value)
   if (tag.value) list = list.filter(it => (it.tags || []).includes(tag.value))
   if (status.value) list = list.filter(it => {
@@ -66,6 +128,7 @@ const filtered = computed(() => {
     return s === status.value
   })
 
+  if (byServer && sort.value === 'relevance') return list
   return [...list].sort((a, b) => {
     if (sort.value === 'title') return titleOf(a).localeCompare(titleOf(b), 'zh')
     if (sort.value === 'created') return b.id.localeCompare(a.id)
@@ -79,6 +142,9 @@ const hasMore = computed(() => filtered.value.length > limit.value)
 const activeFilters = computed(() => [cat.value, tag.value, status.value, lang.value].filter(Boolean).length)
 const weekNew = computed(() => wb.items.filter(it => isFresh(it.updatedAt, 7)).length)
 const tags = computed(() => topTags(wb.items, 16))
+
+// 关键词变化触发全文检索；无关键词时回到默认的相关度模式。
+watch(q, () => { if (!q.value.trim()) sort.value = 'relevance'; runSearch() }, { immediate: true })
 
 // 只在筛选真的变化时回写 URL，避免初始渲染互相触发。
 let syncing = false
@@ -150,6 +216,7 @@ function pickTag(t: string) {
       <label class="sort">
         <ArrowUpDown :size="14" />
         <select v-model="sort" class="sort-select" aria-label="排序">
+          <option v-if="q.trim()" value="relevance">相关度</option>
           <option value="updated">最近更新</option>
           <option value="title">按问题标题</option>
           <option value="created">最新创建</option>
@@ -224,7 +291,7 @@ function pickTag(t: string) {
               <h3 class="row-q">{{ titleOf(it) }}</h3>
               <ChevronRight :size="15" class="row-go" />
             </div>
-            <p v-if="excerpt(it, lang || master)" class="row-ex">{{ excerpt(it, lang || master, 130) }}</p>
+            <p v-if="snippetOf(it)" class="row-ex" :class="{ 'row-ex-hit': searchState === 'done' && q.trim() }" v-html="safeSnippet(snippetOf(it))"></p>
             <div class="row-meta">
               <span class="meta-cat">{{ it.category }}</span>
               <span v-for="t in (it.tags || []).slice(0, 3)" :key="t" class="meta-tag">#{{ t }}</span>
@@ -379,6 +446,7 @@ function pickTag(t: string) {
 .row-go { flex: none; color: var(--text-tertiary); opacity: 0; transition: opacity var(--dur) var(--ease); }
 .row:hover .row-go { opacity: 1; }
 .row-ex { margin-top: 5px; font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.65; }
+.row-ex :deep(mark) { background: var(--warning-soft); color: var(--text); padding: 0 2px; border-radius: 2px; }
 .row-meta {
   display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
   margin-top: 9px; font-size: var(--fs-xs); color: var(--text-tertiary);
