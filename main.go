@@ -134,6 +134,10 @@ func main() {
 	fleet := startFleet(auth)
 	defer close(fleet.done)
 	mux.HandleFunc("GET /api/fleet", fleet.status)
+	mesh := &meshManager{}
+	defer mesh.stop()
+	mesh.autoStart()
+	mux.Handle("POST /api/easytier", auth.RequireVerified(http.HandlerFunc(mesh.control)))
 	lan := &lanManager{}
 	defer lan.stop()
 	mux.Handle("POST /api/lan", auth.Require(http.HandlerFunc(lan.control(mux, auth, faq, updates))))

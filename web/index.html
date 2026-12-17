@@ -94,7 +94,8 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
           <button type="button" class="module-link" data-module="settings">系统配置</button>
           <button type="button" class="module-link" data-module="translations">翻译管理</button>
           <button type="button" class="module-link" data-module="historyNotes" id="releaseHistory">更新日志</button>
- <button type="button" class="module-link" data-module="logs">操作日志</button>
+ <button type="button" class="module-link" data-module="mesh" id="meshMenu">易组网</button>
+<button type="button" class="module-link" data-module="logs">操作日志</button>
           <button type="button" class="module-link" data-module="updates">在线更新 <span id="updateBadge" hidden>●</span></button>
         </div>
       </details>
@@ -192,7 +193,22 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
           </div>
         </div>
       </main>
-      <main id="historyView" class="dashboard" hidden>
+      <main id="meshView" class="dashboard" hidden>
+<section style="background:white;padding:24px;border:1px solid #dce6ed;border-radius:12px;max-width:1050px;margin:auto">
+<h2>易组网 <small id="meshState" style="color:#08766e"></small></h2>
+<p id="meshTip" role="status"></p>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<input type="file" id="meshFile" accept=".toml" hidden>
+<button class="head-login" id="meshImport">导入 TOML 配置</button>
+<button class="head-login" id="meshStart" disabled>连接</button>
+<button class="head-login" id="meshStop" disabled>断开</button>
+<button class="head-login" id="meshRefresh">刷新</button>
+</div>
+<h3>虚拟 IP 与在线节点</h3>
+<pre id="meshPeers" style="overflow:auto;background:#f2f7fa;padding:16px;border-radius:8px;user-select:text"></pre>
+<p>启动时自动连接，优先使用 _data/EasyTier/network.toml。使用共享配置时，导入会更新其他电脑下次连接使用的配置。连接后可通过右上角「局域网访问」选择虚拟网卡地址开启分享。退出工作台会断开由本机工作台启动的连接。</p>
+</section></main>
+<main id="historyView" class="dashboard" hidden>
 <section style="background:white;border:1px solid #dce6ed;border-radius:12px;padding:18px 24px;max-width:1100px;margin:auto">
 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px"><strong>更新日志</strong><span id="noteCount" aria-live="polite"></span>
 <input id="filterNotes" type="search" placeholder="搜索版本号或功能关键词" aria-label="搜索更新日志" style="margin-left:auto;padding:10px;border:1px solid #bdced8;border-radius:8px;width:min(100%,320px)"></div>
@@ -260,6 +276,7 @@ const modules={
   prefixSeq:{title:'流水号调整',subtitle:'按条码前缀查询规则和调整流水号',desc:'核对规则、号段和现值，备份后调整计数器',tag:'POSTGRESQL',crumb:'WORKBENCH / MAINTENANCE / SEQUENCE',cleanerView:'prefixSeq',auth:true,biz:true},
   faq:{title:'FAQ 知识库',subtitle:'管理多语言问答、附件和历史版本',crumb:'WORKBENCH / PLATFORM / FAQ',url:'/faq/',auth:true},
   settings:{title:'系统配置',subtitle:'统一管理共享环境、数据库连接、运行参数和安全边界',crumb:'WORKBENCH / PLATFORM / SETTINGS',cleanerView:'settings',auth:true},
+  mesh:{title:'易组网',subtitle:'管理本机 EasyTier 连接和在线节点',crumb:'WORKBENCH / PLATFORM / EASYTIER',auth:true},
   historyNotes:{title:'更新日志',subtitle:'查看各版本的新增功能和修复内容',crumb:'WORKBENCH / PLATFORM / HISTORY',auth:true},
   updates:{title:'在线更新',subtitle:'检查新版本并管理工作台重启',crumb:'WORKBENCH / PLATFORM / UPDATES',auth:true},
   translations:{title:'翻译管理',subtitle:'查找词条、调整译文和管理语言配置',crumb:'WORKBENCH / PLATFORM / TRANSLATIONS',url:'/assets/translation-management.html',auth:true},
@@ -438,6 +455,8 @@ function selectModule(name,updateHash=true){
   frameHost.hidden=!item.url;
   $('updatesView').hidden=name!=='updates';
   $('historyView').hidden=name!=='historyNotes';
+  $('meshView').hidden=name!=='mesh';
+  if(name==='mesh'){hideFrames();cleanerView.hidden=dashboard.hidden=true;meshAction('status');return}
   window.workQueues?.page(name)
   if(name==='tasks'){hideFrames();cleanerView.hidden=dashboard.hidden=true;return}
   if(name==='historyNotes'){hideFrames();cleanerView.hidden=dashboard.hidden=true;window.loadHistoryNotes();return}
@@ -701,6 +720,30 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('loginMod
 $('wbBase').onchange=()=>{applyTargetPolicy();saveLoginDefaults()};
 $('wbTenant').onchange=saveLoginDefaults;
 
+async function meshAction(action,config=''){
+ if(location.port==='18880')return
+ try{
+ const d=await api('/api/easytier',{action,config})
+ $('meshState').textContent=d.state||'未连接'
+ $('meshImport').textContent=d.configured?'导入更新配置':'导入 TOML 配置'
+ $('meshTip').textContent=(d.configured?'已加载配置 · '+d.updated+'。':'请导入配置。')+(d.core?'核心已就绪。':'请将 easytier-core.exe、easytier-cli.exe 和配套文件放入工作台 _data 或 _data/EasyTier 目录，然后点击刷新。')+(d.core&&!d.cli?' 请在核心程序同目录补齐 easytier-cli.exe 以查看节点。':'')
+ $('meshStart').disabled=!d.configured||!d.core||d.running
+ $('meshStop').disabled=!d.running
+ $('meshImport').disabled=d.running
+ $('meshPeers').textContent=d.peers||(d.running?'等待节点信息':'尚未连接')
+ if(action==='start'||action==='stop')setTimeout(()=>meshAction('status'),1200)
+ }catch(e){$('meshTip').textContent=e.message}
+}
+$('meshMenu').hidden=location.port==='18880'
+$('meshImport').onclick=()=>$('meshFile').click()
+$('meshFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value=''
+ if(f&&f.size<60000)await meshAction('import',await f.text())
+ else if(f)$('meshTip').textContent='配置文件过大'
+}
+$('meshStart').onclick=()=>meshAction('start')
+$('meshStop').onclick=()=>meshAction('stop')
+$('meshRefresh').onclick=()=>meshAction('status')
 async function lanControl(action){
  try{
  const d=await api('/api/lan',{action,ip:$('lanIP').value})
