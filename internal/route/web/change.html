@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工单路线变更</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js" defer></script>
+<style>
+body{margin:0;color:#172033;background:#f5f7fb;font:14px var(--wb-sans,system-ui)}
+main{box-sizing:border-box;max-width:820px;margin:24px auto;padding:0 16px}
+section{padding:18px;border:1px solid #dce3ef;border-radius:8px;background:white}
+h1{font-size:23px;margin:0 0 12px}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:5px;flex:1 1 200px;min-width:0}
+input,select,button{box-sizing:border-box;min-height:44px;font:inherit;border:1px solid #aebbd0;border-radius:6px;padding:8px}
+input,select{width:100%;min-width:0;background:white;color:inherit}
+button{color:white;background:#1769aa;border-color:#1769aa;cursor:pointer}
+button:disabled{opacity:.55}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;border-top:1px solid #dce3ef;padding-top:12px}
+dd{margin:4px 0;font-weight:600;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main><h1>工单路线变更</h1><section>
+<form id="selection">
+<label>工单号<input id="order" maxlength="80" required autocomplete="off"></label>
+<label>目标路线<select id="route" required disabled><option value="">正在读取路线…</option></select></label>
+<button id="preview" type="submit" disabled>预览</button>
+</form>
+<p id="status" role="status">适用于尚未开工、目标为单工序路线的已下达工单。</p>
+<div id="result" hidden><dl id="facts"></dl><button id="apply" type="button">确认变更</button></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+let pending=null,busy=false,successfulOrder="";
+window.workbenchSuccessCodes=()=>successfulOrder?[successfulOrder]:[];
+function notify(state,text){
+ if(window.parent!==window)parent.postMessage({source:"wb-module",module:"routeChange",state,text},location.origin);
+}
+async function post(path,body){
+ const res=await fetch("./api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const data=await res.json();
+ if(!res.ok)throw Error(data.error||"请求失败");
+ return data;
+}
+function clear(){pending=null;$("result").hidden=true;}
+$("selection").oninput=clear;
+post("routes",{}).then(routes=>{
+ $("route").replaceChildren(new Option("请选择目标路线",""));
+ for(const r of routes)$("route").add(new Option(r.routeCode+" · "+r.routeName,r.id));
+ $("route").disabled=false;$("preview").disabled=false;
+}).catch(e=>{$("status").textContent=e.message;});
+$("selection").onsubmit=async event=>{
+ event.preventDefault();
+ if(busy)return;
+ clear();busy=true;$("preview").disabled=true;
+ const request={order:$("order").value.trim(),routeId:Number($("route").value)};
+ try{
+  const {plan,preview}=await post("change-preview",request);
+  if(request.order!==$("order").value.trim()||request.routeId!==Number($("route").value))return;
+  $("facts").replaceChildren();
+  for(const [label,value] of [["工单",request.order],["目标路线",plan.routeName],["目标工序",plan.processName],["任务 ID",plan.taskId],["条码数量",plan.barcodes]]){
+   const group=document.createElement("div"),title=document.createElement("dt"),content=document.createElement("dd");
+   title.textContent=label;content.textContent=value;group.append(title,content);$("facts").append(group);
+  }
+  pending={...request,preview};$("result").hidden=false;$("status").textContent="请核对后确认。";
+ }catch(e){$("status").textContent=e.message;}
+ finally{busy=false;$("preview").disabled=false;}
+};
+$("apply").onclick=async()=>{
+ if(!pending||busy)return;
+ const request=pending;clear();busy=true;$("preview").disabled=true;
+ $("order").disabled=$("route").disabled=true;
+ try{
+  notify("running","工单路线变更 "+request.order);
+  const {plan,backupDir}=await post("change-apply",request);
+  successfulOrder=request.order;window.queueFinish?.([{code:request.order,status:'success'}]);
+  notify("done","路线变更完成 "+request.order);
+  $("status").textContent="已更新工单、任务、下达快照和 "+plan.barcodes+" 个条码。备份目录："+backupDir;
+ }catch(e){notify("stopped",e.message);$("status").textContent=e.message;}
+ finally{busy=false;$("preview").disabled=false;$("order").disabled=$("route").disabled=false;}
+};
+</script>
+</body></html>

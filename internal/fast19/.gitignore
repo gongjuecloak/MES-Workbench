@@ -1,0 +1,6 @@
+/bin/*.dll
+/bin/*.exe
+/deps/
+/obj/
+/webview.zip
+

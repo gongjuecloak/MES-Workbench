@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>特采移转检查</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/theme.css">
+  <style>
+    main { padding: 1.25rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    .results { overflow-x: auto; margin-block: 1rem; }
+    table { width: 100%; text-align: left; }
+    th, td { padding: .5rem; vertical-align: top; }
+    textarea { width: 100%; font-family: monospace; }
+    details ul { padding-inline-start: 1.25rem; }
+  </style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<main>
+  <p>查找特采已完成、仍在胶合品检、缺少有效移出的条码。</p>
+  <div class="actions">
+    <button id="check" type="button">查询</button>
+    <button id="generate" type="button" disabled>生成所选任务 SQL</button>
+    <span id="status" role="status" aria-live="polite"></span>
+  </div>
+  <div class="results" id="results" hidden>
+    <table>
+      <thead><tr><th>选用</th><th>工单</th><th>品检任务</th><th>命中条码</th></tr></thead>
+      <tbody id="tasks"></tbody>
+    </table>
+  </div>
+  <section id="output" hidden>
+    <p>修改按任务生效，同任务下其他条码也会使用「无需移转」。SQL 默认回滚。</p>
+    <label for="sql">任务设置 SQL</label>
+    <textarea id="sql" readonly rows="13" spellcheck="false"></textarea>
+    <button id="copy" type="button">复制 SQL</button>
+  </section>
+</main>
+<script>
+const check = document.getElementById('check');
+const generate = document.getElementById('generate');
+const status = document.getElementById('status');
+const tasks = document.getElementById('tasks');
+const results = document.getElementById('results');
+const output = document.getElementById('output');
+const sql = document.getElementById('sql');
+let tenant;
+
+function resetOutput() {
+  output.hidden = true;
+  sql.value = '';
+  generate.disabled = !tasks.querySelector('input:checked');
+}
+
+check.addEventListener('click', async () => {
+  tasks.replaceChildren();
+  results.hidden = true;
+  resetOutput();
+  check.disabled = true;
+  status.textContent = '正在查询…';
+  try {
+    const response = await fetch('api/check', {cache: 'no-store'});
+    if (!response.ok) throw new Error(await response.text());
+    const data = await response.json();
+    if (!Number.isSafeInteger(data.tenant) || data.tenant < 1 || !Array.isArray(data.tasks)) {
+      throw new Error('查询结果格式不符');
+    }
+    tenant = data.tenant;
+    for (const task of data.tasks) {
+      if (!Number.isSafeInteger(task.task_id) || task.task_id < 1 || !Array.isArray(task.barcodes)) {
+        throw new Error('任务数据格式不符');
+      }
+      const row = tasks.insertRow();
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = task.task_id;
+      input.setAttribute('aria-label', '选用任务 ' + task.task_no);
+      row.insertCell().append(input);
+      row.insertCell().textContent = task.wo_no;
+      row.insertCell().textContent = task.task_no + '（' + task.task_id + '）';
+      const list = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = task.barcodes.length + ' 个';
+      const items = document.createElement('ul');
+      for (const barcode of task.barcodes) {
+        const item = document.createElement('li');
+        item.textContent = barcode;
+        items.append(item);
+      }
+      list.append(summary, items);
+      row.insertCell().append(list);
+    }
+    results.hidden = data.tasks.length === 0;
+    const count = data.tasks.reduce((total, task) => total + task.barcodes.length, 0);
+    status.textContent = count ? count + ' 个条码，' + data.tasks.length + ' 张任务' : '未查到同类条码';
+  } catch (error) {
+    tasks.replaceChildren();
+    status.textContent = error.message || '查询失败';
+  } finally {
+    check.disabled = false;
+  }
+});
+
+tasks.addEventListener('change', resetOutput);
+generate.addEventListener('click', () => {
+  const ids = Array.from(tasks.querySelectorAll('input:checked'), input => Number(input.value));
+  if (!ids.length || !ids.every(id => Number.isSafeInteger(id) && id > 0)) return;
+  sql.value = [
+    'BEGIN;',
+    "UPDATE smom.mes_process_task",
+    "SET transfer_mode = 'NONE', update_time = clock_timestamp()",
+    'WHERE tenant_id = ' + tenant,
+    '  AND deleted = 0',
+    '  AND id IN (' + ids.join(', ') + ')',
+    '  AND process_id = 221',
+    '  AND route_process_id = 1821',
+    "  AND transfer_mode = 'AUTO'",
+    'RETURNING id, task_no, wo_no, transfer_mode;',
+    'ROLLBACK;',
+  ].join('\n');
+  output.hidden = false;
+  status.textContent = '已生成 ' + ids.length + ' 张任务的 SQL';
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(sql.value);
+    status.textContent = 'SQL 已复制';
+  } catch {
+    sql.select();
+    status.textContent = '请复制已选中的 SQL';
+  }
+});
+</script>
+</body>
+</html>

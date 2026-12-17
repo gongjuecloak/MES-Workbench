@@ -1,0 +1,367 @@
+{
+  "note": "程序内置的更新日志。发版时在 versions 顶部加一条，并把 version 改成新版本号；notes 按语言分组，缺的语言回退到 zh。",
+  "versions": [
+    {
+      "version": "1.23.0",
+      "date": "2026-11-17",
+      "notes": {
+        "zh": [
+          "BOM 明细新增「主体件」自动判定：主件品名含「膠合」、且该 BOM 下有子件品名含「前三角」时，那一行的「是否主体」自动写「是」，其余行仍是「否」。",
+          "关键词不用改代码：配置中心 BOM 页签新增「主体判定」一块，可改命中值、主件关键词、子件关键词；任一项清空即关闭该判定。",
+          "为此新增「子件品名」源列映射（默认 F 列 / 元件品名），源列映射表里可以直接改。",
+          "转换日志会写「主体判定：N 个主件…」「主体标记：N 行」，结果页也多了「主体件」统计，跑完就能对上数。"
+        ],
+        "zht": [
+          "BOM 明細新增「主體件」自動判定：主件品名含「膠合」、且該 BOM 下有子件品名含「前三角」時，該列的「是否主體」自動寫「是」，其餘列仍為「否」。",
+          "關鍵詞不必改程式：設定中心 BOM 頁籤新增「主體判定」一塊，可改命中值、主件關鍵詞、子件關鍵詞；任一項清空即關閉此判定。",
+          "為此新增「子件品名」來源欄對應（預設 F 欄 / 元件品名），來源欄對應表可直接改。",
+          "轉換紀錄會寫「主體判定：N 個主件…」「主體標記：N 列」，結果頁也多了「主體件」統計，跑完就能核對。"
+        ],
+        "vi": [
+          "Bảng chi tiết BOM có thêm tự động xác định「chi tiết chính」: khi tên phẩm cha chứa「膠合」và BOM đó có linh kiện mà tên chứa「前三角」, cột「Thành phần chính」của dòng đó tự ghi「是」, các dòng khác vẫn「否」.",
+          "Không cần sửa mã khi đổi từ khóa: tab BOM trong trung tâm cấu hình có thêm mục「Xác định chi tiết chính」, sửa được giá trị khi khớp, từ khóa phẩm cha, từ khóa linh kiện; để trống một ô là tắt quy tắc này.",
+          "Vì vậy có thêm ánh xạ cột「Tên phẩm con」(mặc định cột F / Tên linh kiện), sửa trực tiếp trong bảng ánh xạ cột nguồn.",
+          "Nhật ký chuyển đổi ghi「Xác định chi tiết chính: N phẩm cha…」「Đánh dấu chi tiết chính: N dòng」, trang kết quả có thêm thống kê「Chi tiết chính」."
+        ],
+        "en": [
+          "BOM detail now flags the main part automatically: when the parent item name contains \"膠合\" and that BOM has a component whose name contains \"前三角\", that row's \"main flag\" becomes \"是\"; all other rows stay \"否\".",
+          "No code change needed to tune it: a new \"Main part rule\" block in the config center's BOM tab lets you edit the hit value and both keywords; clearing either keyword disables the rule.",
+          "This adds a \"child part name\" source-column mapping (default column F / component name), editable in the column mapping table.",
+          "The conversion log reports how many parents matched and how many rows were flagged, and the result page gained a \"main parts\" counter."
+        ]
+      }
+    },
+    {
+      "version": "1.22.1",
+      "date": "2026-11-12",
+      "notes": {
+        "zh": [
+          "修 BOM 输出：「BOM编码」列改回主件品号本身（不再加 BOM- 前缀），与「BOM明细」的 BOM 编码一致——之前两者对不上，导入 MES 会找不到主表。",
+          "「BOM名称」改为 BOM- + 主件品号（原来写的是主件品名）；主件品名移到主表的「物料名称」列，不再丢。",
+          "配置中心 BOM 页签里「BOM 编码前缀」改名为「BOM 名称前缀」，作用位置随之一致；已经填过的值不用改。"
+        ],
+        "zht": [
+          "修 BOM 輸出：「BOM編碼」欄改回主件品號本身（不再加 BOM- 前綴），與「BOM明細」的 BOM 編碼一致——之前兩者對不上，匯入 MES 會找不到主表。",
+          "「BOM名稱」改為 BOM- + 主件品號（原本寫的是主件品名）；主件品名移到主表的「物料名稱」欄，不再遺失。",
+          "設定中心 BOM 頁籤裡「BOM 編碼前綴」改名為「BOM 名稱前綴」，作用位置隨之一致；已填過的值不用改。"
+        ],
+        "vi": [
+          "Sửa kết quả BOM: cột「Mã BOM」trở lại đúng mã vật tư chính (không thêm tiền tố BOM-), khớp với mã BOM ở sheet chi tiết — trước đây hai bảng lệch nhau nên nhập MES không tìm thấy bảng chính.",
+          "「Tên BOM」đổi thành BOM- + mã vật tư chính (trước đây ghi tên vật tư chính); tên vật tư chính chuyển sang cột「Tên vật tư」của bảng chính, không bị mất.",
+          "Trong tab BOM của trung tâm cấu hình,「Tiền tố mã BOM」đổi tên thành「Tiền tố tên BOM」cho đúng vị trí áp dụng; giá trị đã điền không cần sửa."
+        ],
+        "en": [
+          "Fixed BOM output: the \"BOM code\" column is the parent item code again (no BOM- prefix), matching the BOM code in the detail sheet — they disagreed before, so MES could not link the master row on import.",
+          "\"BOM name\" is now BOM- + parent item code (it used to hold the parent item name); the item name moved to the master sheet's \"Item name\" column instead of being dropped.",
+          "In the config center's BOM tab, \"BOM code prefix\" is renamed to \"BOM name prefix\" to match where it applies; existing values need no change."
+        ]
+      }
+    },
+    {
+      "version": "1.22.0",
+      "date": "2026-11-04",
+      "notes": {
+        "zh": [
+          "配置中心重排：右上角「显示高级设置」改成一个开关（原来是并排两个按钮，和页签长得一样），页签改成下划线样式；顶部的模式切换行、目录胶囊行都并掉了，进来直接是第一个配置区。",
+          "每个配置区变成一张独立卡片：标题一行、说明一行，右侧「重置 / 收起」平时淡出、鼠标移上去才显眼。区块多于两个时左侧出现目录，滚动时自动高亮当前所在的区块。",
+          "顶部动作条只留「保存配置」一个主按钮，载入 / 导出 / 导入 / 测试改为文字链，输出工作表名并入同一条；动作条滚动时贴在页头下方，39 行的表改完随时能保存。",
+          "字段映射表去掉单独的「说明」列（说明改为参数下方的小字），右边不再有空列；表头在滚动时吸顶，滚到表格中间也知道每列是什么；「各种填充方式是什么意思」默认收起。",
+          "系统页也是同样的区块卡片，页头那一行重复的说明去掉了；窄屏下宽表格在卡片内横向滚动，不再把整页撑宽。"
+        ],
+        "zht": [
+          "設定中心重排：右上角「顯示進階設定」改成一個開關（原本是並排兩個按鈕，和頁籤長得一樣），頁籤改成底線樣式；頂端的模式切換列、目錄標籤列都合併掉了，進來直接是第一個設定區。",
+          "每個設定區變成一張獨立卡片：標題一行、說明一行，右側「重設 / 收合」平時淡出、滑鼠移上去才明顯。區塊多於兩個時左側出現目錄，捲動時自動標示目前所在的區塊。",
+          "頂端動作列只留「儲存設定」一個主按鈕，載入 / 匯出 / 匯入 / 測試改為文字連結，輸出的工作表名稱併進同一列；動作列捲動時貼在頁首下方，39 列的表改完隨時能儲存。",
+          "欄位對應表移除獨立的「說明」欄（說明改為參數下方的小字），右邊不再有空欄；表頭在捲動時固定，捲到表格中間也知道每欄是什麼；「各種填寫方式是什麼意思」預設收合。",
+          "系統頁也是同樣的區塊卡片，頁首那一列重複的說明移除了；窄螢幕下寬表格在卡片內橫向捲動，不再把整頁撐寬。"
+        ],
+        "vi": [
+          "Bố cục lại Trung tâm cấu hình: góc phải trên «Hiện cài đặt nâng cao» đổi thành một công tắc (trước là hai nút cạnh nhau, trông giống tab), tab đổi sang kiểu gạch chân; bỏ hàng chuyển chế độ và hàng mục lục phía trên, vào là thấy ngay phần cấu hình đầu tiên.",
+          "Mỗi phần cấu hình thành một thẻ riêng: tiêu đề một dòng, mô tả một dòng, nút «Đặt lại / Thu gọn» mờ đi, chỉ rõ khi rê chuột. Khi có nhiều hơn hai phần, mục lục hiện bên trái và tự làm nổi phần đang xem khi cuộn.",
+          "Thanh thao tác phía trên chỉ còn một nút chính «Lưu cấu hình», các mục tải / xuất / nhập / kiểm tra chuyển thành liên kết chữ, tên sheet đầu ra gộp cùng hàng; thanh này dính dưới thanh tiêu đề khi cuộn nên sửa xong bảng 39 dòng vẫn lưu được ngay.",
+          "Bảng ánh xạ trường bỏ cột «Mô tả» riêng (mô tả thành dòng chữ nhỏ dưới phần tham số), không còn cột trống bên phải; tiêu đề bảng dính khi cuộn; mục «Các cách điền nghĩa là gì» mặc định thu gọn.",
+          "Trang Hệ thống cũng dùng thẻ phần giống vậy, bỏ dòng mô tả trùng lặp ở đầu trang; trên màn hình hẹp, bảng rộng cuộn ngang trong thẻ thay vì làm rộng cả trang."
+        ],
+        "en": [
+          "Config centre re-laid out: the top-right “Show advanced settings” is now a single switch (it used to be two buttons that looked like tabs), and the tabs use an underline style. The mode row and the section-chip row are gone, so you land straight on the first section.",
+          "Each section is now its own card: one line of title, one line of description, and the “Reset / Collapse” actions fade in only on hover. With more than two sections a rail appears on the left and highlights the section you are currently in while scrolling.",
+          "The action bar keeps a single primary “Save configuration” button; load / export / import / test become text links, and the output sheet name joins the same row. The bar sticks under the header, so a 39-row table can be saved without scrolling back up.",
+          "The field mapping table drops the separate “Notes” column (notes now sit as small text under the parameters) and no longer shows an empty column on the right. The table header sticks while scrolling, and “What do the fill modes mean?” is collapsed by default.",
+          "The System tab uses the same section cards and the duplicated intro line is gone; on narrow screens wide tables scroll inside their card instead of widening the whole page."
+        ]
+      }
+    },
+    {
+      "version": "1.21.0",
+      "date": "2026-11-04",
+      "notes": {
+        "zh": [
+          "打标前缀改成「逐元素补全」：内置默认里有、你的 orders.json 里没有的前缀，升级后启动会自动补齐（以前只补本版本新增的那几个）。你自己加的前缀原样保留，已有顺序也不动，新增的追加在后面。",
+          "个别前缀暂时不想打标怎么办：在配置中心「订单 / 工单 → 打标判定」里把前缀删掉并保存，它会记进 orders.json 的 prefixes_off（本机停用），以后启动不会再补回来。",
+          "被停用的前缀不会「悄悄消失」：同一处会显示「本机停用：xxx」，点一下标签即恢复启用（它会重新回到前缀列表里）。手改配置文件也可以，把不要的前缀从 prefixes 挪到 prefixes_off 即可。"
+        ],
+        "zht": [
+          "打標前綴改成「逐元素補齊」：內建預設裡有、你的 orders.json 裡沒有的前綴，升級後啟動會自動補齊（以前只補本版本新增的那幾個）。你自己加的前綴原樣保留，已有順序也不動，新增的附加在後面。",
+          "個別前綴暫時不想打標怎麼辦：在設定中心「訂單 / 工單 → 打標判定」把前綴刪掉並儲存，它會記進 orders.json 的 prefixes_off（本機停用），以後啟動不會再補回來。",
+          "被停用的前綴不會「悄悄消失」：同一處會顯示「本機停用：xxx」，點一下標籤即恢復啟用（它會重新回到前綴清單裡）。手改設定檔也可以，把不要的前綴從 prefixes 移到 prefixes_off 即可。"
+        ],
+        "en": [
+          "Tagging prefixes are now filled element by element: any prefix that exists in the built-in defaults but not in your orders.json is added on launch (previously only the ones new in this release). Prefixes you added yourself are kept, existing order is preserved, and new ones are appended.",
+          "Do you want to skip a particular prefix for now? Delete it in Config → Order / Work order → Tagging rule and save. It is recorded in prefixes_off (disabled on this machine) and will not be added back on the next launch.",
+          "A disabled prefix never disappears silently: the same section shows \"Off on this machine: xxx\". Click the chip to re-enable it and it returns to the prefix list. Editing orders.json by hand works too — move the prefix from prefixes to prefixes_off."
+        ],
+        "vi": [
+          "Tiền tố đánh dấu nay được bổ sung theo từng phần tử: tiền tố có trong mặc định nhưng thiếu trong orders.json sẽ được thêm khi khởi động (trước đây chỉ thêm những tiền tố mới của bản này). Tiền tố bạn tự thêm được giữ nguyên, thứ tự cũ không đổi, mục mới thêm vào cuối.",
+          "Muốn tạm bỏ một tiền tố? Xoá nó trong Cấu hình → Đơn hàng / Lệnh SX → Quy tắc đánh dấu rồi lưu. Nó được ghi vào prefixes_off (tắt trên máy này) và sẽ không bị thêm lại ở lần khởi động sau.",
+          "Tiền tố bị tắt không biến mất âm thầm: cùng khu vực hiển thị \"Tắt trên máy này: xxx\", bấm vào để bật lại và nó quay về danh sách tiền tố. Sửa tay orders.json cũng được — chuyển tiền tố từ prefixes sang prefixes_off."
+        ]
+      }
+    },
+    {
+      "version": "1.20.0",
+      "date": "2026-11-04",
+      "notes": {
+        "zh": [
+          "配置改了没，现在看得见：每次启动都会把三份配置（物料 / 订单工单 / BOM）跟本版本内置默认逐项比对，缺的自动补上并写回磁盘（补前照常备份到 backup/），你改过的值原样保留。",
+          "配置中心顶部新增一致性条：完全一致时是一行灰字；有差异时显示「已补齐 N 项 / 本地自定义 M 项 / 本地独有 K 项」，点「查看明细」能逐条看到是哪个文件的哪一项。",
+          "顺手补上四个以前补不到的缺口：物料的跨字段校验规则、单位映射改成逐键补齐、单位白名单列内增值、订单表头同义词组内补齐 —— 这些以前新版本加了也到不了老配置。只补缺失的键，不覆盖你填的值。"
+        ],
+        "zht": [
+          "設定改了沒，現在看得見：每次啟動都會把三份設定（物料 / 訂單工單 / BOM）跟本版本內建預設逐項比對，缺的自動補上並寫回磁碟（補前照常備份到 backup/），你改過的值原樣保留。",
+          "設定中心頂端新增一致性條：完全一致時是一行灰字；有差異時顯示「已補齊 N 項 / 本地自訂 M 項 / 本地獨有 K 項」，點「查看明細」能逐條看到是哪個檔案的哪一項。",
+          "順手補上四個以前補不到的缺口：物料的跨欄位驗證規則、單位對應改成逐鍵補齊、單位白名單欄內增值、訂單表頭同義詞組內補齊 —— 這些以前新版本加了也到不了舊設定。只補缺少的鍵，不覆蓋你填的值。"
+        ],
+        "en": [
+          "You can now see whether your config is up to date: on every launch the three config files (materials / orders & work orders / BOM) are compared item by item with this version's built-in defaults. Missing items are filled in and written back (backed up to backup/ first); values you changed are left exactly as they are.",
+          "The config center header shows a consistency bar: a single grey line when everything matches, otherwise \"Filled N / local customizations M / local-only K\". Click Show details to list each item per file.",
+          "Four gaps that used to be impossible to fill are closed: material cross-field checks, per-key unit mapping, extra whitelist values per column, and same-synonym groups for order headers. Only missing keys are filled — your values are never overwritten."
+        ],
+        "vi": [
+          "Giờ đã thấy được cấu hình có khớp bản mới hay không: mỗi lần khởi động, ba tệp cấu hình (vật tư / đơn hàng & lệnh SX / BOM) được so từng mục với mặc định của bản này. Mục thiếu được bổ sung và ghi lại (sao lưu vào backup/ trước), giá trị bạn đã sửa được giữ nguyên.",
+          "Đầu trang cấu hình có thêm thanh nhất quán: khớp hoàn toàn thì một dòng xám; có khác biệt thì hiển thị \"Đã bổ sung N / tùy chỉnh cục bộ M / chỉ có cục bộ K\", bấm Xem chi tiết để xem từng mục theo tệp.",
+          "Bổ sung bốn chỗ trước đây không thể lấp: quy tắc kiểm tra chéo của vật tư, ánh xạ đơn vị theo từng khóa, giá trị whitelist bổ sung trong cột, và nhóm từ đồng nghĩa tiêu đề đơn hàng. Chỉ bổ sung khóa còn thiếu, không ghi đè giá trị bạn đã đặt."
+        ]
+      }
+    },
+    {
+      "version": "1.19.1",
+      "date": "2026-11-04",
+      "notes": {
+        "zh": [
+          "打标前缀新增 6CCR：产品编码以 6CCR 开头时，「是否需要打标」列填「是」。",
+          "存量配置也能拿到新前缀：已经生成过 orders.json 的机器，升级后首次启动会把缺少的新前缀补进配置（补之前照常备份到 backup/）。你自己在配置页加的前缀保持原样，手动删掉的旧前缀不会被恢复；补过一次后不会再重复改动。"
+        ],
+        "zht": [
+          "打標前綴新增 6CCR：產品編碼以 6CCR 開頭時，「是否需要打標」欄填「是」。",
+          "既有設定也能拿到新前綴：已產生過 orders.json 的機器，升級後首次啟動會把缺少的新前綴補進設定（補之前照常備份到 backup/）。你自己在設定頁加的前綴保持原樣，手動刪掉的舊前綴不會被還原；補過一次後不會再重複改動。"
+        ],
+        "en": [
+          "New marking prefix 6CCR: product codes starting with 6CCR are now marked \"yes\" in the mark column.",
+          "Existing configs get it too: machines that already have an orders.json pick up the missing prefix on the first launch after upgrading (backed up to backup/ beforehand). Prefixes you added yourself are left untouched, prefixes you deleted are not restored, and the fill only happens once."
+        ],
+        "vi": [
+          "Thêm tiền tố đánh dấu 6CCR: mã sản phẩm bắt đầu bằng 6CCR sẽ được đánh \"Có\" ở cột đánh dấu.",
+          "Cấu hình đã có cũng nhận được tiền tố mới: máy đã tạo orders.json sẽ được bổ sung tiền tố còn thiếu ngay lần khởi động đầu tiên sau khi nâng cấp (sao lưu vào backup/ trước khi sửa). Tiền tố bạn tự thêm được giữ nguyên, tiền tố bạn đã xóa không bị khôi phục, và chỉ bổ sung một lần."
+        ]
+      }
+    },
+    {
+      "version": "1.19.0",
+      "date": "2026-10-31",
+      "notes": {
+        "zh": [
+          "配置中心升级为工作台：新增简单 / 专家模式、页内目录、全局搜索、配置区折叠、条目计数与分区恢复默认值；系统设置与业务映射分开显示。",
+          "物料、订单 / 工单、BOM 三个模块都能导入导出配置、查看自动备份、对比和恢复；页签显示未保存项数量，保存后可一键撤销。",
+          "保存前统一校验；可选真实源文件测试当前配置，查看匹配、缺失和样例值。BOM 测试后可直接从真实表头下拉选择源列。",
+          "转换结果自动过滤空白行和纯空格行，避免输出文件带无效数据行。",
+          "BOM 转换记录、统计与预检提示已修正：预检无问题时不再显示矛盾告警，旧版历史遗留告警会明确说明。",
+          "更新源只保留 GitHub Release，移除镜像仓库路径；转换页面间距、操作层级和结果诊断继续统一。"
+        ],
+        "zht": [
+          "設定中心升級為工作台：新增簡單 / 專家模式、頁內目錄、全域搜尋、設定區摺疊、項目計數與分區恢復預設值；系統設定與業務對應分開顯示。",
+          "物料、訂單 / 工單、BOM 三個模組都能匯入匯出設定、查看自動備份、比較與還原；頁籤顯示未儲存項目數量，儲存後可一鍵復原。",
+          "儲存前統一驗證；可選真實來源檔測試目前設定，查看匹配、缺失與範例值。BOM 測試後可直接從真實表頭下拉選擇來源欄。",
+          "轉換結果自動過濾空白列與純空格列，避免輸出檔帶入無效資料列。",
+          "BOM 轉換記錄、統計與預檢提示已修正：預檢無問題時不再顯示矛盾警告，舊版歷史遺留警告會明確說明。",
+          "更新來源只保留 GitHub Release，移除鏡像倉庫路徑；轉換頁面間距、操作層級與結果診斷繼續統一。"
+        ],
+        "vi": [
+          "Trung tâm cấu hình được nâng cấp thành không gian làm việc: có chế độ đơn giản / chuyên gia, mục lục trong trang, tìm kiếm, thu gọn, đếm mục và đặt lại từng phần; cài đặt hệ thống tách khỏi ánh xạ nghiệp vụ.",
+          "Cả ba mô-đun vật tư, đơn hàng / lệnh sản xuất và BOM đều hỗ trợ nhập xuất cấu hình, xem bản sao lưu tự động, so sánh và khôi phục; thẻ hiển thị số mục chưa lưu và có thể hoàn tác sau khi lưu.",
+          "Kiểm tra thống nhất trước khi lưu; có thể dùng tệp nguồn thật để thử cấu hình, xem cột khớp, thiếu và giá trị mẫu. Sau khi thử BOM có thể chọn cột nguồn trực tiếp từ tiêu đề thật.",
+          "Kết quả chuyển đổi tự động loại bỏ dòng trống và dòng chỉ có khoảng trắng, tránh dữ liệu vô hiệu trong tệp đầu ra.",
+          "Đã sửa lịch sử, thống kê và thông báo kiểm tra BOM: khi kiểm tra không có lỗi sẽ không còn cảnh báo mâu thuẫn; cảnh báo tồn từ phiên bản cũ được giải thích rõ.",
+          "Nguồn cập nhật chỉ còn GitHub Release, bỏ đường dẫn kho gương; khoảng cách, cấp độ thao tác và chẩn đoán kết quả trên các trang chuyển đổi được thống nhất."
+        ],
+        "en": [
+          "The Config Center is now a workspace with Simple / Expert modes, an in-page directory, global search, collapsible sections, item counts and per-section reset; system settings are visually separated from business mappings.",
+          "Materials, Orders / Work Orders and BOM now all support config import/export, automatic backup browsing, comparison and restore; tabs show unsaved item counts and a save can be undone.",
+          "Unified validation runs before saving. A real source file can test the current config and show matches, missing columns and sample values; BOM source columns can then be selected from the real headers.",
+          "Converted output now filters empty and whitespace-only rows so invalid blank data rows are not written.",
+          "BOM history, statistics and pre-check messaging are corrected: a clean pre-check no longer shows a contradictory warning, and legacy warnings are clearly identified.",
+          "Updates now use GitHub Releases only; mirror-repository paths are removed. Conversion-page spacing, action hierarchy and result diagnostics are further unified."
+        ]
+      }
+    },
+    {
+      "version": "1.18.1",
+      "date": "2026-10-29",
+      "notes": {
+        "zh": [
+          "选错文件不再假装成功：上传的表格表头与当前模块配置的源列完全对不上时（比如把订单表传到物料页），程序会直接拦下，列出识别到的表头并提示换到对应模块。以前会照常显示「转换完成」并生成一份必填列全空的表格，导进 MES 才发现没数据。",
+          "界面零碎毛病一并修掉：BOM 页被卡片最小高度撑出的空白、更新日志弹窗挡住整屏（改为页面顶部一条可关闭提示）、物料页主按钮孤悬、系统页按钮高低不齐。",
+          "配置表格不再被长说明挤变形：列宽固定；说明列在窄屏折行，而不是把相邻列压成竖排。行内删除按钮改为悬停显示，触屏设备常显。",
+          "窄屏顶栏从约 150px 压到 88px：返回按钮只留箭头，语言切换与额外入口收进「更多」下拉。",
+          "面向前几次使用的人：首次启动引导改成三步，新增「最近一次转换」入口，空页面给出下一步该点哪里；模板说明收进卡片内折叠，选过文件会自动展开。",
+          "预检结果按严重程度折叠：错误默认展开、说明性条目收起，重复提示合并成一条；多行错误提示不再挤成一行。",
+          "模块图标去掉 emoji 换成线性图标；「关于」里的输出 / 配置 / 日志 / 备份路径可直接打开对应文件夹。"
+        ],
+        "zht": [
+          "選錯檔案不再假裝成功：上傳的表格表頭與目前模組設定的來源欄完全不對應時（例如把訂單表傳到物料頁），程式會直接攔下，列出辨識到的表頭並提示換到對應模組。以前會照常顯示「轉換完成」並產生一份必填欄全空的表格，匯入 MES 才發現沒資料。",
+          "介面零碎毛病一併修掉：BOM 頁被卡片最小高度撐出的空白、更新日誌彈窗擋住整個螢幕（改為頁面頂端一條可關閉提示）、物料頁主按鈕孤立、系統頁按鈕高低不齊。",
+          "設定表格不再被長說明擠變形：欄寬固定；說明欄在窄螢幕時折行，而不是把相鄰欄壓成直排。列內刪除按鈕改為滑鼠移入才顯示，觸控裝置常駐顯示。",
+          "窄螢幕頂欄從約 150px 壓到 88px：返回按鈕只留箭頭，語言切換與額外入口收進「更多」下拉。",
+          "面向前幾次使用的人：首次啟動引導改成三步，新增「最近一次轉換」入口，空白頁面給出下一步該點哪裡；範本說明收進卡片內折疊，選過檔案會自動展開。",
+          "預檢結果依嚴重程度折疊：錯誤預設展開、說明性項目收起，重複提示合併為一條；多行錯誤提示不再擠成一行。",
+          "模組圖示去掉 emoji 換成線性圖示；「關於」裡的輸出 / 設定 / 日誌 / 備份路徑可直接開啟對應資料夾。"
+        ],
+        "en": [
+          "No more false success on the wrong file: when the uploaded sheet shares no header with the source columns configured for the current module (an order sheet dropped on the material page, for instance), the converter now refuses up front, shows the headers it found and points to the right module. Before, it reported \"conversion complete\" and wrote an xlsx whose required columns were all empty — the problem only surfaced at MES import.",
+          "UI rough edges fixed: the dead space under the BOM cards, the changelog dialog covering the whole screen (now a dismissible strip at the top of the page), the stranded primary button on the material page, and misaligned buttons on the system page.",
+          "The config table no longer collapses under long descriptions: fixed column widths, descriptions wrap on narrow screens instead of squeezing neighbouring columns into vertical text. Row delete buttons appear on hover and stay visible on touch devices.",
+          "Narrow-screen header cut from about 150px to 88px: the back button keeps only its arrow, and the language switch plus extra entries move into a More menu.",
+          "Better for first-time users: the welcome flow is now three steps, a recent-conversion card was added, empty pages say what to click next, and the template help folds inside its card and expands once a file is picked.",
+          "Pre-check results fold by severity: errors expanded, informational notes collapsed, duplicates merged; multi-line errors are no longer squeezed onto one line.",
+          "Module icons use line icons instead of emoji; the output / config / log / backup paths in About open the matching folder directly."
+        ],
+        "vi": [
+          "Chọn nhầm tệp không còn báo thành công giả: nếu tiêu đề bảng tải lên không khớp cột nguồn nào của mô-đun hiện tại (ví dụ đưa bảng đơn hàng vào trang vật tư), chương trình sẽ chặn ngay, hiển thị các tiêu đề đọc được và gợi ý chuyển sang mô-đun tương ứng. Trước đây vẫn báo \"chuyển đổi hoàn tất\" và tạo tệp có các cột bắt buộc trống, chỉ phát hiện khi nhập vào MES.",
+          "Sửa các lỗi giao diện nhỏ: khoảng trắng thừa dưới thẻ BOM, hộp thoại nhật ký cập nhật che kín màn hình (nay là dải thông báo có thể đóng ở đầu trang), nút chính trên trang vật tư bị lệch, nút trên trang hệ thống không thẳng hàng.",
+          "Bảng cấu hình không còn bị mô tả dài làm biến dạng: độ rộng cột cố định, mô tả tự xuống dòng thay vì ép cột bên cạnh thành chữ dọc. Nút xóa trong dòng hiện khi rê chuột và luôn hiện trên màn hình cảm ứng.",
+          "Thanh trên cùng trên màn hình hẹp giảm từ khoảng 150px xuống 88px: nút quay lại chỉ còn mũi tên, chuyển ngôn ngữ và mục phụ gom vào menu \"Thêm\".",
+          "Thân thiện hơn với người mới: hướng dẫn lần đầu chia ba bước, thêm thẻ chuyển đổi gần nhất, trang trống chỉ rõ nên bấm gì tiếp theo; phần gợi ý mẫu gấp trong thẻ và tự mở khi đã chọn tệp.",
+          "Kết quả kiểm tra trước được gấp theo mức độ: lỗi mở sẵn, ghi chú thu gọn, thông báo trùng được gộp; lỗi nhiều dòng không còn bị dồn thành một dòng.",
+          "Biểu tượng mô-đun dùng icon nét thay cho emoji; đường dẫn đầu ra / cấu hình / nhật ký / sao lưu trong \"Giới thiệu\" mở thẳng thư mục tương ứng."
+        ]
+      }
+    },
+    {
+      "version": "1.18.0",
+      "date": "2026-10-29",
+      "notes": {
+        "zh": [
+          "更新前先留退路：旧版本程序不再在重启第一步就被删掉，而是等新版本真正启动成功后才归档到 previous/（保留 2 份，可手工换回）。",
+          "新版本起不来会自动回退：落位后先登记「待确认启动」，服务起不来则下次启动自动换回旧版本并重启，界面照常可用；回退记录会显示在「关于」里。",
+          "自动更新与手动「立即更新」不再能同时执行（以前两个流程会互删对方刚留下的回滚副本）；共享盘上多台机器同时更新也会排队等待。",
+          "连不上更新源不再算「已检查」：改为 5 / 15 / 60 分钟退避重试，网络恢复后当天就能继续收到更新（以前会静默 24 小时）。",
+          "就地替换被占用挡下时会留下待重试标记，下次启动自动再试，不用重装。"
+        ],
+        "zht": [
+          "更新前先留退路：舊版程式不再在重啟第一步就被刪掉，而是等新版本真正啟動成功後才歸檔到 previous/（保留 2 份，可手動換回）。",
+          "新版本起不來會自動回退：落位後先登記「待確認啟動」，服務起不來則下次啟動自動換回舊版並重啟，介面照常可用；回退記錄會顯示在「關於」裡。",
+          "自動更新與手動「立即更新」不再能同時執行（以前兩個流程會互刪對方剛留下的回滾副本）；共享碟上多台機器同時更新也會排隊等待。",
+          "連不上更新源不再算「已檢查」：改為 5 / 15 / 60 分鐘退避重試，網路恢復後當天就能繼續收到更新（以前會靜默 24 小時）。",
+          "就地替換被佔用擋下時會留下待重試標記，下次啟動自動再試，不用重裝。"
+        ],
+        "vi": [
+          "Luôn giữ đường lùi: tệp exe cũ không còn bị xóa ngay khi khởi động lại, mà chỉ được lưu trữ vào previous/ sau khi bản mới khởi động thành công (giữ 2 bản để khôi phục thủ công).",
+          "Bản mới không khởi động được sẽ tự động quay lui: sau khi cập nhật sẽ ghi nhận \"chờ xác nhận\", nếu dịch vụ không lên thì lần khởi động sau tự đổi lại bản cũ và chạy tiếp; lịch sử quay lui hiển thị trong \"Giới thiệu\".",
+          "Cập nhật tự động và nút \"Cập nhật ngay\" không còn chạy chồng nhau (trước đây hai luồng xóa mất bản sao lưu của nhau); nhiều máy dùng chung thư mạng cũng sẽ xếp hàng.",
+          "Không kết nối được nguồn cập nhật không còn bị coi là \"đã kiểm tra\": sẽ thử lại sau 5 / 15 / 60 phút, mạng có lại là nhận được cập nhật ngay trong ngày (trước đây im lặng 24 giờ).",
+          "Khi thay thế tại chỗ bị chặn (tệp đang bị chiếm), sẽ ghi lại để thử lại ở lần khởi động sau, không cần cài lại."
+        ],
+        "en": [
+          "A way back before every update: the old exe is no longer deleted on the first restart — it is archived to previous/ only after the new build actually starts (last 2 kept, for manual restore).",
+          "Automatic rollback when the new build will not start: the update is recorded as \"pending confirmation\"; if the service fails to come up, the next launch swaps the old exe back and restarts. The rollback is shown in About.",
+          "Background and manual updates can no longer run at the same time (they used to delete each other's rollback copy); machines sharing a network folder now queue up.",
+          "An unreachable update source no longer counts as \"checked\": retries back off 5 / 15 / 60 minutes, so updates resume the same day instead of going silent for 24 hours.",
+          "A blocked in-place replace now leaves a retry marker and is retried on the next launch — no reinstall needed."
+        ]
+      }
+    },
+    {
+      "version": "1.17.0",
+      "date": "2026-10-29",
+      "notes": {
+        "zh": [
+          "配置文件加了版本号（schema）：新版程序启动时会把旧配置自动补齐，不再出现「模板加了列、输出却是空列」这种无声的问题。",
+          "补齐只做「加法」：新增的列、默认值、开关补进来，用户改过的值一律不动；补齐前自动备份到 backup/。",
+          "配置解析失败时先备份再重置（以前是直接覆盖写回默认），自定义映射不会因为少一个逗号就没了。",
+          "转换结果新增「模板里有、配置没有数据来源的列」提示：必填列报警告（会导致 MES 导入失败），非必填列列为说明。",
+          "更新弹窗与「关于」里可以直接查看历史版本的更新内容；内网镜像环境（连不上 GitHub）也能看到本次更新说明。"
+        ],
+        "zht": [
+          "設定檔加了版本號（schema）：新版程式啟動時會把舊設定自動補齊，不再出現「範本加了欄、輸出卻是空欄」這種無聲的問題。",
+          "補齊只做「加法」：新增的欄、預設值、開關補進來，使用者改過的值一律不動；補齊前自動備份到 backup/。",
+          "設定解析失敗時先備份再重置（以前是直接覆寫回預設），自訂對應不會因為少一個逗號就沒了。",
+          "轉換結果新增「範本裡有、設定沒有資料來源的欄」提示：必填欄報警告（會導致 MES 匯入失敗），非必填欄列為說明。",
+          "更新視窗與「關於」裡可以直接查看歷史版本的更新內容；內網鏡像環境（連不上 GitHub）也能看到本次更新說明。"
+        ],
+        "vi": [
+          "Tệp cấu hình đã có số phiên bản (schema): khi chạy bản mới, cấu hình cũ được tự động bổ sung — không còn tình trạng \"mẫu thêm cột mà đầu ra để trống\".",
+          "Chỉ bổ sung, không ghi đè: thêm cột / giá trị mặc định / công tắc còn thiếu, giữ nguyên mọi giá trị người dùng đã sửa; sao lưu vào backup/ trước khi bổ sung.",
+          "Khi tệp cấu hình bị lỗi định dạng: sao lưu rồi mới đặt lại (trước đây ghi đè luôn), không mất thiết lập tự chỉnh vì một dấu phẩy.",
+          "Kết quả chuyển đổi có thêm cảnh báo \"cột có trong mẫu nhưng chưa có nguồn dữ liệu\": cột bắt buộc là cảnh báo (nhập MES sẽ lỗi), cột khác chỉ là ghi chú.",
+          "Hộp thoại cập nhật và mục \"Giới thiệu\" xem được nội dung cập nhật của các phiên bản; máy trong mạng nội bộ (không ra GitHub) vẫn thấy được ghi chú phiên bản này."
+        ],
+        "en": [
+          "Config files now carry a schema version: a new build auto-completes older configs, so a newly added template column no longer silently comes out blank.",
+          "Completion is additive only — new columns, defaults and switches are added; your edited values are never overwritten. Everything is backed up to backup/ first.",
+          "A corrupt config is backed up before being reset (it used to be overwritten silently), so custom mappings survive a stray comma.",
+          "Conversion results now report template columns that have no data source: required ones raise a warning (MES import would fail), the rest are listed as notes.",
+          "The update dialog and About panel show release notes for every version, including on intranet mirrors without GitHub access."
+        ]
+      }
+    },
+    {
+      "version": "1.16.0",
+      "date": "2026-10-28",
+      "notes": {
+        "zh": [
+          "订单页合并为一个上传入口：订单档、製令（工单）档直接拖进来，程序按表头自动识别并分流。",
+          "识别结果写进转换日志与结果统计（订单 N · 工单 M），判定不了的文件按订单兜底并提示。",
+          "界面整体重设计：模块卡、上传卡、结果区、配置中心，响应式到手机宽度，支持键盘操作。"
+        ]
+      }
+    },
+    {
+      "version": "1.15.2",
+      "date": "2026-10-28",
+      "notes": {
+        "zh": [
+          "修复「工单输出比模板少一列」：盘上旧配置整体覆盖内置默认，导致新增的「工艺路线编码」不出现。",
+          "加载配置后自动向内置默认对齐补列，模板再变输出也会跟上。"
+        ]
+      }
+    },
+    {
+      "version": "1.15.1",
+      "date": "2026-10-28",
+      "notes": {
+        "zh": [
+          "工单输出按 MES 新模板回退到 16 列（去掉 完成/合格/报废数量 三列，保留 工艺路线编码）。"
+        ]
+      }
+    },
+    {
+      "version": "1.15.0",
+      "date": "2026-10-28",
+      "notes": {
+        "zh": [
+          "工单导入模板新增字段：工艺路线编码（文本）与 完成/合格/报废数量（默认 0）。"
+        ]
+      }
+    },
+    {
+      "version": "1.14.0",
+      "date": "2026-10-27",
+      "notes": {
+        "zh": [
+          "BOM 计量单位映射表并入配置，首次上传后不再需要每次上传。",
+          "物料档案与 BOM 的输出模板内嵌进程序，转换页只需上传源文件。",
+          "启动后静默检查更新，发现新版本弹窗提示更新说明。"
+        ]
+      }
+    }
+  ]
+}

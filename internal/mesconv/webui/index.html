@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MES 物料档案转换工具</title>
+<link rel="stylesheet" href="/assets/tokens.css">
+<!--@STYLE-->
+</head>
+<body>
+<datalist id="srcCols"></datalist>
+<datalist id="tgtCols"></datalist>
+<header>
+  <div class="brand">
+    <div class="logo" id="appLogo">MES</div>
+    <div>
+      <h1 id="app_title">MES 物料档案转换工具</h1>
+      <p id="app_subtitle">鼎新 ERP 物料档 → MES 导入模板，一键转换</p>
+    </div>
+  </div>
+  <div class="nav-right">
+    <button id="backHomeBtn" class="back-btn" style="display:none" title="返回首页"><span class="bk-arrow" aria-hidden="true">←</span><span id="backText">返回</span></button>
+    <!-- 窄屏下把语言/配置/说明/关于收进这个菜单，否则五个按钮要占两行半 -->
+    <button type="button" id="navMore" class="nav-more" aria-expanded="false" aria-controls="navMenu" aria-label="更多菜单">⋯</button>
+    <div class="lang" id="navMenu">
+      <label id="lang_label" for="langSel">语言</label>
+      <select id="langSel">
+        <option value="zh">简体中文</option>
+        <option value="zht">繁體中文</option>
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <button id="cfgNavBtn" class="ghost" style="margin-left:12px" disabled>配置</button>
+      <button id="helpBtn" class="ghost">使用说明</button>
+      <button id="aboutBtn" class="ghost">关于</button>
+    </div>
+  </div>
+</header>
+
+<main id="mainContent">
+  <!-- 升级后的「有新内容」提示条：不再用整屏弹窗打断操作，点「查看更新内容」才展开详情 -->
+  <div id="updNote" class="upd-note" role="status" aria-live="polite">
+    <span class="un-text" id="updNoteText"></span>
+    <button type="button" class="un-link" id="updNoteView">查看更新内容</button>
+    <button type="button" class="un-x" id="updNoteClose" aria-label="关闭">×</button>
+  </div>
+  <!-- ===== 首页：选择模块 ===== -->
+  <div id="viewHome" class="view">
+    <div class="home-intro">
+      <h2 id="home_title">请选择要使用的模块</h2>
+      <p id="home_desc">三个模块各自独立，配置与输出互不影响</p>
+    </div>
+    <div class="mod-grid">
+      <div class="mod-card" id="modMaterials" role="button" tabindex="0">
+        <div class="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.5 4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+        <h3 id="mod_mat_name">物料档案</h3>
+        <p id="mod_mat_desc">把鼎新 ERP 导出的物料档（INVMB）转换成 MES 的「物料档案导入模板」，自动做字段映射、单位归一与预检。</p>
+        <div class="mod-tags">
+          <span class="mod-tag" id="mod_mat_t1">字段映射</span>
+          <span class="mod-tag" id="mod_mat_t2">单位归一</span>
+          <span class="mod-tag" id="mod_mat_t3">导入前预检</span>
+        </div>
+        <div class="mod-go" id="mod_mat_go">进入 →</div>
+      </div>
+      <div class="mod-card" id="modOrders" role="button" tabindex="0">
+        <div class="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
+        <h3 id="mod_ord_name">订单 / 工单</h3>
+        <p id="mod_ord_desc">把鼎新 ERP 导出的订单档与製令（工单）档，转换成 MES 的「销售订单主表 / 销售订单明细 / 工单」三张表，自动回填销售订单行号与打标判定。</p>
+        <div class="mod-tags">
+          <span class="mod-tag" id="mod_ord_t1">主表 + 明细 + 工单</span>
+          <span class="mod-tag" id="mod_ord_t2">行号回填</span>
+          <span class="mod-tag" id="mod_ord_t3">打标判定</span>
+        </div>
+        <div class="mod-go" id="mod_ord_go">进入 →</div>
+      </div>
+      <div class="mod-card" id="modBom" role="button" tabindex="0">
+        <div class="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div>
+        <h3 id="mod_bom_name">BOM / 用料表</h3>
+        <p id="mod_bom_desc">把 MES 抓取的 ERP BOM 大表（BOM抓取导出表）转换成 MES 的「BOM主表 + BOM明细」导入模板：BOM 编码取主件品号、名称加 BOM- 前缀，项次自动生成。</p>
+        <div class="mod-tags">
+          <span class="mod-tag" id="mod_bom_t1">主表 + 明细</span>
+          <span class="mod-tag" id="mod_bom_t2">单位核对</span>
+          <span class="mod-tag" id="mod_bom_t3">维度修复</span>
+        </div>
+        <div class="mod-go" id="mod_bom_go">进入 →</div>
+      </div>
+    </div>
+    <div class="cfg-entry" id="cfgEntry" role="button" tabindex="0" aria-disabled="true">
+      <div class="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></div>
+      <div>
+        <h3 id="cfg_entry_name">配置中心</h3>
+        <p id="cfg_entry_desc">字段映射、单位表、字典表、表头别名都在这里维护；操作页面只负责选文件与转换</p>
+      </div>
+      <div class="mod-go" id="cfg_entry_go">进入 →</div>
+    </div>
+
+    <!-- 模块卡下方的空白区：显示上一次转换的结果，省掉「去哪个模块找历史」这一步 -->
+    <div class="recent-card" id="recentCard">
+      <div class="rc-main">
+        <span class="rc-badge" id="rcBadge">MES</span>
+        <div class="rc-text">
+          <h3 id="rcTitle">最近一次转换</h3>
+          <p id="rcMeta">—</p>
+        </div>
+      </div>
+      <div class="rc-actions">
+        <button type="button" class="primary" id="rcStartBtn" style="display:none">从物料档案开始</button>
+        <button type="button" class="ghost" id="rcGoBtn">进入该模块</button>
+        <button type="button" class="ghost" id="rcOpenBtn">打开输出目录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 模块一：物料档案 ===== -->
+  <div id="viewMaterials" class="view" style="display:none">
+  <div class="steps materials-steps">
+    <div class="card upload-card" id="srcCard" data-upload-card="srcFile">
+      <div class="step-no">1</div>
+      <h2><span id="step_source">第 1 步 · 选择源文件</span><span class="field-badge required" id="srcRequired">必填</span></h2>
+      <p id="step_source_desc">选择从鼎新 ERP 导出的物料档（.xlsx / .xls / .csv）</p>
+      <label class="file-btn"><input type="file" id="srcFile" accept=".xlsx,.xls,.csv,.txt" multiple><span id="srcLabel">选择文件</span></label>
+      <div class="file-name" id="srcName"></div>
+      <div class="file-list" id="srcList"></div>
+      <div class="drop-hint" id="srcDropHint">也可以直接把文件拖到这里；可一次选多个，按列名合并成一份结果</div>
+    </div>
+    <!-- 模板已内置，这张卡不做成和「第 1 步」平级的必做项，默认只露一行，点开才出现上传区 -->
+    <div class="card upload-card tpl-card" id="tplCard">
+      <h2><span id="step_template">输出模板</span><span class="field-badge optional" id="tplBadge">可选</span></h2>
+      <p id="step_template_desc">留空使用程序内置的物料档案模板</p>
+      <div class="tpl-cur" id="tplCur">当前：内置模板</div>
+      <div class="tpl-body" id="tplWrap" style="display:none">
+        <label class="file-btn"><input type="file" id="tplFile" accept=".xlsx"><span id="tplLabel">选择文件</span></label>
+        <div class="file-name" id="tplName"></div>
+        <div class="drop-hint" id="tplDropHint">也可以直接把文件拖到这里</div>
+      </div>
+      <button type="button" class="linkbtn tpl-more" id="tplFoldBtn" aria-expanded="false"><span id="tplBtnClosed">更换模板</span><span id="tplBtnOpen">收起</span></button>
+    </div>
+  </div>
+
+  <div class="actions workflow-actions">
+    <button id="startBtn" class="primary">开始转换</button>
+    <button id="previewBtn" class="linkbtn">预览映射结果</button>
+  </div>
+
+  <div id="progressWrap" class="progress-wrap" aria-live="polite">
+    <div class="progress-track">
+      <div id="progressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="progressText"></div>
+    </div>
+    <div id="progressText" class="progress-text"></div>
+  </div>
+
+  <div id="statusBanner" class="banner" role="status" aria-live="polite"></div>
+
+  <div id="previewWrap" class="result" style="display:none"></div>
+
+  <section id="resultSection" class="result">
+    <div class="ok-icon">✓</div>
+    <h2 id="result_title">转换完成！</h2>
+    <p id="result_desc">文件已生成，点击下载即可导入 MES。</p>
+    <div class="stats" id="stats"></div>
+    <div class="donut-wrap" id="donutWrap"></div>
+    <div class="result-btns">
+      <a id="downloadLink" class="primary" href="#">下载结果文件</a>
+      <button id="openFolderBtn" class="ghost">打开输出文件夹</button>
+    </div>
+  </section>
+
+  <section id="checkSection" class="check-section">
+    <div class="section-title">
+      <h3 id="check_title">预检结果</h3>
+      <div class="check-tools">
+        <span class="check-chip" id="check_summary"></span>
+        <button type="button" class="linkbtn" id="checkToggleBtn" style="display:none"></button>
+      </div>
+    </div>
+    <ul class="check-list" id="checkList"></ul>
+    <div id="issueWrap" class="scrollbox" style="display:none">
+      <table><thead><tr>
+        <th id="issue_row" style="width:80px">行号</th>
+        <th id="issue_col" style="width:130px">列</th>
+        <th id="issue_msg">说明</th>
+      </tr></thead><tbody id="issueBody"></tbody></table>
+    </div>
+  </section>
+
+  <section id="historySection" class="history">
+    <div class="section-title">
+      <h3 id="history_title">最近转换</h3>
+      <button id="refreshHistBtn" class="ghost">刷新</button>
+    </div>
+    <table><thead><tr>
+      <th id="hist_time" style="width:170px">时间</th>
+      <th id="hist_file">文件</th>
+      <th id="hist_rows" style="width:80px">行数</th>
+      <th id="hist_status" style="width:110px">预检</th>
+      <th style="width:160px"></th>
+    </tr></thead><tbody id="histBody"></tbody></table>
+  </section>
+
+  <section id="statsSection" class="history">
+    <div class="section-title">
+      <h3 id="stats_title">转换统计</h3>
+      <button id="refreshStatsBtn" class="ghost">刷新</button>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="bars" id="statsBars"></div>
+    <div class="bar-labels" id="statsBarLabels"></div>
+  </section>
+
+  <section id="logSection" class="log-section">
+    <div class="log-head">
+      <h3 id="log_title">转换日志</h3>
+      <div class="btns">
+        <button id="copyLogBtn" class="ghost">复制日志</button>
+        <button id="toggleLogBtn" class="ghost">查看日志</button>
+      </div>
+    </div>
+    <pre id="logBox" class="log-box"></pre>
+  </section>
+
+  </div><!-- /viewMaterials -->
+
+  <!-- ===== 模块二：订单 / 工单 ===== -->
+  <div id="viewOrders" class="view" style="display:none">
+    <div class="steps steps-single">
+      <div class="card upload-card" id="ordSrcCard" data-upload-card="ordSrcFile">
+        <div class="step-no">1</div>
+        <h2><span id="ord_step_source">上传订单 / 工单文件</span><span class="field-badge required" id="ordSrcRequired">必填</span></h2>
+        <p id="ord_step_source_desc">把鼎新 ERP 导出的订单档或製令（工单）档直接拖进来，程序会按表头自动识别类型；可一次选多个，订单与工单混在一起也能自动分流，分别按列名合并后一起转换。</p>
+        <label class="file-btn"><input type="file" id="ordSrcFile" accept=".xlsx,.xls,.csv,.txt" multiple><span id="ordSrcLabel">选择文件</span></label>
+        <div class="file-name" id="ordSrcName"></div>
+        <div class="file-list" id="ordSrcList"></div>
+        <div class="drop-hint" id="ordSrcDropHint">也可以直接把文件拖到这里；订单与工单可混在一起，自动识别分流</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="ordStartBtn" class="primary">开始转换</button>
+    </div>
+
+    <div id="ordProgressWrap" class="progress-wrap" aria-live="polite">
+      <div class="progress-track">
+        <div id="ordProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="ordProgressText"></div>
+      </div>
+      <div id="ordProgressText" class="progress-text"></div>
+    </div>
+
+    <div id="ordBanner" class="banner" role="status" aria-live="polite"></div>
+
+    <section id="ordResultSection" class="result">
+      <div class="ok-icon">✓</div>
+      <h2 id="ord_result_title">转换完成！</h2>
+      <p id="ord_result_desc">文件已生成，点击下载即可导入 MES。</p>
+      <div class="stats" id="ordStats"></div>
+      <div class="donut-wrap" id="ordDonutWrap"></div>
+      <div class="result-btns">
+        <a id="ordDownloadLink" class="primary" href="#">下载结果文件</a>
+        <button id="ordOpenFolderBtn" class="ghost">打开输出文件夹</button>
+      </div>
+    </section>
+
+    <section id="ordCheckSection" class="check-section">
+      <div class="section-title">
+        <h3 id="ord_check_title">预检结果</h3>
+        <div class="check-tools">
+          <span class="check-chip" id="ordCheckSummary"></span>
+          <button type="button" class="linkbtn" id="ordCheckToggleBtn" style="display:none"></button>
+        </div>
+      </div>
+      <ul class="check-list" id="ordCheckList"></ul>
+      <div id="ordIssueWrap" class="scrollbox" style="display:none">
+        <table><thead><tr>
+          <th id="ord_issue_row" style="width:80px">行号</th>
+          <th id="ord_issue_col" style="width:130px">列</th>
+          <th id="ord_issue_msg">说明</th>
+        </tr></thead><tbody id="ordIssueBody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="ordHistSection" class="history">
+      <div class="section-title">
+        <h3 id="ord_history_title">最近转换</h3>
+        <button id="ordRefreshHistBtn" class="ghost">刷新</button>
+      </div>
+      <table><thead><tr>
+        <th id="ord_hist_time" style="width:170px">时间</th>
+        <th id="ord_hist_file">文件</th>
+        <th id="ord_hist_rows" style="width:80px">行数</th>
+        <th id="ord_hist_status" style="width:110px">预检</th>
+        <th style="width:160px"></th>
+      </tr></thead><tbody id="ordHistBody"></tbody></table>
+    </section>
+
+    <section id="ordLogSection" class="log-section">
+      <div class="log-head">
+        <h3 id="ord_log_title">转换日志</h3>
+        <div class="btns">
+          <button id="ordCopyLogBtn" class="ghost">复制日志</button>
+          <button id="ordToggleLogBtn" class="ghost">查看日志</button>
+        </div>
+      </div>
+      <pre id="ordLogBox" class="log-box"></pre>
+    </section>
+
+  </div><!-- /viewOrders -->
+
+  <!-- ===== 模块三：BOM / 用料表 ===== -->
+  <div id="viewBom" class="view" style="display:none">
+    <div class="steps bom-steps">
+      <div class="card upload-card" id="bomSrcCard" data-upload-card="bomSrcFile">
+        <div class="step-no">1</div>
+        <h2><span id="bom_step_source">BOM 抓取文件</span><span class="field-badge required" id="bomSrcRequired">必填</span></h2>
+        <p id="bom_step_source_desc">MES 抓取的 ERP BOM 大表（.xlsx，源工作表名留空自动取第一个）</p>
+        <label class="file-btn"><input type="file" id="bomSrcFile" accept=".xlsx" multiple><span id="bomSrcLabel">选择文件</span></label>
+        <div class="file-name" id="bomSrcName"></div>
+        <div class="file-list" id="bomSrcList"></div>
+        <div class="drop-hint" id="bomSrcDropHint">也可以直接把文件拖到这里</div>
+      </div>
+      <div class="card upload-card" id="bomTplCard" data-upload-card="bomTplFile">
+        <div class="step-no">2</div>
+        <h2 id="bom_step_tpl">BOM 导入模板（可选）</h2>
+        <p id="bom_step_tpl_desc">留空使用程序内置模板（含「BOM主表」「BOM明细」两张表，数据行会被清空重写）；如需换用其他模板可在此上传</p>
+        <label class="file-btn"><input type="file" id="bomTplFile" accept=".xlsx" multiple><span id="bomTplLabel">选择文件</span></label>
+        <div class="file-name" id="bomTplName"></div>
+        <div class="file-list" id="bomTplList"></div>
+        <div class="drop-hint" id="bomTplDropHint">也可以直接把文件拖到这里</div>
+      </div>
+      <div class="card upload-card" id="bomMapCard" data-upload-card="bomMapFile">
+        <div class="step-no">3</div>
+        <h2 id="bom_step_map">计量单位映射表（可选）</h2>
+        <p id="bom_step_map_desc">首次上传后自动存入配置，之后转换无需再上传；用于核对源單位是否都能对上，不给则跳过该核对</p>
+        <label class="file-btn"><input type="file" id="bomMapFile" accept=".xlsx,.xls" multiple><span id="bomMapLabel">选择文件</span></label>
+        <div class="file-name" id="bomMapName"></div>
+        <div class="file-list" id="bomMapList"></div>
+        <div class="drop-hint" id="bomMapDropHint">也可以直接把文件拖到这里</div>
+      </div>
+    </div>
+
+    <div class="card" id="bomOptCard">
+      <div class="opt-line">
+        <label class="chk"><input type="checkbox" id="bomBasediv"><span id="bom_basediv_label">基础用量按「組成用量 ÷ 底數」归一化（不勾选则直接取組成用量原值）</span></label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="bomStartBtn" class="primary">开始转换</button>
+    </div>
+
+    <div id="bomProgressWrap" class="progress-wrap" aria-live="polite">
+      <div class="progress-track">
+        <div id="bomProgressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="bomProgressText"></div>
+      </div>
+      <div id="bomProgressText" class="progress-text"></div>
+    </div>
+
+    <div id="bomBanner" class="banner" role="status" aria-live="polite"></div>
+
+    <section id="bomResultSection" class="result">
+      <div class="ok-icon">✓</div>
+      <h2 id="bom_result_title">转换完成！</h2>
+      <p id="bom_result_desc">文件已生成，点击下载即可导入 MES。</p>
+      <div class="stats" id="bomStats"></div>
+      <div class="result-btns">
+        <a id="bomDownloadLink" class="primary" href="#">下载结果文件</a>
+        <button id="bomOpenFolderBtn" class="ghost">打开输出文件夹</button>
+      </div>
+    </section>
+
+    <section id="bomHistSection" class="history">
+      <div class="section-title">
+        <h3 id="bomHistoryTitle">最近转换</h3>
+        <button id="bomRefreshHistBtn" class="ghost">刷新</button>
+      </div>
+      <table><thead><tr>
+        <th id="bomHistTime" style="width:170px">时间</th>
+        <th id="bomHistFile">文件</th>
+        <th id="bomHistRows" style="width:80px">行数</th>
+        <th id="bomHistStatus" style="width:110px">预检</th>
+        <th style="width:100px"></th>
+      </tr></thead><tbody id="bomHistBody"></tbody></table>
+    </section>
+
+    <section id="bomCheckSection" class="check-section">
+      <div class="section-title">
+        <h3 id="bomCheckTitle">预检结果</h3>
+        <div class="check-tools">
+          <span class="check-chip" id="bomCheckSummary"></span>
+          <button type="button" class="linkbtn" id="bomCheckToggleBtn" style="display:none"></button>
+        </div>
+      </div>
+      <ul class="check-list" id="bomCheckList"></ul>
+      <div id="bomIssueWrap" class="scrollbox" style="display:none">
+        <table><thead><tr>
+          <th id="bomIssueRow" style="width:80px">行号</th>
+          <th id="bomIssueCol" style="width:130px">列</th>
+          <th id="bomIssueMsg">说明</th>
+        </tr></thead><tbody id="bomIssueBody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="bomDiagSection" class="check-section">
+      <div class="section-title">
+        <h3 id="bom_diag_title">诊断与单位核对</h3>
+        <span class="ghost" id="bomDiagSummary"></span>
+      </div>
+      <div id="bomDiagBox"></div>
+      <div id="bomUnitWrap" class="scrollbox" style="display:none">
+        <table><thead><tr>
+          <th id="bom_unit_raw">源單位</th>
+          <th id="bom_unit_count" style="width:110px">行数</th>
+          <th id="bom_unit_mapped">→ MES 单位</th>
+          <th id="bom_unit_status" style="width:150px">状态</th>
+        </tr></thead><tbody id="bomUnitBody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="bomLogSection" class="log-section">
+      <div class="log-head">
+        <h3 id="bom_log_title">转换日志</h3>
+        <div class="btns">
+          <button id="bomCopyLogBtn" class="ghost">复制日志</button>
+          <button id="bomToggleLogBtn" class="ghost">查看日志</button>
+        </div>
+      </div>
+      <pre id="bomLogBox" class="log-box"></pre>
+    </section>
+
+  </div><!-- /viewBom -->
+
+  <!-- ===== 配置中心：所有配置集中在这里，操作页面不维护配置 ===== -->
+  <div id="viewConfig" class="view" style="display:none">
+    <div id="cfgFailBanner" class="banner err" role="alert"></div>
+    <div class="cfg-head">
+      <div class="cfg-head-main">
+        <div class="cfg-title-line"><h2 id="cfg_title">配置中心</h2><span id="cfgDirtyBadge" class="dirty-badge" role="status" aria-live="polite" hidden>有未保存的修改</span></div>
+        <p id="cfg_desc">各模块的字段映射与规则都在这里维护。选文件、转换这些日常操作在各自的模块页面完成，这里只改配置。</p>
+      </div>
+      <div class="cfg-head-tools">
+        <label class="cfg-adv-sw" for="cfgAdvChk">
+          <input type="checkbox" id="cfgAdvChk">
+          <span id="cfg_adv_sw">显示高级设置</span>
+        </label>
+        <div class="cfg-search">
+          <input type="search" id="cfgGlobalSearch" placeholder="搜索当前配置页">
+          <span id="cfgSearchCount" class="muted" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+    <div class="cfg-tabs" role="tablist" aria-label="配置模块">
+      <button type="button" class="cfg-tab active" role="tab" id="cfgTabMat" data-tab="mat" aria-controls="cfgPaneMat" aria-selected="true">物料档案</button>
+      <button type="button" class="cfg-tab" role="tab" id="cfgTabOrd" data-tab="ord" aria-controls="cfgPaneOrd" aria-selected="false">订单 / 工单</button>
+      <button type="button" class="cfg-tab" role="tab" id="cfgTabBom" data-tab="bom" aria-controls="cfgPaneBom" aria-selected="false">BOM / 用料表</button>
+      <button type="button" class="cfg-tab" role="tab" id="cfgTabSys" data-tab="sys" aria-controls="cfgPaneSys" aria-selected="false">系统</button>
+    </div>
+    <!-- 配置一致性：本版本内置默认 vs 磁盘配置（补齐 / 本地自定义 / 本地独有） -->
+    <div id="cfgAuditBar" class="cfg-audit" role="status" aria-live="polite" hidden></div>
+
+    <div class="cfg-body" id="cfgBody">
+      <nav id="cfgSectionNav" class="cfg-section-nav" aria-label="当前配置页目录"></nav>
+      <div class="cfg-panes">
+
+    <!-- ---------- 面板一：物料档案配置 ---------- -->
+    <section class="advanced" id="cfgPaneMat" role="tabpanel" aria-labelledby="cfgTabMat">
+      <div class="adv-actions">
+        <button id="saveConfigBtn" class="primary action-primary">保存配置</button>
+        <button id="addFieldBtn" class="ghost">新增字段</button>
+        <div class="adv-sheet">
+          <label id="lbl_outsheet" for="outSheetInput">输出工作表名称</label>
+          <input id="outSheetInput" type="text" value="物料档案">
+        </div>
+        <div class="adv-links">
+          <button id="loadConfigBtn" class="linkbtn">载入当前配置</button>
+          <button id="exportConfigBtn" class="linkbtn">导出配置</button>
+          <button id="importConfigBtn" class="linkbtn">导入配置</button>
+          <button id="matCfgTestBtn" class="linkbtn">测试配置</button>
+          <input type="file" id="importCfgFile" accept=".json" style="display:none">
+          <input type="file" id="matCfgTestFile" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+      </div>
+      <div id="advMsg" class="adv-msg"></div>
+      <div id="matSaveMeta" class="cfg-save-meta"></div>
+
+      <div class="block-title"><span id="block_profiles">配置档（多套配置）</span>
+        <small id="block_profiles_hint">把当前配置存成一份命名档案，不同工厂 / 模板一键载入</small></div>
+      <div class="pc-line">
+        <select id="profileSel" style="width:260px"></select>
+        <button id="profileLoadBtn" class="ghost">载入</button>
+        <button id="profileSaveBtn" class="ghost">另存为配置档</button>
+        <button id="profileDelBtn" class="ghost">删除</button>
+      </div>
+
+      <div class="block-title"><span id="block_values">值域表（导出给业务维护）</span>
+        <small id="block_values_hint">把字典表 / 单位表导出成 CSV，交给懂业务的人改，再导回来，不用碰 JSON</small></div>
+      <div class="pc-line">
+        <button id="valuesExportBtn" class="ghost">导出值域表 CSV</button>
+        <button id="valuesImportBtn" class="ghost">导入值域表 CSV</button>
+        <input type="file" id="valuesFile" accept=".csv,.txt" style="display:none">
+      </div>
+
+      <div class="block-title"><span id="block_backup">配置备份</span>
+        <small id="block_backup_hint">每次保存都会自动留一份备份，改坏了可以还原</small></div>
+      <div class="pc-line">
+        <select id="backupSel" style="width:260px"></select>
+        <button id="restoreBtn" class="ghost">恢复此备份</button>
+        <button id="diffBtn" class="ghost">对比当前配置</button>
+        <button id="refreshBackupBtn" class="ghost">刷新列表</button>
+      </div>
+      <div id="diffWrap" class="diff-wrap" style="display:none"></div>
+
+      <div class="block-title"><span id="block_fields">字段映射</span>
+        <small id="block_fields_hint">每一行 = 一个目标列怎么填</small></div>
+      <table id="fieldTable">
+        <colgroup>
+          <col class="fc-drag"><col class="fc-target"><col class="fc-source"><col class="fc-op">
+          <col class="fc-param"><col class="fc-act">
+        </colgroup>
+        <thead><tr>
+          <th id="th_target">目标列</th><th id="th_source">源列(MBxxx)</th>
+          <th id="th_op">填充方式</th><th id="th_param">参数设置</th>
+          <th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <details class="cfg-help" id="advHelpFold">
+        <summary id="adv_help_sum">各种填充方式是什么意思</summary>
+        <div class="help" id="adv_help"></div>
+      </details>
+
+      <div class="block-title"><span id="block_unit">单位翻译表</span>
+        <small id="block_unit_hint">左边填原符号，右边填中文单位名，例如 kg → 千克</small></div>
+      <table class="unit-table">
+        <thead><tr><th id="unit_from" style="width:45%">原符号 / 原单位</th><th id="unit_to" style="width:45%">翻译为</th><th></th></tr></thead>
+        <tbody id="unitBody"></tbody>
+      </table>
+      <button class="mini-btn" id="addUnitBtn">+ 添加单位</button>
+
+      <div class="block-title"><span id="block_dicts">字典表（原值 → 翻译）</span>
+        <small id="block_dicts_hint">把源文件里的代码翻译成人能看懂的中文，例如 110 → 成品</small></div>
+      <div id="dictsWrap"></div>
+      <button class="mini-btn" id="addDictBtn">+ 新增字典</button>
+
+      <div class="block-title"><span id="block_wl">允许值清单</span>
+        <small id="block_wl_hint">某列的值不在清单里时，预检会告警（不改写数据）。例如「基本单位」只允许 MES 单位档案里的单位名</small></div>
+      <div id="wlWrap"></div>
+      <button class="mini-btn" id="addWlBtn">+ 添加一列的允许值</button>
+
+      <div class="block-title"><span id="block_len">字段长度上限</span>
+        <small id="block_len_hint">某列写出值超过最大长度时预检告警（不阻断）。例如 MES 部分列有字符数上限，超出会导入失败。</small></div>
+      <div id="lenWrap"></div>
+      <button class="mini-btn" id="addLenBtn">+ 添加长度规则</button>
+
+      <div class="block-title"><span id="block_cross">跨字段联动校验</span>
+        <small id="block_cross_hint">当 A 列=某值时，要求 B 列必填。用于捕捉组合错误，例如「序列管理=是」时「序列号规则编码」不能为空。</small></div>
+      <div id="crossWrap"></div>
+      <button class="mini-btn" id="addCrossBtn">+ 添加联动规则</button>
+    </section>
+
+    <!-- ---------- 面板二：订单 / 工单配置 ---------- -->
+    <section class="advanced" id="cfgPaneOrd" style="display:none" role="tabpanel" aria-labelledby="cfgTabOrd">
+      <div class="adv-actions">
+        <button id="ordCfgSaveBtn" class="primary action-primary">保存配置</button>
+        <div class="adv-links">
+          <button id="ordCfgReloadBtn" class="linkbtn">载入当前配置</button>
+          <button id="ordCfgExportBtn" class="linkbtn">导出配置</button>
+          <button id="ordCfgImportBtn" class="linkbtn">导入配置</button>
+          <button id="ordCfgTestBtn" class="linkbtn">测试配置</button>
+          <input type="file" id="ordCfgImportFile" accept=".json" style="display:none">
+          <input type="file" id="ordCfgTestFile" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+      </div>
+      <div id="ordAdvMsg" class="adv-msg"></div>
+      <div id="ordSaveMeta" class="cfg-save-meta"></div>
+
+      <div class="block-title"><span id="ord_block_backup">配置备份</span>
+        <small>每次保存自动备份，可对比或恢复</small></div>
+      <div class="pc-line">
+        <select id="ordBackupSel" style="width:260px"></select>
+        <button id="ordRestoreBtn" class="ghost">恢复此备份</button>
+        <button id="ordBackupDiffBtn" class="ghost">对比当前配置</button>
+        <button id="ordRefreshBackupBtn" class="ghost">刷新列表</button>
+      </div>
+
+      <div class="block-title"><span id="ord_block_map">字段映射</span>
+        <small id="ord_block_map_hint">每行 = 一个输出列：源列（可留空表示不导出）+ 源档为空时填入的默认值。表格行序就是输出列顺序。</small></div>
+      <div id="ordMapWrap"></div>
+
+      <div class="block-title"><span id="ord_block_tag">打标判定</span>
+        <small id="ord_block_tag_hint">产品编码以任一前缀开头 → 「是」，否则「否」</small></div>
+      <div id="ordTagWrap" class="pc-line"></div>
+
+      <div class="block-title"><span id="ord_block_sw">运行选项</span></div>
+      <div class="switches" id="ordSwitches"></div>
+
+      <div class="block-title"><span id="ord_block_alias">表头别名表</span>
+        <small id="ord_block_alias_hint">源档表头五花八门时靠它识别。匹配时已做简繁归一，写简写繁都认。</small></div>
+      <div id="ordAliasWrap"></div>
+    </section>
+
+    <!-- ---------- 面板三：BOM / 用料表配置 ---------- -->
+    <section class="advanced" id="cfgPaneBom" style="display:none" role="tabpanel" aria-labelledby="cfgTabBom">
+      <div class="adv-actions">
+        <button id="bomCfgSaveBtn" class="primary action-primary">保存配置</button>
+        <div class="adv-links">
+          <button id="bomCfgReloadBtn" class="linkbtn">载入当前配置</button>
+          <button id="bomCfgExportBtn" class="linkbtn">导出配置</button>
+          <button id="bomCfgImportBtn" class="linkbtn">导入配置</button>
+          <button id="bomCfgTestBtn" class="linkbtn">测试配置</button>
+          <input type="file" id="bomCfgImportFile" accept=".json" style="display:none">
+          <input type="file" id="bomCfgTestFile" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+      </div>
+      <div id="bomAdvMsg" class="adv-msg"></div>
+      <div id="bomSaveMeta" class="cfg-save-meta"></div>
+
+      <div class="block-title"><span id="bom_block_backup">配置备份</span>
+        <small>每次保存自动备份，可对比或恢复</small></div>
+      <div class="pc-line">
+        <select id="bomBackupSel" style="width:260px"></select>
+        <button id="bomRestoreBtn" class="ghost">恢复此备份</button>
+        <button id="bomBackupDiffBtn" class="ghost">对比当前配置</button>
+        <button id="bomRefreshBackupBtn" class="ghost">刷新列表</button>
+      </div>
+
+      <div class="block-title"><span id="bom_block_sheet">工作表名</span>
+        <small id="bom_block_sheet_hint">源表在 ERP 导出文件里的名字，以及输出模板里两张表的名字</small></div>
+      <div class="pc-line" id="bomSheetWrap"></div>
+
+      <div class="block-title"><span id="bom_block_cols">源列映射</span>
+        <small id="bom_block_cols_hint">每行 = 一个角色从源表的哪一列取值。填表头名或列号，留空用内置列位</small></div>
+      <table id="bomColTable">
+        <thead><tr><th id="bom_th_role" style="width:32%">角色</th><th id="bom_th_value">源列</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <datalist id="bomSourceHeaders"></datalist>
+
+      <div class="block-title"><span id="bom_block_master">主表固定值</span>
+        <small id="bom_block_master_hint">BOM主表每行这些列直接写固定值</small></div>
+      <div id="bomMasterWrap"></div>
+
+      <div class="block-title"><span id="bom_block_detail">明细固定值</span>
+        <small id="bom_block_detail_hint">BOM明细每行这些列直接写固定值</small></div>
+      <div id="bomDetailWrap"></div>
+
+      <div class="block-title"><span id="bom_block_main_rule">主体判定</span>
+        <small id="bom_block_main_rule_hint">主件品名含「主件关键词」、且该 BOM 下有子件品名含「子件关键词」时，那一行的「是否主体」写「命中值」；其余行仍用上面的默认值</small></div>
+      <div id="bomMainRuleWrap"></div>
+
+      <div class="block-title"><span id="bom_block_alias">单位别名</span>
+        <small id="bom_block_alias_hint">源单位 → 归一后的单位名（忽略大小写），优先于单位映射表。例如 PCSQ → PCS</small></div>
+      <div id="bomAliasWrap"></div>
+      <button class="mini-btn" id="bomAliasAddBtn">+ 添加别名</button>
+
+      <div class="block-title"><span id="bom_block_opts">默认选项</span></div>
+      <div class="pc-line"><label class="chk"><input type="checkbox" id="bomCfgBasediv"><span id="bom_cfg_basediv">转换页「基础用量按組成用量÷底數归一化」的默认勾选状态</span></label></div>
+    </section>
+
+    <!-- ---------- 面板四：系统 ---------- -->
+    <section class="advanced" id="cfgPaneSys" style="display:none" role="tabpanel" aria-labelledby="cfgTabSys">
+      <div class="block-title"><span id="sys_block_tpl">物料档案模板基准</span>
+        <small id="sys_block_tpl_hint">第一次转换会把 MES 模板的表头记下来；以后模板被换过（加列 / 删列 / 调顺序）转换时会告警。</small></div>
+      <div class="pc-line">
+        <span class="sys-tpl" id="sysTplState">—</span>
+        <button class="ghost" id="sysTplReset">清除基准</button>
+        <button class="ghost" id="sysTplRefresh">刷新</button>
+      </div>
+
+      <div id="sysMsg" class="adv-msg"></div>
+    </section>
+      </div><!-- /cfg-panes -->
+    </div><!-- /cfg-body -->
+  </div><!-- /viewConfig -->
+</main>
+
+<div id="helpModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help_title" aria-hidden="true">
+  <div class="modal-panel modal-wide">
+    <div class="modal-head">
+      <h3 id="help_title" style="margin:0">使用说明</h3>
+      <button class="ghost" id="helpClose">关闭</button>
+    </div>
+    <div id="helpBody"></div>
+  </div>
+</div>
+
+<div id="aboutModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="about_title" aria-hidden="true">
+  <div class="modal-panel modal-medium">
+    <div class="modal-head">
+      <h3 id="about_title" style="margin:0">关于本工具</h3>
+      <button class="ghost" id="aboutClose">关闭</button>
+    </div>
+    <div id="aboutBody"></div>
+  </div>
+</div>
+
+<div id="configToolModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="configToolTitle" aria-hidden="true">
+  <div class="modal-panel modal-wide">
+    <div class="modal-head modal-head-tight">
+      <h3 id="configToolTitle" style="margin:0">配置检查</h3>
+      <button class="ghost" id="configToolClose">关闭</button>
+    </div>
+    <div id="configToolBody" class="cfg-tool-body"></div>
+  </div>
+</div>
+
+<!-- 配置变更确认（保存前 diff） -->
+<div id="diffModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="diffTitle" aria-describedby="diffHint" aria-hidden="true">
+  <div class="modal-panel modal-wide">
+    <div class="modal-head modal-head-tight">
+      <h3 id="diffTitle" style="margin:0">确认配置变更</h3>
+      <button class="ghost" id="diffClose">取消</button>
+    </div>
+    <p class="sys-card-p" id="diffHint">下面是这次保存会带来的改动，确认无误后再保存。</p>
+    <div class="diff-list" id="diffBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="diffCancel">取消</button>
+      <button class="primary" id="diffOk">确认保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 发现新版本提示 -->
+<div id="clModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="clTitle" aria-describedby="clSub" aria-hidden="true">
+  <div class="modal-panel modal-medium modal-flex">
+    <div class="modal-head modal-head-tight">
+      <h3 id="clTitle" style="margin:0">更新日志</h3>
+      <button class="ghost" id="clClose">关闭</button>
+    </div>
+    <p class="sys-card-p" id="clSub" style="margin:0 0 6px"></p>
+    <div id="clBody" style="overflow:auto;flex:1 1 auto;min-height:0"></div>
+  </div>
+</div>
+
+<!-- 口令验证 -->
+<footer id="footer">本工具离线运行，数据不会上传任何服务器。</footer>
+
+<!--@SCRIPT-->
+</body>
+</html>

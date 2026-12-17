@@ -1,0 +1,10 @@
+{
+  "name": "MOM FAQ 工作台",
+  "short_name": "MOM FAQ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#4f46e5",
+  "description": "制造业 MOM 多语言 FAQ 工作台",
+  "icons": [{ "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

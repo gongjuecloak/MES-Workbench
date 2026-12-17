@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "2.2",
+  "masterLang": "zh",
+  "languages": [
+    {
+      "code": "zh",
+      "name": "中文"
+    },
+    {
+      "code": "en",
+      "name": "English"
+    },
+    {
+      "code": "vi",
+      "name": "Tiếng Việt"
+    }
+  ],
+  "titles": {
+    "zh": "SMOM常见问题处理 (FAQ)",
+    "en": "Manufacturing MOM Shopfloor Frequently Asked Questions (FAQ)",
+    "vi": "Cẩm Nang Câu Hỏi Thường Gặp Hệ Thống MOM Nhà Xưởng (FAQ)"
+  },
+  "subtitles": {
+    "zh": "本指南汇总了常见的一些异常处理方式与图文指引。适用范围：车间工位机、手持 PDA 终端、仓库及质检端。产线停线级异常请立即联系 MES/MOM 现场支持。",
+    "en": "For shopfloor operators, customer business & customer IT; automatically grouped by category with split problem/answer visuals and MD/ZIP/PDF export.",
+    "vi": "Dành cho vận hành chuyền, nghiệp vụ khách hàng & IT; tự động gộp theo danh mục, tách ảnh lỗi/hướng dẫn và xuất MD/ZIP/PDF."
+  },
+  "categories": [
+    "概念与规则类",
+    "操作指引类",
+    "权限与账号",
+    "故障与异常类",
+    "数据与报表类",
+    "流程与规范类",
+    "咨询与查询类"
+  ],
+  "tagLibrary": [],
+  "options": {
+    "useDetails": false,
+    "includeToc": true,
+    "autoSave": true
+  },
+  "items": [
+    {
+      "id": "qa_mom_task_mismatch",
+      "category": "故障与异常类",
+      "tags": [],
+      "collapsed": false,
+      "translations": {
+        "zh": {
+          "q": "扫码提示“在工序未匹配到生产任务，请确认生产计划下发工单任务数量需求已满足”怎么办？",
+          "a": "出现这个提示的原因通常有三种情况：\n\n1. 条码匹配升阶工单时，找不到升阶后料号的工单\n2. 条码匹配升阶工单时，现有工单已没有余量\n3. 条码所属料号的BOM没有上阶BOM\n\n因此，排查处理步骤如下：\n1. 第一步：_先把条码复制到流程卡检查，获取条码的料号_\n![image](./images/a_261207070422_120z.webp)\n\n2. 第二步：_再把获取到的料号去BOM多层展开页面确认上阶料号_\n![image](./images/a_261207070517_1pbu.webp)\n\n3. 第三步：_根据上阶料号去工单管理查询这个料号的工单，如果没有工单，则需要新增工单并下达；如果有工单，看是否有下达和是否有余量，如果没有，则也是新增工单并下达_\n![image](./images/a_261207070609_1u8k.webp)\n![image](./images/a_261207070631_160i.webp)\n\n4. 第四步：_新增完成工单后，重新尝试扫码即可_",
+          "qImages": [
+            {
+              "src": "./images/q_261207070245_1sie.webp",
+              "alt": "mom_261207045321_1svd"
+            }
+          ],
+          "status": "synced"
+        },
+        "en": {
+          "q": "What to do when scanning shows no matching production task for the operation and asks to verify whether the work order task quantity requirement is already met?",
+          "qImages": [],
+          "a": "> **[Planning & Shopfloor Check]** No executable task matches the scanned item at this operation, typically because **task quantity is already fulfilled** or **operation/order assignment differs**.\n\n**Troubleshooting Steps:**\n1. **[Operator Self-Check]** Verify the scanned barcode/work order matches the current **operation** and is not a duplicate scan.\n2. Check **planned vs. completed/input quantity** for this operation; contact **Production Planning (PMC)** if quantity adjustment or extra order is needed.\n3. If quantity is not yet fulfilled, ask **PMC or System Admin / IT** to verify work order release status, routing assignment, and sync logs.",
+          "status": "review"
+        },
+        "vi": {
+          "q": "Quét mã báo: “Không khớp được nhiệm vụ sản xuất ở công đoạn, vui lòng xác nhận số lượng nhu cầu nhiệm vụ lệnh sản xuất do kế hoạch sản xuất phát hành đã được đáp ứng chưa.” Xử lý thế nào?",
+          "qImages": [],
+          "a": "Nguyên nhân xuất hiện thông báo này thường có ba trường hợp:\n\nKhi mã vạch khớp với lệnh sản xuất nâng cấp, không tìm thấy lệnh sản xuất của mã vật tư sau khi nâng cấp.\n\nKhi mã vạch khớp với lệnh sản xuất nâng cấp, lệnh sản xuất hiện có đã không còn số lượng dư.\n\nBOM của mã vật tư mà mã vạch thuộc về không có BOM cấp trên.\n\nDo đó, các bước kiểm tra và xử lý như sau:\n\nBước 1: Trước tiên sao chép mã vạch vào phiếu công đoạn để kiểm tra, lấy mã vật tư của mã vạch.\n![image](./images/a_261207070422_120z.webp)\n\nBước 2: Sau đó lấy mã vật tư vừa có được, vào trang triển khai nhiều cấp BOM để xác nhận mã vật tư cấp trên.\n![image](./images/a_261207070517_1pbu.webp)\n\nBước 3: Dựa vào mã vật tư cấp trên, vào quản lý lệnh sản xuất để tra lệnh sản xuất của mã vật tư này. Nếu không có lệnh sản xuất thì cần tạo mới lệnh sản xuất và ban hành; nếu có lệnh sản xuất thì xem đã ban hành chưa và có còn số lượng dư không, nếu không có thì cũng phải tạo mới lệnh sản xuất và ban hành.\n![image](./images/a_261207070609_1u8k.webp)\n![image](./images/a_261207070631_160i.webp)\n\nBước 4: Sau khi tạo mới lệnh sản xuất xong, thử quét mã lại là được.",
+          "status": "review"
+        }
+      }
+    }
+  ],
+  "savedAt": "2026-12-07T07:15:00.756Z"
+}

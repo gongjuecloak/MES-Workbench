@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<title>路线推进</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+*{box-sizing:border-box}body{overflow-x:hidden}.page{width:100%;max-width:1220px;margin:24px auto;padding:0 22px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:16px}.page-head h1{margin:0;font-size:23px}.page-head p{margin:3px 0 0;color:var(--wb-muted);font-size:12px}.steps{display:flex;gap:15px;margin:0;padding:0;list-style:none;color:#5f7b77;font-size:11px}.steps li{display:flex;align-items:center;gap:6px;white-space:nowrap}.steps b{display:grid;width:20px;height:20px;place-items:center;border:1px solid #9bcfc8;border-radius:5px;background:#f5fbfa;color:var(--wb-brand);font:700 10px ui-monospace,Consolas,monospace}.card{margin:12px 0;padding:17px}.setup{display:grid;grid-template-columns:minmax(200px,1fr) minmax(200px,1fr) 90px 130px 150px;gap:13px;align-items:end}.field{min-width:0}.field>span{display:block;margin-bottom:5px;font-size:12px;font-weight:700}.field select,.field input{width:100%;height:42px;padding:0 11px;background:#fff}.field small{display:block;margin-top:4px;color:#6c8581;font-size:10px}.batch{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:15px;align-items:center;border-left:4px solid var(--wb-brand)!important}.batch h2{margin:0 0 3px;font-size:15px}.batch p{margin:0 0 10px;color:var(--wb-muted);font-size:11px}.scan textarea{width:100%;min-height:104px;resize:vertical;padding:10px 12px;background:#fff;font:600 13px/1.55 ui-monospace,Consolas,monospace}.actions{display:grid;gap:8px}.actions button{height:46px;border:0;font-weight:700}.actions .ghost{height:38px;border:1px solid var(--wb-line)!important;background:#fff!important;color:#31534f!important;font-weight:600}.progress{display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;margin-top:12px;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.progress div{padding:12px}.progress div+div{border-left:1px solid var(--wb-line)}.progress b{display:block;font-size:20px}.progress span{color:#6a8581;font-size:10px}.notice{display:flex;min-height:50px;align-items:center;gap:10px;margin:12px 0;padding:10px 13px;border:1px solid var(--wb-line);border-radius:8px;background:#fff}.notice i{width:8px;height:8px;flex:none;border-radius:50%;background:#839b98}.notice b,.notice span{display:block}.notice b{font-size:12px}.notice span{color:var(--wb-muted);font-size:11px}.notice[data-state=busy]{border-color:#9fcfc9;background:#f3fbfa}.notice[data-state=busy] i{background:var(--wb-brand)}.notice[data-state=success]{border-color:#a8ddc2;background:#f1fbf6}.notice[data-state=success] i{background:#168b5f}.notice[data-state=warning]{border-color:#e8cf9a;background:#fffbef}.notice[data-state=warning] i{background:#c98216}.notice[data-state=error]{border-color:#edb8b4;background:#fff5f4}.notice[data-state=error] i{background:#cc4339}.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.result-head h2{margin:0 0 3px;font-size:15px}.result-head p{margin:0;color:var(--wb-muted);font-size:11px}.result-head .filters{display:flex;gap:6px}.result-head button{height:32px;padding:0 12px;border:1px solid var(--wb-line)!important;background:#fff!important;color:#31534f!important;font-size:11px}.result-head button.on{background:#eaf6f4!important;border-color:#9bcfc8!important;color:var(--wb-brand)!important;font-weight:700}.table-wrap{overflow:auto;margin-top:10px;border:1px solid var(--wb-line);border-radius:8px}.table-wrap table{width:100%;min-width:900px;border-collapse:collapse;background:#fff}.table-wrap th,.table-wrap td{padding:9px 11px;border-bottom:1px solid #e0eeec;text-align:left;font-size:11px;vertical-align:top}.table-wrap th{background:#eaf6f4;color:#294844;white-space:nowrap}.table-wrap tbody tr:last-child td{border-bottom:0}.mono{font:700 12px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.tag{display:inline-block;padding:2px 8px;border-radius:5px;font-weight:700;font-size:10px}.tag.ok{background:#eaf7f0;color:#13764c}.tag.ng{background:#fdeceb;color:#a8322a}.tag.failed{background:#fff6e5;color:#8a651d}.muted{color:#728b87}.empty{padding:35px 12px;color:#728b87;text-align:center}.steps-detail{margin:4px 0 0;padding:0;list-style:none}.steps-detail li{padding:3px 0;color:#4b6b66;font-size:10px}.steps-detail b{font-weight:700}.hidden{display:none!important}@media(max-width:900px){.page-head{align-items:flex-start;flex-direction:column}.steps{flex-wrap:wrap}.setup{grid-template-columns:1fr 1fr}.batch{grid-template-columns:1fr}.progress{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.page{padding:0 12px}.setup{grid-template-columns:1fr}.result-head{align-items:flex-start;flex-direction:column}}
+</style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <div><h1>路线推进</h1><p>按工艺路线逐站自动过站，直到指定最终工序汇合；单条失败不影响后续条码。</p></div>
+    <ol class="steps"><li><b>1</b>选最终工序</li><li><b>2</b>固定责任人</li><li><b>3</b>贴条码</li><li><b>4</b>自动推进</li></ol>
+  </header>
+
+  <section class="card setup">
+    <label class="field"><span>最终工序</span><select id="process"><option value="">正在读取工序…</option></select><small id="processHint">到这一站就停下，不再往下走。</small></label>
+    <label class="field"><span>固定责任人</span><select id="person"><option value="">先选最终工序</option></select><small id="personHint">检验、报工、移转统一使用这个人。</small></label>
+    <label class="field"><span>并发</span><input id="concurrency" type="number" min="1" max="6" value="1"><small>1–6，默认 1（稳优先）。</small></label>
+    <label class="field"><span>间隔(ms)</span><input id="taskGapMs" type="number" min="200" max="10000" step="100" value="1000"><small>200–10000，默认 1000；遇 MES 限流会自动退避。</small></label>
+    <label class="field"><span>推演模式</span><select id="dryRun"><option value="1" selected>只推演不写入</option><option value="0">真实执行</option></select><small>先推演核对路线。</small></label>
+  </section>
+
+  <section class="card batch">
+    <div>
+      <h2>待推进条码</h2>
+      <p>支持换行、空格、逗号分隔，自动去重，单次最多 500 条。</p>
+      <div class="scan"><textarea id="barcodes" spellcheck="false" placeholder="粘贴需要推进的条码"></textarea></div>
+      <div class="progress"><div><b id="statTotal">0</b><span>总数</span></div><div><b id="statDone">0</b><span>已处理</span></div><div><b id="statOK">0</b><span>已到终点</span></div><div><b id="statBad">0</b><span>NG / 未完成</span></div></div>
+    </div>
+    <div class="actions">
+      <button id="start" type="button">开始推进</button>
+      <button id="stop" class="ghost" type="button" disabled>停止</button>
+    </div>
+  </section>
+
+  <div id="notice" class="notice" data-state="busy" role="status" aria-live="polite"><i></i><div><b id="noticeTitle">准备就绪</b><span id="noticeDetail">使用当前工作台的 SMOM 登录会话。</span></div></div>
+
+  <section class="card">
+    <div class="result-head">
+      <div><h2>执行结果</h2><p>绿色＝已到最终工序；红色＝检验 NG；黄色＝中途停下（附原因）。</p></div>
+      <div class="filters"><button data-filter="all" class="on" type="button">全部</button><button data-filter="ok" type="button">已到终点</button><button data-filter="bad" type="button">NG / 未完成</button><button id="copyBarcodes" type="button" disabled title="只复制 NG / 未完成条码" style="color:#a8322a;border:1px solid #e6b9b4;background:#fff;padding:4px 10px;border-radius:5px;cursor:pointer">复制异常条码</button><button id="copyErrors" type="button" disabled title="复制所有 NG / 未完成条码与原因" style="color:#a8322a;border:1px solid #e6b9b4;background:#fff;padding:4px 10px;border-radius:5px;cursor:pointer">复制异常清单</button></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>条码</th><th>结果</th><th>停留工序</th><th>步数</th><th>说明与明细</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">开始推进后，这里按条码显示每一步的动作。</td></tr></tbody></table></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let processes=[],people=[],jobId='',timer=null,filter='all',results=[];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,options={}){const r=await fetch(path,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||`请求失败（HTTP ${r.status}）`);return d}
+const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+function notice(state,title,detail){$('notice').dataset.state=state;$('noticeTitle').textContent=title;$('noticeDetail').textContent=detail}
+function writeClipboard(text){return new Promise((resolve,reject)=>{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(resolve).catch(()=>fallback())}else fallback();function fallback(){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')?resolve():reject(Error('复制失败'))}catch(e){reject(e)}finally{document.body.removeChild(ta)}}})}
+function errorLine(r){const label=r.bucket==='ng'?'检验 NG':r.bucket==='failed'?'未完成':r.bucket;const parts=[r.barcode,label];if(r.endProcess)parts.push('停在 '+r.endProcess);if(r.steps)parts.push('已走 '+r.steps+' 步');if(r.message)parts.push('原因：'+String(r.message).replace(/\s+/g,' ').trim());const badLogs=(r.logs||[]).filter(s=>s.ok===false).map(s=>`${s.process} ${s.action}${s.detail?' · '+s.detail:''}`);if(badLogs.length)parts.push('失败步骤：'+badLogs.join('；').replace(/\s+/g,' '));return parts.join(' ｜ ')}
+async function copyErrors(){const bad=results.filter(r=>r.bucket==='ng'||r.bucket==='failed');if(!bad.length){notice('warning','没有异常条码','当前批次没有 NG / 未完成的条码');return}const text=`路线推进异常清单 ｜ ${new Date().toLocaleString('zh-CN')} ｜ 共 ${bad.length} 条\n`+bad.map((x,i)=>`${i+1}. ${errorLine(x)}`).join('\n');try{await writeClipboard(text);notice('success','已复制 '+bad.length+' 条异常','条码 + 原因已复制到剪贴板')}catch(e){notice('error','复制失败',e.message)}}
+async function copyBarcodes(){const bad=results.filter(r=>r.bucket==='ng'||r.bucket==='failed');if(!bad.length){notice('warning','没有异常条码','当前批次没有 NG / 未完成的条码');return}try{await writeClipboard(bad.map(x=>x.barcode).join('\n'));notice('success','已复制 '+bad.length+' 个条码','仅条码，一行一个')}catch(e){notice('error','复制失败',e.message)}}
+function parseBarcodes(v){return[...new Set(String(v||'').split(/[\s,;，；]+/).map(x=>x.trim()).filter(Boolean))]}
+
+async function loadProcesses(){
+  try{
+    processes=await api('api/processes');
+    const sel=$('process');
+    sel.innerHTML='<option value="">选择最终工序</option>'+processes.map(p=>`<option value="${p.id}">${esc(p.name)}（${esc(p.code)}）</option>`).join('');
+    notice('success','工序已加载',`当前账号可作业工序 ${processes.length} 个。`);
+  }catch(e){notice('error','工序加载失败',e.message)}
+}
+async function loadPeople(){
+  const processId=$('process').value;
+  const sel=$('person');
+  if(!processId){sel.innerHTML='<option value="">先选最终工序</option>';people=[];return}
+  sel.innerHTML='<option value="">正在读取责任人…</option>';
+  try{
+    people=await api('api/people?processId='+encodeURIComponent(processId));
+    if(!people.length){sel.innerHTML='<option value="">该工序没有可用责任人</option>';return}
+    sel.innerHTML='<option value="">选择固定责任人</option>'+people.map((p,i)=>{
+      const name=p.empName||p.teamName||'未命名';
+      return `<option value="${i}">${esc(name)}${p.pieceName?' · '+esc(p.pieceName):''}</option>`;
+    }).join('');
+  }catch(e){sel.innerHTML='<option value="">读取失败</option>';notice('error','责任人读取失败',e.message)}
+}
+function selectedPerson(){const v=$('person').value;return v===''?null:people[Number(v)]||null}
+
+function renderResults(){
+  const list=results.filter(r=>filter==='all'||(filter==='ok'?r.bucket==='ok':r.bucket!=='ok'));
+  if(!list.length){$('results').innerHTML='<tr><td colspan="5" class="empty">暂无符合筛选条件的结果。</td></tr>';return}
+  $('results').innerHTML=list.map(r=>{
+    const tag=r.bucket==='ok'?'<span class="tag ok">已到终点</span>':r.bucket==='ng'?'<span class="tag ng">检验 NG</span>':'<span class="tag failed">未完成</span>';
+    const logs=(r.logs||[]).map(s=>`<li>${s.ok?'✓':'✗'} <b>${esc(s.process)}</b> · ${esc(s.action)}${s.detail?' · '+esc(s.detail):''}</li>`).join('');
+    return `<tr><td class="mono">${esc(r.barcode)}</td><td>${tag}</td><td>${esc(r.endProcess||'—')}</td><td>${r.steps||0}</td><td>${esc(r.message||'')}${logs?`<ul class="steps-detail">${logs}</ul>`:''}</td></tr>`;
+  }).join('');
+}
+window.workbenchExportRows=()=>results.length?[
+ ['条码','结果','停留工序','步数','说明','执行明细'],
+ ...results.map(row=>[row.barcode,row.bucket==='ok'?'已到终点':row.bucket==='ng'?'检验 NG':'未完成',row.endProcess,row.steps,row.message,
+   (row.logs||[]).map(step=>[step.process,step.action,step.detail].filter(Boolean).join(' · ')).join('\n')])
+]:[];
+let realRun=false;
+function renderSnapshot(s){
+  realRun=s.dryRun===false;
+  $('statTotal').textContent=s.total;$('statDone').textContent=s.done;$('statOK').textContent=s.ok;
+  $('statBad').textContent=(s.ng||0)+(s.failed||0);
+  results=s.results||[];$('copyErrors').disabled=!results.some(r=>r.bucket==='ng'||r.bucket==='failed');$('copyBarcodes').disabled=$('copyErrors').disabled;renderResults();
+  const gap=s.currentGapMs?` · 当前间隔 ${s.currentGapMs}ms`:'';
+  if(s.running){notice('busy','正在推进',`已处理 ${s.done} / ${s.total} 条${gap}。`)}
+  else{
+    clearInterval(timer);timer=null;
+    $('start').disabled=false;$('stop').disabled=true;
+    notice(s.failed||s.ng?'warning':'success','推进结束',`已到终点 ${s.ok} · NG ${s.ng} · 未完成 ${s.failed}${gap}`);
+  }
+}
+async function poll(){
+  if(!jobId)return;
+  try{renderSnapshot(await api('api/jobs?id='+encodeURIComponent(jobId)))}
+  catch(e){clearInterval(timer);timer=null;$('start').disabled=false;$('stop').disabled=true;notice('error','读取进度失败',e.message)}
+}
+async function start(){
+  const barcodes=parseBarcodes($('barcodes').value);
+  const targetProcessId=Number($('process').value||0);
+  const person=selectedPerson();
+  const dryRun=$('dryRun').value==='1';
+  if(!barcodes.length)return notice('warning','还没有条码','请先粘贴需要推进的条码。');
+  if(!targetProcessId)return notice('warning','还没有选最终工序','推进需要一个明确的终点。');
+  if(!dryRun&&!person)return notice('warning','还没有选责任人','真实执行需要固定责任人。');
+  $('start').disabled=true;$('stop').disabled=false;results=[];
+  notice('busy','正在提交任务','任务创建后会逐条推进，可随时停止。');
+  try{
+    const started=await post('api/run',{barcodes,targetProcessId,person:person||{},concurrency:Number($('concurrency').value||1),taskGapMs:Number($('taskGapMs').value||1000),dryRun});
+    jobId=started.jobId;
+    clearInterval(timer);timer=setInterval(poll,1000);poll();
+  }catch(e){$('start').disabled=false;$('stop').disabled=true;notice('error','任务创建失败',e.message)}
+}
+async function stop(){
+  if(!jobId)return;
+  try{await post('api/jobs/stop?id='+encodeURIComponent(jobId),{}) ;notice('warning','正在停止','已开始的条码会走完当前一步。')}
+  catch(e){notice('error','停止失败',e.message)}
+}
+
+$('process').onchange=()=>{loadPeople()};
+$('start').onclick=start;$('stop').onclick=stop;$('copyErrors').onclick=copyErrors;$('copyBarcodes').onclick=copyBarcodes;
+document.querySelector('.filters').onclick=e=>{
+  const btn=e.target.closest('[data-filter]');if(!btn)return;
+  filter=btn.dataset.filter;
+  document.querySelectorAll('.filters button').forEach(b=>b.classList.toggle('on',b===btn));
+  renderResults();
+};
+loadProcesses();
+</script>
+<script>
+window.workbenchSuccessCodes=()=>realRun ? results.filter(x=>x.bucket==='ok').map(x=>x.barcode) : [];
+</script></body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<title>旧系统自助拨交</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+*{box-sizing:border-box}body{overflow-x:hidden}.skip-link{position:fixed;left:12px;top:-48px;z-index:2000;padding:8px 12px;background:#fff;color:var(--wb-brand);border:2px solid var(--wb-brand)}.skip-link:focus{top:8px}.page{width:100%;max-width:1320px;margin:24px auto;padding:0 22px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:16px}.page-head h1{margin:0;font-size:23px}.page-head p{margin:4px 0 0;color:var(--wb-muted);font-size:13px}.flow{display:flex;gap:14px;margin:0;padding:0;list-style:none;color:#5f7b77;font-size:11px}.flow li{display:flex;align-items:center;gap:6px;white-space:nowrap}.flow b{display:grid;width:21px;height:21px;place-items:center;border:1px solid #a9d2cd;border-radius:6px;background:#f4fbfa;color:var(--wb-brand);font:700 10px ui-monospace,Consolas,monospace}.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,.6fr);gap:14px;align-items:start}.card{margin:0 0 14px;padding:18px}.card h2{margin:0 0 13px;font-size:15px}.field{display:block;min-width:0}.field>span{display:block;margin-bottom:6px;font-size:12px;font-weight:650}.field input,.field select,.field textarea{width:100%;border:1px solid var(--wb-line);background:#fff;font:inherit}.field input,.field select{height:42px;padding:0 11px}.field textarea{min-height:178px;padding:10px 12px;resize:vertical;font:600 13px/1.55 ui-monospace,Consolas,monospace}.help{display:block;margin-top:5px;color:#6a8581;font-size:11px}.mode-tabs{display:flex;gap:18px;margin-bottom:14px;padding-bottom:13px;border-bottom:1px solid #dfedeb}.mode-tabs label{display:flex;min-height:36px;align-items:center;gap:7px;font-weight:650;cursor:pointer}.mode-tabs input{accent-color:var(--wb-brand)}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.full{grid-column:1/-1}.inline-check{display:flex;align-items:center;gap:8px;margin-top:12px;color:#3e5e59;font-size:12px}.inline-check input{accent-color:var(--wb-brand)}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{min-height:42px;padding:0 17px;border:0;font-weight:700;cursor:pointer;touch-action:manipulation}.actions button:disabled{cursor:not-allowed;opacity:.55}.actions .secondary{border:1px solid var(--wb-line)!important}.summary-list{margin:0;padding:0;list-style:none}.summary-list li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #e4efed}.summary-list li:last-child{border-bottom:0}.summary-list span{color:#617c78;font-size:12px}.summary-list b{font-size:12px;text-align:right}.notice{display:flex;min-height:54px;align-items:center;gap:10px;margin-top:13px;padding:11px 12px;border:1px solid var(--wb-line);border-radius:8px;background:#f8fcfb}.notice i{width:9px;height:9px;flex:none;border-radius:50%;background:#8ba29f}.notice b{display:block;font-size:12px}.notice span{display:block;color:#617c78;font-size:11px}.notice[data-state=busy]{border-color:#9fcfc9;background:#f1faf8}.notice[data-state=busy] i{background:var(--wb-brand)}.notice[data-state=success]{border-color:#a8ddc1;background:#f2fbf6}.notice[data-state=success] i{background:#15803d}.notice[data-state=warning]{border-color:#e8d29e;background:#fffaf0}.notice[data-state=warning] i{background:#c27a0a}.notice[data-state=error]{border-color:#edb9b5;background:#fff5f4}.notice[data-state=error] i{background:#c63e34}progress{width:100%;height:8px;margin-top:12px;accent-color:var(--wb-brand)}.table-wrap{max-width:100%;overflow:auto;border:1px solid var(--wb-line);border-radius:8px}table{width:100%;min-width:760px;border-collapse:collapse;background:#fff}th,td{padding:9px 11px;border-bottom:1px solid #e1efed;text-align:left;font-size:11.5px}th{position:sticky;top:0;background:#eaf6f4;color:#294844;z-index:1}tbody tr:last-child td{border-bottom:0}.barcode{font:650 12px ui-monospace,Consolas,monospace}.status{font-weight:700}.status.success{color:#14754c}.status.failed{color:#b1352d}.status.running{color:#0f766e}.empty{padding:30px!important;color:#78918e;text-align:center}.result-card{margin-top:0}.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.result-head h2{margin:0}.result-tools{display:flex;align-items:center;gap:8px}.result-tools span{color:#617c78;font-size:11px}.result-tools button{min-width:58px;min-height:30px;padding:0 9px!important;cursor:pointer}.per-panel{margin-top:12px}.per-panel .table-wrap{max-height:330px}.per-panel select{width:100%;min-width:92px;height:34px;border:1px solid var(--wb-line);background:#fff}.hidden{display:none!important}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(15,118,110,.2);outline-offset:1px}@media(max-width:900px){.page-head{align-items:flex-start;flex-direction:column}.flow{flex-wrap:wrap}.layout{grid-template-columns:1fr}.task-card{order:-1}}@media(max-width:560px){.page{padding:0 12px}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.actions button{width:100%}.result-head{align-items:flex-start;flex-direction:column}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#mainContent">跳到主要内容</a>
+<header class="workbench-nav"><a class="brand" href="/"><span>MES 助手工作台</span></a><nav aria-label="工作台模块"><a href="/">总览</a><a href="/transfer/">移转接收</a><a class="active" href="/legacy-transfer/">旧系统自助拨交</a><a href="/cleaner/">条码修复</a></nav></header>
+<main id="mainContent" class="page">
+  <div class="page-head">
+    <div><h1>旧系统自助拨交</h1><p>按 F001 至 F007 固定制程链执行旧系统拨交或接收；任务先生成，再按顺序执行。</p></div>
+    <ol class="flow"><li><b>1</b>输入条码与范围</li><li><b>2</b>生成任务</li><li><b>3</b>顺序执行</li></ol>
+  </div>
+
+  <div class="layout">
+    <div>
+      <section class="card" aria-label="作业内容">
+        <h2>作业内容</h2>
+        <div class="mode-tabs" role="radiogroup" aria-label="发送模式">
+          <label><input type="radio" name="mode" value="chain" checked>链式拨交</label>
+          <label><input type="radio" name="mode" value="single">单步拨交</label>
+        </div>
+        <label class="field full"><span>产品条码</span><textarea id="barcodes" aria-label="产品条码，支持批量粘贴" placeholder="每行一个条码，也可使用空格、逗号或分号分隔" spellcheck="false"></textarea><span class="help">单批最多 5000 个；重复条码生成任务时自动去除。</span></label>
+      </section>
+
+      <section id="chainPanel" class="card">
+        <h2>链式范围</h2>
+        <div class="form-grid">
+          <label class="field"><span>起始工序</span><select id="start"></select></label>
+          <label class="field"><span>起始动作</span><select id="startDir"><option value="T">拨交 T</option><option value="R">接收 R</option></select></label>
+          <label class="field"><span>结束工序</span><select id="end"></select></label>
+          <label class="field"><span>结束动作</span><select id="endDir"><option value="R">接收 R</option><option value="T">拨交 T</option></select></label>
+        </div>
+        <label class="inline-check"><input id="perBarcode" type="checkbox">为每个条码单独设置起止工序</label>
+        <div id="perPanel" class="per-panel hidden">
+          <div class="actions"><button id="buildRows" class="secondary" type="button">生成逐条设置表</button></div>
+          <span class="help">逐条设置适合少量特殊条码；大量条码请使用上方统一范围。</span>
+          <div id="perTableWrap" class="table-wrap hidden"><table><thead><tr><th>条码</th><th>起始工序</th><th>动作</th><th>结束工序</th><th>动作</th></tr></thead><tbody id="perRows"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="singlePanel" class="card hidden">
+        <h2>单步操作</h2>
+        <label class="field"><span>旧系统定义的操作</span><select id="singleOp"></select><span class="help">每个条码只发送这一项，不执行前后制程。</span></label>
+      </section>
+    </div>
+
+    <aside class="card task-card" aria-label="任务控制">
+      <h2>任务控制</h2>
+      <ul class="summary-list"><li><span>条码数</span><b id="sumBarcodes">—</b></li><li><span>计划步骤</span><b id="sumSteps">—</b></li><li><span>重复条码</span><b id="sumDuplicates">—</b></li><li><span>任务有效期</span><b id="sumExpiry">—</b></li></ul>
+      <div class="actions" style="margin-top:14px"><button id="makePlan" type="button">生成任务</button><button id="execute" type="button" disabled>开始执行</button><button id="stop" class="secondary" type="button" disabled>停止</button></div>
+      <progress id="progress" max="1" value="0" aria-label="执行进度"></progress>
+      <div id="notice" class="notice" data-state="idle" role="status" aria-live="polite"><i></i><div><b id="noticeTitle">等待生成任务</b><span id="noticeDetail">任务不会在生成时调用旧系统接口。</span></div></div>
+    </aside>
+  </div>
+
+  <section class="card result-card">
+    <div class="result-head"><h2>任务与执行明细</h2><div class="result-tools"><span id="resultSummary">尚未生成任务</span><button id="copyBarcodes" class="secondary" type="button" disabled title="只复制失败条码" style="color:#a8322a;border-color:#e6b9b4">复制异常条码</button><button id="copyErrors" class="secondary" type="button" disabled title="复制所有失败条码与报错" style="color:#a8322a;border-color:#e6b9b4">复制异常清单</button><button id="prevPage" class="secondary" type="button" disabled>上一页</button><span id="pageState"></span><button id="nextPage" class="secondary" type="button" disabled>下一页</button></div></div>
+    <div class="table-wrap" style="max-height:520px"><table><thead><tr><th>序号</th><th>条码</th><th>执行范围</th><th>步骤数</th><th>状态</th><th>影响行数</th></tr></thead><tbody id="resultRows"><tr><td class="empty" colspan="6">生成任务后会显示每个条码的执行安排</td></tr></tbody></table></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id),stations=[['F001','裁切'],['F002','预型'],['F003','成型'],['F004','胶合'],['F005','补土'],['F006','涂装'],['F007','成品']];
+const operations=[];stations.forEach((x,i)=>{operations.push({out:i?stations[i-1][0]:x[0],in:x[0],type:'R',name:x[1]+'接收'+(i?'':'（同站）')});if(i<stations.length-1)operations.push({out:x[0],in:stations[i+1][0],type:'T',name:x[1]+'拨交至'+stations[i+1][1]})});
+let currentPlan=null,currentRun='',running=false,perRowsReady=false,completed=0,succeeded=0,failed=0,resultPage=0,resultRowByBarcode=new Map(),resultState=new Map();const resultPageSize=200;
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const post=async(path,body)=>{const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||`请求失败（HTTP ${response.status}）`);return data};
+function parseBarcodes(){return String($('barcodes').value||'').split(/[\s,;，；]+/).map(x=>x.trim()).filter(Boolean)}
+function setNotice(state,title,detail){$('notice').dataset.state=state;$('noticeTitle').textContent=title;$('noticeDetail').textContent=detail}
+function writeClipboard(text){return new Promise((resolve,reject)=>{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(resolve).catch(()=>fallback())}else fallback();function fallback(){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')?resolve():reject(Error('复制失败'))}catch(e){reject(e)}finally{document.body.removeChild(ta)}}})}
+async function copyErrors(){const bad=[...resultState.entries()].filter(([bc,st])=>st.status==='failed');if(!bad.length){setNotice('warning','没有异常条码','当前批次没有失败的条码');return}const text=`旧系统拨交异常清单 ｜ ${new Date().toLocaleString('zh-CN')} ｜ 共 ${bad.length} 条\n`+bad.map(([bc,st],i)=>`${i+1}. ${bc} ｜ 失败${st.rows?' ｜ '+String(st.rows).replace(/\s+/g,' ').trim():''}${st.message?' ｜ 报错：'+String(st.message).replace(/\s+/g,' ').trim():''}`).join('\n');try{await writeClipboard(text);setNotice('success','已复制 '+bad.length+' 条异常','条码 + 报错已复制到剪贴板')}catch(e){setNotice('error','复制失败',e.message)}}
+async function copyBarcodes(){const bad=[...resultState.entries()].filter(([bc,st])=>st.status==='failed');if(!bad.length){setNotice('warning','没有异常条码','当前批次没有失败的条码');return}try{await writeClipboard(bad.map(([bc])=>bc).join('\n'));setNotice('success','已复制 '+bad.length+' 个条码','仅条码，一行一个')}catch(e){setNotice('error','复制失败',e.message)}}
+function stationOptions(selected){return stations.map(x=>`<option value="${x[0]}" ${x[0]===selected?'selected':''}>${x[0]} · ${x[1]}</option>`).join('')}
+function invalidate(){if(running)return;currentPlan=null;$('execute').disabled=true;$('sumBarcodes').textContent=$('sumSteps').textContent=$('sumDuplicates').textContent=$('sumExpiry').textContent='—';setNotice('idle','设置已变更','请重新生成任务。')}
+function updateMode(){const single=document.querySelector('input[name="mode"]:checked').value==='single';$('chainPanel').classList.toggle('hidden',single);$('singlePanel').classList.toggle('hidden',!single);invalidate()}
+function buildPerRows(){const items=[...new Set(parseBarcodes())];if(!items.length){setNotice('warning','没有可设置的条码','请先粘贴条码。');return}if(items.length>300){setNotice('warning','逐条设置数量过多','超过 300 个条码时请使用统一链式范围。');return}const start=$('start').value,end=$('end').value,sd=$('startDir').value,ed=$('endDir').value;$('perRows').innerHTML=items.map((barcode,i)=>`<tr data-barcode="${esc(barcode)}"><td class="barcode">${esc(barcode)}</td><td><select data-field="start">${stationOptions(start)}</select></td><td><select data-field="startDir"><option value="T" ${sd==='T'?'selected':''}>拨交 T</option><option value="R" ${sd==='R'?'selected':''}>接收 R</option></select></td><td><select data-field="end">${stationOptions(end)}</select></td><td><select data-field="endDir"><option value="R" ${ed==='R'?'selected':''}>接收 R</option><option value="T" ${ed==='T'?'selected':''}>拨交 T</option></select></td></tr>`).join('');$('perTableWrap').classList.remove('hidden');perRowsReady=true;document.querySelectorAll('#perRows select').forEach(x=>x.onchange=invalidate);invalidate()}
+window.queueContext=()=>{const p=planPayload();delete p.barcodes;return JSON.stringify(p)}
+window.queueReady=()=>!running&&!$('perBarcode').checked
+window.queueRun=async()=>{
+ if(!window.queueReady())throw Error('请完成原任务，逐条自定义制程请在原页面执行')
+ await makePlan()
+ if(!currentPlan)throw Error('生成计划失败，请核对设置')
+ const result=await execute()
+ return result
+}
+function planPayload(){const mode=document.querySelector('input[name="mode"]:checked').value,body={mode,barcodes:parseBarcodes(),start:$('start').value,startDir:$('startDir').value,end:$('end').value,endDir:$('endDir').value};if(mode==='single'){const op=operations[Number($('singleOp').value)];body.singleOut=op.out;body.singleIn=op.in;body.singleType=op.type}else if($('perBarcode').checked){if(!perRowsReady)throw Error('请先生成逐条设置表');body.barcodes=[];body.jobs=[...document.querySelectorAll('#perRows tr')].map(row=>({barcode:row.dataset.barcode,start:row.querySelector('[data-field="start"]').value,startDir:row.querySelector('[data-field="startDir"]').value,end:row.querySelector('[data-field="end"]').value,endDir:row.querySelector('[data-field="endDir"]').value}))}return body}
+function renderResultPage(){if(!currentPlan)return;const hasBad=[...resultState.values()].some(x=>x.status==='failed');$('copyErrors').disabled=!hasBad;$('copyBarcodes').disabled=!hasBad;const pages=Math.max(1,Math.ceil(currentPlan.jobs.length/resultPageSize));resultPage=Math.max(0,Math.min(resultPage,pages-1));const start=resultPage*resultPageSize,jobs=currentPlan.jobs.slice(start,start+resultPageSize);$('resultRows').innerHTML=jobs.map((job,i)=>{const state=resultState.get(job.barcode)||{status:'waiting',rows:'—',message:''};return `<tr data-result="${esc(job.barcode)}"><td>${start+i+1}</td><td class="barcode">${esc(job.barcode)}</td><td>${esc(job.display)}</td><td>${job.stepCount}</td><td class="status ${state.status==='waiting'?'':state.status}" data-status title="${esc(state.message)}">${state.status==='success'?'成功':state.status==='failed'?'失败':state.status==='running'?'执行中':state.status==='stopped'?'已停止':'等待执行'}</td><td data-rows>${esc(state.rows)}</td></tr>`}).join('');resultRowByBarcode=new Map([...document.querySelectorAll('[data-result]')].map(row=>[row.dataset.result,row]));$('pageState').textContent=`${resultPage+1} / ${pages}`;$('prevPage').disabled=resultPage===0;$('nextPage').disabled=resultPage>=pages-1}
+function renderPlan(plan){resultPage=0;resultState=new Map(plan.jobs.map(job=>[job.barcode,{status:'waiting',rows:'—',message:''}]));$('sumBarcodes').textContent=plan.jobs.length;$('sumSteps').textContent=plan.totalSteps;$('sumDuplicates').textContent=plan.duplicateCount;$('sumExpiry').textContent=new Date(plan.expiresAt).toLocaleTimeString('zh-CN',{hour12:false});$('resultSummary').textContent=`${plan.jobs.length} 个条码 · ${plan.totalSteps} 个步骤`;$('progress').max=plan.jobs.length;$('progress').value=0;renderResultPage()}
+async function makePlan(){try{$('makePlan').disabled=true;setNotice('busy','正在生成任务','正在校验条码和工序范围。');const plan=await post('api/plan',planPayload());currentPlan=plan;renderPlan(plan);$('execute').disabled=false;setNotice('success','任务已生成',`${plan.jobs.length} 个条码，共 ${plan.totalSteps} 个步骤；点击开始执行后直接提交。`)}catch(error){setNotice('error','任务生成失败',error.message)}finally{$('makePlan').disabled=false}}
+function setControls(disabled){running=disabled;$('makePlan').disabled=disabled;$('execute').disabled=disabled||!currentPlan;$('stop').disabled=!disabled;document.querySelectorAll('input,select,textarea,#buildRows').forEach(x=>x.disabled=disabled)}
+function updateRow(barcode,status,message,rows){const state=resultState.get(barcode)||{};state.status=status;state.message=message||'';if(rows!==undefined)state.rows=rows;resultState.set(barcode,state);const row=resultRowByBarcode.get(barcode);if(!row)return;const cell=row.querySelector('[data-status]');cell.className='status '+status;cell.textContent=status==='success'?'成功':status==='failed'?'失败':status==='stopped'?'已停止':'执行中';cell.title=message||'';if(rows!==undefined)row.querySelector('[data-rows]').textContent=rows}
+function handleEvent(event){const d=event.data||{};if(event.type==='started'){currentRun=d.runId;setNotice('busy','任务执行中',`正在按顺序处理 ${d.barcodes} 个条码。`)}else if(event.type==='barcodeStarted'){updateRow(d.barcode,'running');setNotice('busy','正在处理 '+d.barcode,d.display)}else if(event.type==='step'){setNotice(d.status==='failed'?'warning':'busy',`${d.barcode} · 第 ${d.step} 步`,d.status==='failed'?d.message:`${d.name} · TMPSN ${d.tmpSn} / TMPPC ${d.tmpPc}`)}else if(event.type==='barcodeDone'){completed++;if(d.status==='success')succeeded++;else if(d.status==='failed')failed++;updateRow(d.barcode,d.status,d.message,`SN ${d.tmpSn} / PC ${d.tmpPc}`);$('copyErrors').disabled=![...resultState.values()].some(st=>st.status==='failed');$('progress').value=completed;$('resultSummary').textContent=`已处理 ${completed} · 成功 ${succeeded} · 失败 ${failed}`}else if(event.type==='done'){setNotice(d.failed?'warning':'success',d.failed?'执行完成，部分失败':'全部执行完成',`成功 ${d.succeeded}，失败 ${d.failed}，步骤 ${d.completedSteps}/${d.totalSteps}。`)}else if(event.type==='cancelled'){setNotice('warning','任务已停止',`已完成 ${d.completed} 个条码；已经执行的步骤不会撤销。`)}}
+function notifyTask(state){try{if(window.parent===window)return;const total=currentPlan?currentPlan.totalSteps:0;parent.postMessage({source:'wb-module',module:'legacyTransfer',state,text:`旧系统拨交 ${completed}/${total}`},'*')}catch(error){}}
+async function execute(){if(!currentPlan)return;setControls(true);notifyTask('running');completed=succeeded=failed=0;let terminal='';$('progress').value=0;try{const response=await fetch('api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planId:currentPlan.planId})});if(!response.ok){let data={};try{data=await response.json()}catch{}throw Error(data.error||`执行失败（HTTP ${response.status}）`)}const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';function readEvent(line){const event=JSON.parse(line);if(event.type==='done'||event.type==='cancelled')terminal=event.type;handleEvent(event)}while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){if(line.trim())readEvent(line)}}buffer+=decoder.decode();if(buffer.trim())readEvent(buffer);if(!terminal)throw Error('进度连接已中断，请在操作日志核对最后成功步骤后再执行')}catch(error){setNotice('error','执行中断',error.message)}finally{currentRun='';notifyTask(terminal==='done'&&!failed?'done':'stopped');setControls(false);$('execute').disabled=true}
+return {terminal,rows:[...resultState].map(([code,x])=>({code,status:x.status==='success'?'success':'unknown',message:x.message}))}}
+async function stop(){if(!currentRun)return;try{$('stop').disabled=true;await post('api/stop',{runId:currentRun});setNotice('warning','正在停止','当前接口请求结束后停止后续步骤。')}catch(error){setNotice('error','停止失败',error.message)}}
+$('start').innerHTML=$('end').innerHTML=stationOptions('');$('start').value='F001';$('end').value='F007';$('singleOp').innerHTML=operations.map((x,i)=>`<option value="${i}">${x.out}→${x.in} · ${x.type==='T'?'拨交':'接收'} · ${x.name}</option>`).join('');
+document.querySelectorAll('input[name="mode"]').forEach(x=>x.onchange=updateMode);['barcodes','start','startDir','end','endDir','singleOp'].forEach(id=>$(id).addEventListener(id==='barcodes'?'input':'change',()=>{perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()}));$('perBarcode').onchange=()=>{$('perPanel').classList.toggle('hidden',!$('perBarcode').checked);perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()};$('buildRows').onclick=buildPerRows;$('makePlan').onclick=makePlan;$('execute').onclick=execute;$('stop').onclick=stop;
+$('prevPage').onclick=()=>{resultPage--;renderResultPage()};$('nextPage').onclick=()=>{resultPage++;renderResultPage()};$('copyErrors').onclick=copyErrors;$('copyBarcodes').onclick=copyBarcodes;
+</script>
+<script>
+window.workbenchSuccessCodes=()=>[...resultState].filter(([,x])=>x.status==='success').map(([code])=>code);
+</script></body>
+</html>

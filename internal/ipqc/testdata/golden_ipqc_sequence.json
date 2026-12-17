@@ -1,0 +1,34 @@
+{
+  "name": "SMOM IPQC 页面过站标准动作序列",
+  "source": "抓取界面 http://192.168.30.31/qms/inProcessQualityControl/process-inspection-task 扫描 2666520V1F2600187 成型水检的真实 fetch",
+  "capturedAt": "2026-12-11",
+  "note": "界面扫码必做 lookup-by-code(inputCode=条码)。工作台曾漏掉这步导致 create 被判「不能在当前工序操作」。MES 升级后若动作变化，对照测试会失败，据此更新本文件与代码。",
+  "steps": [
+    {
+      "order": 1,
+      "path": "/mes/serial-no/getMesSerialNoByCode",
+      "method": "GET",
+      "params": {"code": "$BARCODE", "processId": "$PROCESS_ID", "inspectionStage": "IPQC", "allowTaskSelection": "true"},
+      "why": "按条码+工序查检验任务，界面与工作台都必须先做"
+    },
+    {
+      "order": 2,
+      "path": "/mes/serial-no/lookup-by-code",
+      "method": "GET",
+      "params": {"inputCode": "$BARCODE", "taskId": "$TASK_ID", "processId": "$PROCESS_ID"},
+      "why": "用条码把当前条码定位到检验工序，界面扫码的核心一步；工作台曾缺失"
+    },
+    {
+      "order": 3,
+      "path": "/qms/process-inspection-task/create",
+      "method": "POST",
+      "params": {"id": "$TASK_ID", "serialNo": "$BARCODE"},
+      "why": "提交检验结果；必须在条码定位之后"
+    }
+  ],
+  "invariants": [
+    "lookup-by-code 必须用条码作 inputCode，不能用员工码（员工码是责任登记，另一条独立动作）",
+    "lookup-by-code 的 taskId 必须等于 create 载荷里的 id",
+    "create 必须排在 lookup-by-code 之后"
+  ]
+}

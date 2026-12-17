@@ -1,0 +1,96 @@
+/* 设计令牌：工作台所有页面（外壳、条码模块、业务助手子页）唯一的取值来源。
+   规则：
+   - 颜色只允许出现在这里，其他地方一律引用变量。
+   - 圆角只有 8px / 12px 两档，控件高度只有 32px / 36px 两档。
+   - 字号只保留 11/12/13/15/17/21 六档，不再出现 10.5、11.5 这类中间值。 */
+:root {
+  /* 中性色 */
+  --wb-bg: #f4f7f8;
+  --wb-surface: #ffffff;
+  --wb-surface-2: #f7fcfb;
+  --wb-side: var(--wb-surface);
+  --wb-side-deep: var(--wb-surface);
+  --wb-side-ink: var(--wb-ink);
+  --wb-side-muted: var(--wb-muted);
+  --wb-side-line: var(--wb-line);
+  --wb-side-hover: var(--wb-surface-2);
+  --wb-side-active: var(--wb-brand-soft);
+  --wb-side-accent: var(--wb-brand-dark);
+  --wb-ink: #12302d;
+  --wb-muted: #4f6b68;
+  --wb-subtle: #56716d;
+  --wb-line: #d7e4e2;
+  --wb-line-soft: #e4f1ef;
+
+  /* 品牌与语义色 */
+  --wb-brand: #0f766e;
+  --wb-brand-dark: #0b5f59;
+  --wb-brand-soft: #e5f4f1;
+  --wb-accent: #0e7490;
+  --wb-accent-soft: #e9f5f6;
+  --wb-hero-bg: #f3fbf9;
+  --wb-hero-edge: #e5f4f1;
+  --wb-focus: var(--wb-brand);
+  --wb-danger: #b42318;
+  --wb-danger-soft: #fdf1f0;
+  --wb-ok: #15803d;
+  --wb-ok-soft: #effaf5;
+  --wb-warn: #b45309;
+  --wb-warn-soft: #fdf6ec;
+
+  /* 形状与阴影 */
+  --wb-radius: 9px;
+  --wb-radius-lg: 14px;
+  --wb-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  --wb-shadow-lg: 0 12px 32px rgba(20, 66, 61, .14);
+
+  /* 字体 */
+  --wb-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --wb-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
+
+  /* 字号阶梯 */
+  --wb-fs-xs: 11px;
+  --wb-fs-sm: 12px;
+  --wb-fs-base: 14px;
+  --wb-fs-md: 15px;
+  --wb-fs-lg: 17px;
+  --wb-fs-xl: 21px;
+
+  /* 控件高度 */
+  --wb-ctrl-sm: 32px;
+  --wb-ctrl-md: 36px;
+
+  /* 布局 */
+  --wb-side-w: 224px;
+  --wb-head-h: 68px;
+
+  /* 兼容条码模块与业务子页沿用的旧变量名 */
+  --brand: var(--wb-brand);
+  --brand-dark: var(--wb-brand-dark);
+  --brand-soft: var(--wb-brand-soft);
+  --ink: var(--wb-ink);
+  --muted: var(--wb-muted);
+  --line: var(--wb-line);
+  --surface: var(--wb-surface);
+  --bg: var(--wb-bg);
+  --danger: var(--wb-danger);
+  --ok: var(--wb-ok);
+}
+:root[data-wb-font="yahei"] { --wb-sans: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; }
+:root[data-wb-font="inter"] { --wb-sans: Inter, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+:root[data-wb-font="arial"] { --wb-sans: Arial, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+:root[data-wb-font="source-sans"] {
+  --wb-sans: "Source Han Sans SC", "思源黑体", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+:root[data-wb-font="source-serif"] {
+  --wb-sans: "Source Han Serif SC", "思源宋体", "Noto Serif SC", "Noto Serif CJK SC", "SimSun", "Microsoft YaHei UI", serif;
+}
+:root[data-wb-font="dengxian"] { --wb-sans: DengXian, "等线", "Microsoft YaHei UI", "Segoe UI", sans-serif; }
+:root[data-wb-font="harmony"] { --wb-sans: "HarmonyOS Sans SC", "Huawei Sans", "Noto Sans SC", "Microsoft YaHei UI", sans-serif; }
+:root[data-wb-font="sarasa"] { --wb-sans: "Sarasa Gothic SC", "更纱黑体", "Noto Sans SC", "Microsoft YaHei UI", sans-serif; }
+:root[data-wb-font="pingfang"] { --wb-sans: "PingFang SC", "苹方", "Noto Sans SC", "Microsoft YaHei UI", sans-serif; }
+:root[data-wb-font="aptos"] { --wb-sans: Aptos, "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+:root[data-wb-font="roboto"] { --wb-sans: Roboto, "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+:root[data-wb-font="wenkai"] { --wb-sans: "LXGW WenKai", "霞鹜文楷", "KaiTi", "Microsoft YaHei UI", serif; }
+:root[data-wb-font="songti"] { --wb-sans: SimSun, "宋体", "Noto Serif SC", "Times New Roman", serif; }
+:root[data-wb-font="kaiti"] { --wb-sans: KaiTi, "楷体", "Kaiti SC", "Noto Serif SC", serif; }

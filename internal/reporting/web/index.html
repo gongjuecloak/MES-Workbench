@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<title>完工报工</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+*{box-sizing:border-box}body{overflow-x:hidden}.page{width:100%;max-width:1180px;margin:28px auto;padding:0 22px}.workbench-nav nav{gap:3px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:18px}.page-head h1{margin:0;font-size:24px}.page-head p{margin:4px 0 0;color:var(--wb-muted);font-size:13px}.flow{display:flex;gap:16px;margin:0;padding:0;list-style:none;color:#64807c;font-size:11px}.flow li{display:flex;align-items:center;gap:6px;white-space:nowrap}.flow b{display:grid;width:20px;height:20px;place-items:center;border:1px solid #a9d2cd;border-radius:6px;background:#f4fbfa;color:var(--wb-brand);font:700 10px ui-monospace,Consolas,monospace}.card{margin:12px 0;padding:18px}.setup-grid{display:grid;grid-template-columns:minmax(320px,1.2fr) minmax(220px,.8fr) minmax(280px,1fr);gap:14px;align-items:end}.field{min-width:0}.field>span{display:block;margin-bottom:6px;font-size:12px;font-weight:650}.field select,.field input{width:100%;height:42px;padding:0 12px;background:#fff;font:inherit}.context{min-height:42px;padding:7px 11px;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.context b{display:block;font-size:12px}.context small{display:block;color:#6d8582}.responsibility{display:flex;min-height:42px;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.responsibility-list{display:flex;flex-wrap:wrap;gap:5px}.responsibility-list span{padding:3px 7px;border:1px solid #b9dad5;border-radius:5px;background:#fff;color:#31534f;font-size:11px}.responsibility-input{display:flex;gap:8px}.responsibility-input input{min-width:0}.responsibility-input button{flex:none;padding:0 14px;border:0}.helper{display:block;margin-top:5px;color:#718985;font-size:10px}.scan-card{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:center;border-left:4px solid var(--wb-brand)!important}.scan-copy h2{margin:0 0 3px;font-size:16px}.scan-copy p{margin:0 0 12px;color:var(--wb-muted);font-size:12px}.scan-box{display:flex;align-items:stretch;gap:9px}.scan-box textarea{width:100%;min-height:86px;resize:vertical;padding:11px 14px;border:1px solid var(--wb-line);background:#fff;font:600 14px/1.55 ui-monospace,Consolas,monospace}.scan-box textarea:disabled{background:#f1f6f5;color:#8aa09d}.scan-box button{flex:none;min-width:108px;border:0;font-weight:750}.queue-panel{display:grid;grid-template-columns:repeat(2,1fr);overflow:hidden;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.queue-panel div{padding:13px}.queue-panel div+div{border-left:1px solid var(--wb-line)}.queue-panel b{display:block;color:#12302d;font-size:21px}.queue-panel span{color:#6b8581;font-size:11px}.notice{display:flex;min-height:52px;align-items:center;gap:11px;margin:12px 0;padding:11px 14px;border:1px solid var(--wb-line);border-radius:8px;background:#fff}.notice i{width:9px;height:9px;flex:none;border-radius:50%;background:#8aa29f;box-shadow:0 0 0 4px #edf4f3}.notice b{display:block;font-size:12px}.notice span{display:block;color:var(--wb-muted);font-size:11px}.notice[data-state=busy]{border-color:#a9d2cd;background:#f3fbfa}.notice[data-state=busy] i{background:var(--wb-brand)}.notice[data-state=success]{border-color:#afe0c7;background:#f1fbf6}.notice[data-state=success] i{background:#159463}.notice[data-state=warning]{border-color:#edd29c;background:#fffbef}.notice[data-state=warning] i{background:#d18a14}.notice[data-state=error]{border-color:#efbbb7;background:#fff5f4}.notice[data-state=error] i{background:#d6493e}.selection{border-color:#e5c27c!important;background:#fffdf7!important}.selection h2{margin:0 0 3px;font-size:15px}.selection p{margin:0 0 12px;color:#765d2c;font-size:12px}.choice-list{display:grid;gap:8px}.choice{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;padding:11px 13px!important;border:1px solid #e7d2a5!important;background:#fff!important;color:#3c372c!important;text-align:left!important}.choice b,.choice small{display:block}.choice small{color:#766b55}.selection-actions{display:flex;justify-content:flex-end;margin-top:10px}.history-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.history-head h2{margin:0;font-size:15px}.history-head span{color:var(--wb-muted);font-size:11px}.table-wrap{max-width:100%;overflow:auto;border:1px solid var(--wb-line);border-radius:8px}table{width:100%;min-width:940px;border-collapse:collapse;background:#fff}th,td{padding:10px 12px;border-bottom:1px solid #e1efed;text-align:left;font-size:12px}th{background:#eaf6f4;color:#294844;font-size:11px}tbody tr:last-child td{border-bottom:0}.barcode{font:600 12px ui-monospace,Consolas,monospace}.chip{display:inline-flex;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700}.chip.success{background:#e4f7ed;color:#13764c}.chip.needs_input,.chip.needs_selection{background:#fff3d6;color:#936414}.chip.failed{background:#fde8e6;color:#aa3028}.empty{padding:36px!important;color:#78918e;text-align:center}.hidden{display:none!important}@media(max-width:900px){.page-head{align-items:flex-start;flex-direction:column}.flow{flex-wrap:wrap}.setup-grid{grid-template-columns:1fr}.scan-card{grid-template-columns:1fr}.queue-panel{max-width:320px}}@media(max-width:520px){.page{padding:0 12px}.scan-box,.responsibility-input{flex-direction:column}.scan-box button,.responsibility-input button{height:42px}}
+</style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<header class="workbench-nav"><a class="brand" href="/"><span>MES 助手工作台</span></a><nav aria-label="工作台模块"><a href="/">总览</a><a href="/upgrade/">上阶工单</a><a href="/route/">路线保存</a><a href="/transfer/">移转接收</a><a class="active" href="/report/">完工报工</a><a href="/ipqc/">IPQC 过站</a><a href="/cleaner/">条码修复</a></nav></header>
+<main class="page">
+  <div class="page-head">
+    <div><h1>完工报工</h1><p>读取当前账号可用工序，按输入顺序逐条执行并记录报工结果。</p></div>
+    <ol class="flow"><li><b>1</b>选择工序</li><li><b>2</b>确认责任人</li><li><b>3</b>批量扫码执行</li></ol>
+  </div>
+
+  <section class="card setup-grid" aria-label="作业设置">
+    <label class="field"><span>当前账号可用工序</span><select id="process"><option value="">正在读取工序…</option></select></label>
+    <div class="field"><span>报工工位</span><div id="station" class="context"><b>等待选择工序</b><small>自动使用账号工位</small></div></div>
+    <div class="field"><span>责任人 / 班组</span>
+      <div id="responsibilityView" class="responsibility"><div id="responsibilityList" class="responsibility-list"><span>等待选择工序</span></div></div>
+      <div id="responsibilityInput" class="responsibility-input hidden"><input id="responsibilityCode" placeholder="扫描员工或班组编码" autocomplete="off"><button id="registerResponsibility" type="button">登记</button></div>
+      <small class="helper">编码用于登记。实际报工使用上方全部责任人，换人时请移除原记录。<br><span>如需沿用现有名单，请清空待登记编码。</span></small>
+    </div>
+  </section>
+
+  <section class="card scan-card">
+    <div class="scan-copy"><h2>批量条码</h2><p>支持换行、空格、逗号或分号分隔；逐条调用官方 V2 完工接口，失败不会中断后续队列。</p><div class="scan-box"><textarea id="barcodes" rows="4" aria-label="完工报工条码，支持批量粘贴" placeholder="请先选择工序并确认责任人" autocomplete="off" spellcheck="false" disabled></textarea><button id="enqueue" type="button" disabled>加入队列</button></div></div>
+    <div class="queue-panel"><div><b id="queueCount">0</b><span>排队中</span></div><div><b id="successCount">0</b><span>本次成功</span></div></div>
+  </section>
+
+  <div id="notice" class="notice" data-state="idle" role="status" aria-live="polite"><i></i><div><b id="noticeTitle">正在读取工序</b><span id="noticeDetail">使用当前工作台的 SMOM 登录会话。</span></div></div>
+
+  <section id="selection" class="card selection hidden" aria-live="polite"><h2>该条码匹配到多个可报工任务</h2><p id="selectionHint"></p><div id="choiceList" class="choice-list"></div><div class="selection-actions"><button id="skipChoice" class="secondary" type="button">跳过该条并继续</button></div></section>
+
+  <section class="card">
+    <div class="history-head"><h2>本次作业明细</h2><div class="history-tools"><span id="historySummary">尚未执行</span><select id="errBatch" aria-label="选择要复制的批次" style="height:28px;padding:0 6px;border:1px solid var(--line,#e6e6e6);border-radius:5px;font-size:11px;background:#fff"><option value="last">本批（最近一次）</option><option value="all">全部批次</option></select><button type="button" id="copyBarcodes" class="btn-ghost" disabled style="color:#a8322a;border:1px solid #e6b9b4;background:#fff;padding:4px 10px;border-radius:5px;cursor:pointer" title="只复制所选批次的异常条码">复制异常条码</button><button type="button" id="copyErrors" class="btn-ghost" disabled style="color:#a8322a;border:1px solid #e6b9b4;background:#fff;padding:4px 10px;border-radius:5px;cursor:pointer" title="复制所选批次的条码与报错">复制异常清单</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>时间</th><th>工序 / 工位</th><th>产品条码</th><th>任务 / 工单</th><th>报工记录</th><th>结果</th><th>耗时</th></tr></thead><tbody id="history"><tr><td class="empty" colspan="7">执行结果会显示在这里</td></tr></tbody></table></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let processes=[],responsibilities=[],queue=[],busy=false,pending=null,rows=[],success=0,failed=0,needsInput=0,completed=0,batchSeq=0,curBatch=0,batchMeta={};
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,options={}){const response=await fetch(path,options);let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||`请求失败（HTTP ${response.status}）`);return data}
+const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+function selectedProcess(){return processes.find(x=>String(x.id)===$('process').value)}
+function requestId(){return crypto.randomUUID()}
+function setNotice(state,title,detail){$('notice').dataset.state=state;$('noticeTitle').textContent=title;$('noticeDetail').textContent=detail}
+function writeClipboard(text){return new Promise((resolve,reject)=>{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(resolve).catch(()=>fallback())}else fallback();function fallback(){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')?resolve():reject(Error('复制失败'))}catch(e){reject(e)}finally{document.body.removeChild(ta)}}})}
+function errorLine(x){const label={success:'成功',needs_input:'需补录',needs_selection:'待选择',failed:'失败'}[x.status]||x.status||'失败';const parts=[x.barcode,label];if(x.process)parts.push('工序 '+esc(x.process.processCode||''));if(x.taskNo||x.taskId)parts.push('任务 '+(x.taskNo||x.taskId));if(x.woNo)parts.push('工单 '+x.woNo);if(x.message)parts.push('报错：'+String(x.message).replace(/\s+/g,' ').trim());return parts.join(' ｜ ')}
+function isBad(x){return x.status==='failed'||x.status==='needs_input'||x.status==='needs_selection'}
+function pickedBad(){const v=$('errBatch').value||'last',bad=rows.filter(isBad);if(v==='all')return{list:bad,label:'全部批次'};const id=v==='last'?(curBatch||(bad[0]&&bad[0].batch)||0):Number(v);return{list:id?bad.filter(x=>x.batch===id):bad,label:id?'第 '+id+' 批':'本批'}}
+async function copyErrors(){const picked=pickedBad(),bad=picked.list;if(!bad.length){setNotice('warning','该批次没有异常条码',picked.label+' 没有失败/需补录/待选择的条码');return}const text=`完工报工异常清单（${picked.label}）｜ ${new Date().toLocaleString('zh-CN')} ｜ 共 ${bad.length} 条\n`+bad.map((x,i)=>`${i+1}. ${errorLine(x)}`).join('\n');try{await writeClipboard(text);setNotice('success','已复制 '+bad.length+' 条异常',picked.label+' · 条码 + 报错已复制')}catch(e){setNotice('error','复制失败',e.message)}}
+async function copyBarcodes(){const picked=pickedBad(),bad=picked.list;if(!bad.length){setNotice('warning','该批次没有异常条码',picked.label+' 没有失败/需补录/待选择的条码');return}try{await writeClipboard(bad.map(x=>x.barcode).join('\n'));setNotice('success','已复制 '+bad.length+' 个条码',picked.label+' · 仅条码，一行一个')}catch(e){setNotice('error','复制失败',e.message)}}
+function parseBarcodes(value){return [...new Set(String(value||'').split(/[\s,;，；]+/).map(x=>x.trim()).filter(Boolean))]}
+let setting=false,editing=false
+function updateReady(){
+ const process=selectedProcess(),locked=setting||busy||!!pending||queue.length>0,ready=!!process?.workstationCode&&responsibilities.length>0&&!pending&&!setting&&!editing
+ $('process').disabled=locked
+ for(const x of document.querySelectorAll('#responsibilityView button,#responsibilityInput input,#responsibilityInput button'))x.disabled=locked||!process
+ $('barcodes').disabled=!ready;$('enqueue').disabled=!ready
+ $('barcodes').placeholder=ready?'扫描单个条码，或粘贴大量条码':'请先选择工序并确认责任人'
+}
+$('responsibilityCode').oninput=()=>{editing=!!$('responsibilityCode').value.trim();updateReady()}
+async function loadProcesses(){setNotice('busy','正在读取可用工序','按当前登录账号实时查询完工报工权限。');try{processes=await api('api/processes');$('process').innerHTML='<option value="">请选择工序</option>'+processes.map(x=>`<option value="${x.id}">${esc(x.processCode)}｜${esc(x.processName)}</option>`).join('');setNotice('idle',`已读取 ${processes.length} 个可用工序`,'选择工序后自动带出工位和责任人。')}catch(error){processes=[];$('process').innerHTML='<option value="">工序读取失败</option>';setNotice('error','无法读取工序',error.message)}finally{updateReady()}}
+async function loadContext(){
+ const process=selectedProcess();responsibilities=[];editing=false;$('responsibilityCode').value=''
+ $('responsibilityInput').classList.toggle('hidden',!process);renderResponsibilities()
+ if(!process){$('station').textContent='等待选择工序';updateReady();return}
+ setting=true;updateReady()
+ $('station').innerHTML='<b>'+esc(process.workstationCode||'未匹配工位')+' · '+esc(process.workstationName||'')+'</b><small>'+(process.usedDefaultStation?'工序工位未分配给账号，使用账号默认工位':'使用工序对应的账号工位')+'</small>'
+ setNotice('busy','正在读取责任人',process.processName)
+ try{
+ const [items,op]=await Promise.all([api('api/responsibilities?processId='+process.id),post('/ncr/api/operator',{}).catch(()=>({}))])
+ responsibilities=items||[]
+ $('responsibilityCode').value=op.employeeCode||''
+ editing=!!op.employeeCode&&!responsibilities.some(x=>x.empId===op.employeeId||x.empCode===op.employeeCode)
+ renderResponsibilities()
+ setNotice(responsibilities.length?'success':'warning',responsibilities.length?'作业上下文已就绪':'该工序尚未登记责任人',responsibilities.length?responsibilities.map(responsibilityName).join('、'):'请扫描员工或班组编码后再执行产品条码。')
+ }catch(e){setNotice('error','责任人读取失败',e.message)}finally{setting=false;updateReady()}
+}
+function responsibilityName(x){return x.empName||x.teamName||x.empCode||x.teamCode||'未命名责任人'}
+function renderResponsibilities(){
+ const list=$('responsibilityList');list.replaceChildren()
+ if(!responsibilities.length)list.textContent='尚未登记'
+ responsibilities.forEach((x,i)=>{
+ const span=document.createElement('span'),btn=document.createElement('button')
+ span.textContent=[x.empCode||x.teamCode,responsibilityName(x),x.pieceName].filter(Boolean).join(' ｜ ')
+ btn.textContent='移除';btn.type='button';btn.onclick=()=>registerResponsibility(i);span.append(btn);list.append(span)
+ })
+}
+async function registerResponsibility(index){
+ const process=selectedProcess(),code=$('responsibilityCode').value.trim(),remove=Number.isInteger(index)
+ if(setting||busy||pending||queue.length||!process||(!remove&&!code))return
+ if(remove&&!confirm($('responsibilityList').children[index].textContent+'?'))return
+ setting=true;updateReady();setNotice('busy','正在读取责任人',process.processName)
+ try{
+ const items=remove?await post('api/remove-person',{processID:process.id,index,expected:responsibilities[index]}):await post('api/responsibility',{requestId:requestId(),scanCode:code,processId:process.id,processName:process.processName,workstationCode:process.workstationCode,selectedTaskNo:''})
+ responsibilities=items||[];renderResponsibilities()
+ if(!remove&&!responsibilities.some(x=>x.empCode===code||x.teamCode===code)){editing=true;throw Error('未匹配到输入的责任人，请核对登记结果')}
+ if(!remove){editing=false;$('responsibilityCode').value=''}
+ setNotice('success','责任记录已更新',responsibilities.map(responsibilityName).join('、'))
+ }catch(e){responsibilities=[];renderResponsibilities();setNotice('error','责任人登记失败',e.message)}
+ finally{setting=false;updateReady()}
+}
+function enqueue(){const barcodes=parseBarcodes($('barcodes').value),process=selectedProcess();if(setting||editing||!barcodes.length||!process||!responsibilities.length)return;curBatch=++batchSeq;batchMeta[curBatch]={time:new Date(),count:barcodes.length};barcodes.forEach(barcode=>queue.push({barcode,requestId:requestId(),process,created:new Date(),batch:curBatch}));$('barcodes').value='';updateCounters();setNotice('busy',`已加入 ${barcodes.length} 个条码`,`队列共 ${queue.length} 条，正在逐条执行。`);processQueue()}
+function payload(job,option){return{requestId:job.requestId,scanCode:job.barcode,processId:job.process.id,processName:job.process.processName,workstationCode:job.process.workstationCode,selectedTaskNo:option?.taskNo||''}}
+async function processQueue(){if(busy||pending||!queue.length)return;busy=true;updateReady();const job=queue.shift();updateCounters();setNotice('busy','正在执行完工报工',`${job.barcode} · 剩余 ${queue.length} 条`);try{const data=await post('api/execute',payload(job));if(data.status==='needs_selection'){pending={job,data};renderSelection();busy=false;updateCounters();updateReady();return}finish(job,data)}catch(error){finish(job,{status:'failed',uncertain:true,message:error.message,durationMs:Date.now()-job.created.getTime()})}finally{if(!pending){busy=false;updateCounters();updateReady();processQueue()}}}
+function renderSelection(){$('selection').classList.remove('hidden');$('selectionHint').textContent=pending.job.barcode+' 需要指定任务；选择后立即继续，或跳过本条。';$('choiceList').innerHTML=(pending.data.options||[]).map((x,i)=>`<button class="choice" type="button" data-choice="${i}"><span><b>${esc(x.taskNo||'任务 '+x.id)} · ${esc(x.materialCode||'未提供料号')}</b><small>工单 ${esc(x.woNo||'—')} · ${esc(x.materialName||'')}</small></span><strong>选择并执行</strong></button>`).join('');document.querySelectorAll('[data-choice]').forEach(button=>button.onclick=()=>resolveChoice(Number(button.dataset.choice)));setNotice('warning','等待选择报工任务','当前条码暂停，选择或跳过后继续批量队列。')}
+async function resolveChoice(index){if(!pending||busy)return;busy=true;const current=pending,option=current.data.options[index];current.job.requestId=requestId();document.querySelectorAll('[data-choice]').forEach(x=>x.disabled=true);setNotice('busy','正在按所选任务报工',current.job.barcode);try{const data=await post('api/execute',payload(current.job,option));finish(current.job,data);pending=null;$('selection').classList.add('hidden')}catch(error){finish(current.job,{status:'failed',uncertain:true,message:error.message,durationMs:Date.now()-current.job.created.getTime()});pending=null;$('selection').classList.add('hidden')}finally{busy=false;updateCounters();updateReady();processQueue()}}
+function skipChoice(){if(!pending||busy)return;const current=pending;pending=null;$('selection').classList.add('hidden');finish(current.job,{status:'failed',message:'匹配到多个任务，已按用户选择跳过',durationMs:Date.now()-current.job.created.getTime()});updateReady();processQueue()}
+window.workbenchSuccessCodes=()=>{
+  const selected=$('errBatch').value||'last';
+  const batches=selected==='all'?Object.values(batchMeta):[batchMeta[selected==='last'?curBatch:selected]];
+  return batches.flatMap(batch=>batch?.successCodes||[]);
+};
+window.queueContext=()=>JSON.stringify([selectedProcess(),responsibilities])
+window.queueReady=()=>!(busy||pending||queue.length||!selectedProcess()||setting||editing||!responsibilities.length)
+window.queueRun=()=>new Promise((resolve,reject)=>{
+ if(!window.queueReady())return reject(Error('请先选定工序和人员，并等待原任务结束'))
+ const before=batchSeq
+ window.queueCallback={batch:before+1,resolve}
+ enqueue()
+ if(before===batchSeq){window.queueCallback=null;reject(Error('未加入执行队列'))}
+})
+function finish(job,data){
+ if(window.queueCallback?.batch===job.batch){
+   const cb=window.queueCallback;window.queueCallback=null
+   cb.resolve({status:data.status==='success'?'success':(data.status==='needs_input'||data.status==='failed'&&!data.uncertain)?'failed':'unknown',message:data.message})
+ }
+
+  if(data.status==='success') (batchMeta[job.batch].successCodes??=[]).push(job.barcode);
+rows.unshift({time:new Date(),batch:job.batch,process:job.process,barcode:job.barcode,...data});if(rows.length>500)rows.length=500;completed++;if(data.status==='success'){success++;setNotice('success',data.message||'完工报工完成',`${job.barcode} · 报工记录 ID ${data.reportId||'—'}`)}else if(data.status==='needs_input'){needsInput++;setNotice('warning','该条码需要补录采集项',job.barcode+' 已跳过，队列继续执行。')}else{failed++;setNotice('error','执行失败：'+job.barcode,data.message||'请求失败')}renderHistory();updateCounters()}
+function renderBatchPicker(){const el=$('errBatch'),keep=el.value;const ids=Object.keys(batchMeta).map(Number).sort((a,b)=>b-a);el.innerHTML=`<option value="last">本批（最近一次）</option><option value="all">全部批次</option>`+ids.map(id=>{const m=batchMeta[id]||{},n=rows.filter(x=>x.batch===id&&isBad(x)).length;return `<option value="${id}">第 ${id} 批 ${m.time?m.time.toLocaleTimeString('zh-CN',{hour12:false}):''} · 异常 ${n}</option>`}).join('');if([...el.options].some(o=>o.value===keep))el.value=keep}
+function renderHistory(){renderBatchPicker();const anyBad=rows.some(isBad);$('copyErrors').disabled=!anyBad;$('copyBarcodes').disabled=!anyBad;$('historySummary').textContent=`已处理 ${completed} · 成功 ${success} · 需补录 ${needsInput} · 失败 ${failed}`;$('history').innerHTML=rows.map(x=>`<tr><td>${x.time.toLocaleTimeString('zh-CN',{hour12:false})}</td><td>${esc(x.process.processCode)} · ${esc(x.process.processName)}<br><small>${esc(x.process.workstationCode||'—')}</small></td><td class="barcode">${esc(x.barcode)}</td><td>${esc(x.taskNo||x.taskId||'—')}<br><small>${esc(x.woNo||x.materialCode||'')}</small></td><td>${x.reportId?'ID '+esc(x.reportId):'—'}${(x.reportDetailIds||[]).length?`<br><small>明细 ${esc(x.reportDetailIds.join(', '))}</small>`:''}</td><td><span class="chip ${esc(x.status)}">${x.status==='success'?'成功':x.status==='needs_input'?'需补录':x.status==='needs_selection'?'待选择':'失败'}</span><br><small>${esc(x.message||'')}</small></td><td>${esc(x.durationMs||0)} ms</td></tr>`).join('')}
+function updateCounters(){$('queueCount').textContent=queue.length+(busy?1:0);$('successCount').textContent=success}
+$('process').onchange=loadContext;$('registerResponsibility').onclick=registerResponsibility;$('responsibilityCode').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();registerResponsibility()}};$('enqueue').onclick=enqueue;$('barcodes').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.repeat&&!e.isComposing){e.preventDefault();enqueue()}};$('skipChoice').onclick=skipChoice;$('copyErrors').onclick=copyErrors;$('copyBarcodes').onclick=copyBarcodes;loadProcesses();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict')
+const js=require('../tools/bundle.cjs')
+const p=new Function(js+'\nreturn {inspectionFits,zeroMatches,exactSN,reportDenied,transferFits}')()
+for(const [name,code] of Object.entries({'预型自检':196,'成型水检':202,'XRAY检验':266,'粗胚检验':262,'胶合配重':282})){
+ assert(p.inspectionFits(name+'(test)（PROC-'+code+'）',name))
+ assert(!p.inspectionFits(name+'(test)（PROC-999）',name))
+}
+assert(p.inspectionFits('預型自檢(Tự kiểm tra sơ bộ)（PROC-196）','预型自检'))
+assert(p.inspectionFits('預型自檢(Tự kiểm tra sơ bộ)（PROC-196）','预型自检','PROC-196'))
+assert(!p.inspectionFits('預型自檢(Tự kiểm tra sơ bộ)（PROC-196）','预型自检','PROC-197'))
+assert(!p.transferFits('PROC-284 - 胶合-接收','胶合接收','PROC-290'))
+assert(p.zeroMatches('暂无数据 共 0 条记录'))
+for(const s of ['','暂无数据','暂无数据 共 2 条记录','暂无数据 共 0 条记录 共 1 条记录','共 0 条记录'])assert(!p.zeroMatches(s))
+assert(!p.exactSN('NG【42958】：TEST00010','TEST0001'))
+assert(!p.transferFits('PROC-111 - 胶合-接收','胶合接收'))
+assert(p.reportDenied('条码【TEST0001】现在应在【粗胚检验】你选的是【报工】请切换到对应工序和操作后重新扫码','TEST0001'))
+assert.doesNotMatch(js,/\/admin-api|\/v2\/|XMLHttpRequest|\bfetch\s*\(/i)
+console.log('PASS: Fast20 stations, empty results, product identity and page-only checks')

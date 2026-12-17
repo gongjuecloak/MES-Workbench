@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<title>IPQC 过站</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+*{box-sizing:border-box}body{overflow-x:hidden}.page{width:100%;max-width:1220px;margin:24px auto;padding:0 22px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:16px}.page-head h1{margin:0;font-size:23px}.page-head p{margin:3px 0 0;color:var(--wb-muted);font-size:12px}.steps{display:flex;gap:15px;margin:0;padding:0;list-style:none;color:#5f7b77;font-size:11px}.steps li{display:flex;align-items:center;gap:6px;white-space:nowrap}.steps b{display:grid;width:20px;height:20px;place-items:center;border:1px solid #9bcfc8;border-radius:5px;background:#f5fbfa;color:var(--wb-brand);font:700 10px ui-monospace,Consolas,monospace}.card{margin:12px 0;padding:17px}.setup{display:grid;grid-template-columns:minmax(300px,1.15fr) minmax(210px,.8fr) minmax(280px,1fr);gap:13px;align-items:end}.field{min-width:0}.field>span{display:block;margin-bottom:5px;font-size:12px;font-weight:700}.field select{width:100%;height:42px;padding:0 11px;background:#fff}.context{min-height:42px;padding:7px 10px;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.context b,.context small{display:block}.context b{font-size:12px}.context small{color:#6c8581;font-size:10px}.responsibility-list{display:flex;min-height:42px;align-items:center;flex-wrap:wrap;gap:5px;padding:7px 9px;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.responsibility-list span{padding:3px 7px;border:1px solid #b9dad5;border-radius:5px;background:#fff;color:#31534f;font-size:11px}.batch{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:15px;align-items:center;border-left:4px solid var(--wb-brand)!important}.batch h2,.draft-head h2{margin:0 0 3px;font-size:15px}.batch p,.draft-head p{margin:0 0 10px;color:var(--wb-muted);font-size:11px}.scan{display:flex;align-items:stretch;gap:8px}.scan textarea{width:100%;min-height:82px;resize:vertical;padding:10px 12px;background:#fff;font:600 13px/1.55 ui-monospace,Consolas,monospace}.scan button{min-width:112px;border:0;font-weight:700}.progress{display:grid;grid-template-columns:repeat(2,1fr);overflow:hidden;border:1px solid var(--wb-line);border-radius:8px;background:#f7fcfb}.progress div{padding:12px}.progress div+div{border-left:1px solid var(--wb-line)}.progress b{display:block;font-size:20px}.progress span{color:#6a8581;font-size:10px}.notice{display:flex;min-height:50px;align-items:center;gap:10px;margin:12px 0;padding:10px 13px;border:1px solid var(--wb-line);border-radius:8px;background:#fff}.notice i{width:8px;height:8px;flex:none;border-radius:50%;background:#839b98}.notice b,.notice span{display:block}.notice b{font-size:12px}.notice span{color:var(--wb-muted);font-size:11px}.notice[data-state=busy]{border-color:#9fcfc9;background:#f3fbfa}.notice[data-state=busy] i{background:var(--wb-brand)}.notice[data-state=success]{border-color:#a8ddc2;background:#f1fbf6}.notice[data-state=success] i{background:#168b5f}.notice[data-state=warning]{border-color:#e8cf9a;background:#fffbef}.notice[data-state=warning] i{background:#c98216}.notice[data-state=error]{border-color:#edb8b4;background:#fff5f4}.notice[data-state=error] i{background:#cc4339}.draft-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.draft-head>div:last-child{display:flex;align-items:center;gap:9px}.draft-head button{height:38px;padding:0 15px;border:0;font-weight:700}.draft-summary{color:var(--wb-muted);font-size:11px}.job-list{display:grid;gap:9px;margin-top:12px}.job{overflow:hidden;border:1px solid var(--wb-line);border-radius:8px;background:#fff}.job-top{display:grid;grid-template-columns:minmax(180px,.9fr) minmax(240px,1fr) auto;align-items:center;gap:12px;padding:10px 12px;background:#f4faf9;border-bottom:1px solid #dbecea}.job-code{font:700 12px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.job-meta{color:#5c7672;font-size:10px}.job-status{min-width:82px;text-align:right;font-size:11px;font-weight:700}.job-status.ready{color:#0f766e}.job-status.success{color:#13764c}.job-status.failed{color:#aa3028}.job-status.loading{color:#8a651d}.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:11px 12px}.inspection-field{min-width:0}.inspection-field label{display:block;margin-bottom:4px;font-size:11px;font-weight:700}.inspection-field label span{color:#b42318}.inspection-field input,.inspection-field select{width:100%;height:38px;padding:0 9px;background:#fff}.inspection-field .item-help{display:block;min-height:16px;margin-top:3px;color:#718985;font-size:9px;overflow-wrap:anywhere}.input-line{display:flex;gap:5px}.input-line button{width:55px;flex:none;padding:0;border:1px solid var(--wb-line)!important;background:#f6fbfa!important;color:#476a65!important;font-size:9px}.formula-value{height:38px;padding:8px 9px;border:1px dashed #aed2cd;border-radius:8px;background:#f4f9f8;color:#63807c;font-size:11px}.task-select{display:flex;gap:8px;padding:11px 12px}.task-select select{min-width:0;flex:1;height:38px;padding:0 9px;background:#fff}.task-select button{flex:none;padding:0 13px;border:0}.job-error{padding:11px 12px;color:#a8322a;font-size:11px}
+.copy-one{border:1px solid #e6b9b4;background:#fff;color:#a8322a;font-size:10px;padding:3px 8px;border-radius:5px;cursor:pointer;font-weight:600}
+.copy-one:hover{background:#fff2f0}
+.retry-load{margin-left:10px;padding:3px 9px;border:1px solid #e6b9b4;border-radius:5px;background:#fff;color:#a8322a;font-size:10px;font-weight:600;cursor:pointer}
+.retry-load:hover{background:#fff2f0}
+.copy-group{display:flex;gap:5px;justify-self:start;flex-wrap:wrap}
+.job-top .copy-one{flex:none}.empty{padding:35px 12px;color:#728b87;text-align:center}.history{overflow:auto;margin-top:10px;border:1px solid var(--wb-line);border-radius:8px}.history table{width:100%;min-width:820px;border-collapse:collapse;background:#fff}.history th,.history td{padding:9px 11px;border-bottom:1px solid #e0eeec;text-align:left;font-size:11px}.history th{background:#eaf6f4;color:#294844}.history tbody tr:last-child td{border-bottom:0}.result-ok{color:#13764c;font-weight:700}.result-bad{color:#aa3028;font-weight:700}.auto-items{margin:0 12px 11px;border-top:1px dashed #dbecea}.auto-items summary{padding:8px 0;color:#5c7672;font-size:11px;cursor:pointer}.auto-items .items{padding:4px 0 8px}.empty-inline{padding:18px 12px;color:#3f635e;font-size:12px;line-height:1.6}.hidden{display:none!important}@media(max-width:900px){.page-head{align-items:flex-start;flex-direction:column}.steps{flex-wrap:wrap}.setup{grid-template-columns:1fr}.batch{grid-template-columns:1fr}.progress{max-width:320px}.items{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.page{padding:0 12px}.scan{flex-direction:column}.scan button{height:42px}.items{grid-template-columns:1fr}.job-top{grid-template-columns:1fr}.job-status{text-align:left}.draft-head{align-items:flex-start;flex-direction:column}.draft-head>div:last-child{width:100%;align-items:stretch;flex-direction:column}.draft-head button{width:100%}.steps{gap:8px}}
+.submit-gap{display:inline-flex;align-items:center;gap:6px;margin:4px 8px;font-size:12px}.submit-gap input{width:85px;min-width:0;padding:5px 7px;font:inherit}
+</style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<header class="workbench-nav"><a class="brand" href="/"><span>MES 助手工作台</span></a><nav aria-label="工作台模块"><a href="/">总览</a><a href="/upgrade/">上阶工单</a><a href="/route/">路线保存</a><a href="/transfer/">移转接收</a><a href="/report/">完工报工</a><a class="active" href="/ipqc/">IPQC 过站</a><a href="/cleaner/">条码修复</a></nav></header>
+<main class="page">
+  <div class="page-head"><div><h1>IPQC 过站 <span style="font-size:12px;font-weight:400;color:var(--wb-muted,#888);vertical-align:middle">v1.8.5</span></h1><p>先批量加载条码对应的检验计划和必填项目，填写完成后再逐条提交。</p></div><ol class="steps"><li><b>1</b>选择工序和检验员</li><li><b>2</b>加载条码</li><li><b>3</b>填写必填项</li><li><b>4</b>批量过站</li></ol></div>
+
+  <section class="card setup" aria-label="IPQC 作业设置">
+    <label class="field"><span>当前账号可用检验工序</span><select id="process"><option value="">正在读取工序…</option></select></label>
+    <div class="field"><span>检验工位</span><div id="station" class="context"><b>等待选择工序</b><small>自动使用账号工位</small></div></div>
+    <div class="field"><span>检验员 / 工种</span><select id="responsibility" disabled><option value="">等待选择工序</option></select>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><input list="peopleChoices" autocomplete="off" id="personCode" style="min-width:105px;flex:1" placeholder="员工或班组编码" disabled><input list="pieceChoices" autocomplete="off" id="pieceCode" style="min-width:90px;flex:1" placeholder="工种编码" disabled><datalist id="peopleChoices"></datalist><datalist id="pieceChoices"></datalist><button id="setPerson" disabled>设置</button></div></div>
+  </section>
+
+  <section class="card batch">
+    <div><h2>批量加载条码</h2><p>支持换行、空格、逗号或分号分隔；这里只读取检验任务，不会直接过站。</p><div class="scan"><textarea id="barcodes" rows="4" aria-label="IPQC 批量条码" placeholder="请先选择工序" disabled></textarea><button id="loadBatch" type="button" disabled>加载检验项</button></div></div>
+    <div class="progress"><div><b id="loadedCount">0</b><span>已加载</span></div><div><b id="readyCount">0</b><span>可填写</span></div></div>
+  </section>
+
+  <div id="notice" class="notice" data-state="busy" role="status" aria-live="polite"><i></i><div><b id="noticeTitle">正在读取检验工序</b><span id="noticeDetail">使用当前工作台的 SMOM 登录会话。</span></div></div>
+
+  <section class="card">
+    <div class="draft-head"><div><h2>检验项目</h2><p>只显示需要人工填写的项目；布尔项默认 OK、公式项与重量历史均值已自动处理。</p></div><div><span id="draftSummary" class="draft-summary">尚未加载条码</span><button id="copyErrorBarcodes" type="button" disabled style="background:#fff;color:#a8322a;border:1px solid #e6b9b4">复制异常条码</button><button id="copyErrors" type="button" disabled style="background:#fff;color:#a8322a;border:1px solid #e6b9b4">复制异常清单</button><label class="submit-gap">提交间隔（ms）<input id="submitGap" type="number" min="0" max="10000" step="1" value="450" title="0 表示不额外等待；每条仍按顺序提交"></label><button id="submitBatch" type="button" disabled>批量提交过站</button></div></div>
+    <div id="jobList" class="job-list"><div class="empty">加载条码后，这里会显示每条产品的必填检验项目。</div></div>
+  </section>
+
+  <section class="card">
+    <div class="draft-head"><div><h2>本次执行明细</h2><p>单条失败不会停止后续条码。</p></div><span id="historySummary" class="draft-summary">尚未执行</span></div>
+    <div class="history"><table><thead><tr><th>时间</th><th>产品条码</th><th>任务 / 工单</th><th>检验记录</th><th>结果</th><th>耗时</th></tr></thead><tbody id="history"><tr><td colspan="6" class="empty">提交结果会显示在这里</td></tr></tbody></table></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);const submitConcurrency=1,sleep=ms=>new Promise(r=>setTimeout(r,ms));let processes=[],responsibilities=[],jobs=[],history=[],loading=false,submitting=false;
+const submitGapKey='smom-ipqc-submit-gap-ms';
+function configuredGap(value){
+  const gap=Number(value);
+  return value!=null&&String(value).trim()!==''&&Number.isInteger(gap)&&gap>=0&&gap<=10000?gap:450;
+}
+$('submitGap').value=String(configuredGap(localStorage.getItem(submitGapKey)));
+function readSubmitGap(){
+  const gap=configuredGap($('submitGap').value);
+  $('submitGap').value=String(gap);
+  localStorage.setItem(submitGapKey,String(gap));
+  return gap;
+}
+$('submitGap').onchange=readSubmitGap;
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,options={},timeoutMs=60000){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeoutMs);try{const response=await fetch(path,{...options,signal:ctl.signal});let data={};try{data=await response.json()}catch(error){if(error.name==='AbortError')throw error;if(response.ok)throw Error('服务器返回了无法解析的响应，请检查 SMOM 登录状态')}if(!response.ok)throw Error(data.error||`请求失败（HTTP ${response.status}）`);return data}catch(error){if(error.name==='AbortError')throw Error(`请求超过 ${Math.round(timeoutMs/1000)} 秒未返回，已自动跳过；可点该条码的「重试加载」或稍后重新提交`);throw error}finally{clearTimeout(timer)}}
+const post=(path,body,timeoutMs)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},timeoutMs);
+function selectedProcess(){return processes.find(x=>String(x.id)===$('process').value)}
+function selectedResponsibility(){const value=$('responsibility').value;return value===''?null:responsibilities[Number(value)]||null}
+function parseBarcodes(value){return[...new Set(String(value||'').split(/[\s,;，；]+/).map(x=>x.trim()).filter(Boolean))]}
+function hasResponsibility(){const value=selectedResponsibility();return!!value&&!!(value.empId||value.teamId)&&!!value.pieceId}
+function setNotice(state,title,detail){$('notice').dataset.state=state;$('noticeTitle').textContent=title;$('noticeDetail').textContent=detail}
+// 看门狗：loading/submitting 长时间未释放时强制解锁，避免个别异常让整页控件永久禁用。
+// 单条查询后端最长约 40 秒（20 秒 × 2 次），整批可能叠加，所以阈值放宽到 5 分钟。
+setInterval(()=>{const now=Date.now();if(loading&&now-(window.__loadingSince||0)>300000){loading=false;window.__loadingSince=0;updateReady();setNotice('warning','加载已超时解锁','已等待 5 分钟，控件已恢复；请检查下方条码状态或点「重试加载」')}if(submitting&&now-(window.__submittingSince||0)>300000){submitting=false;window.__submittingSince=0;updateReady();setNotice('warning','提交已超时解锁','已等待 5 分钟，控件已恢复；请核对 SMOM 后重试')}},1000)
+function updateReady(){for(const id of ['personCode','pieceCode','setPerson'])$(id).disabled=setting||loading||submitting||!selectedProcess();$('submitGap').disabled=submitting;const ready=!!selectedProcess()&&hasResponsibility()&&!setting&&!loading&&!submitting;$('process').disabled=setting||loading||submitting;$('responsibility').disabled=setting||loading||submitting||!selectedProcess()||!responsibilities.some(x=>x.empId||x.teamId);$('barcodes').disabled=!ready;$('loadBatch').disabled=!ready;$('submitBatch').disabled=setting||loading||submitting||!jobs.some(x=>x.status==='ready'||x.status==='failed_submit');$('copyErrors').disabled=loading||submitting||!jobs.some(x=>x.status==='failed_load'||x.status==='failed_submit'||x.status==='needs_selection');$('copyErrorBarcodes').disabled=$('copyErrors').disabled;$('barcodes').placeholder=ready?'粘贴需要 IPQC 过站的产品条码':'请先选择检验工序、检验员和工种'}
+async function loadProcesses(){try{processes=await api('api/processes');$('process').innerHTML='<option value="">请选择检验工序</option>'+processes.map(x=>`<option value="${x.id}">${esc(x.processCode)}｜${esc(x.processName)}</option>`).join('');setNotice('idle',`已读取 ${processes.length} 个检验工序`,'选择工序后读取可用工位、检验员和工种。')}catch(error){$('process').innerHTML='<option value="">工序读取失败</option>';setNotice('error','无法读取 IPQC 工序',error.message)}finally{updateReady()}}
+let setting=false
+function renderPeople(items,code,piece,empId){
+ responsibilities=items||[]
+ const valid=responsibilities.map((item,index)=>({item,index})).filter(x=>x.item.empId||x.item.teamId)
+ const sel=$('responsibility')
+ sel.replaceChildren(new Option('请选择检验员 / 工种',''))
+ for(const {item:x,index} of valid)sel.add(new Option([x.empCode||x.teamCode,x.empName||x.teamName,x.pieceCode,x.pieceName].filter(Boolean).join(' ｜ '),index))
+ const matches=valid.filter(({item:x})=>(empId?x.empId===empId:code&&[x.empCode,x.teamCode].includes(code))&&(!piece||x.pieceCode===piece))
+ if(matches.length===1)sel.value=String(matches[0].index)
+ else if(!empId&&!code&&valid.length===1)sel.value=String(valid[0].index)
+ return hasResponsibility()
+}
+let personRevision=0, personTimer
+function offerPieces(rows){
+ const choices=new Map()
+ for(const p of rows)if(p.pieceCode)choices.set(p.pieceCode,p.pieceName||'')
+ $('pieceChoices').replaceChildren(...Array.from(choices,([code,name])=>new Option(code+' '+name,code)))
+}
+function refreshPieces(){
+ clearTimeout(personTimer)
+ const rev=++personRevision,code=$('personCode').value.trim()
+ $('pieceCode').value=''
+ offerPieces(responsibilities)
+ if(!code)return
+ const known=responsibilities.filter(x=>[x.empCode,x.teamCode].includes(code)&&x.pieceCode&&x.pieceId)
+ if(known.length===1){$('pieceCode').value=known[0].pieceCode;return}
+ if(known.length){offerPieces(known);return}
+ personTimer=setTimeout(async()=>{
+ try{
+ const data=await api('api/person-options?code='+encodeURIComponent(code))
+ if(rev!==personRevision||setting||loading||submitting||$('pieceCode').value)return
+ const all=[...responsibilities,...(data.pieces||[])]
+ const assigned=(data.assigned||[]).map(x=>x.pieceCode?x:all.find(y=>y.pieceId&&y.pieceId===x.pieceId)).filter(Boolean)
+ offerPieces(assigned.length?assigned:all)
+ if(assigned.length&&new Set(assigned.map(x=>x.pieceCode)).size===1)$('pieceCode').value=assigned[0].pieceCode
+ else if(data.error&&!$('pieceChoices').options.length)setNotice('warning','工种读取失败',data.error)
+ }catch(e){if(rev===personRevision)setNotice('warning','工种读取失败',e.message)}
+ },250)
+}
+$('personCode').addEventListener('input',refreshPieces)
+$('pieceCode').addEventListener('input',()=>{personRevision++})
+async function fillEmployees(){
+ try{
+ const rows=await post('/ncr/api/employees',{})
+ $('peopleChoices').replaceChildren(...rows.filter(x=>x.employeeCode).map(x=>new Option(x.employeeCode+' '+x.employeeName,x.employeeCode)))
+ }catch(e){setNotice('warning','责任人读取失败',e.message)}
+}
+$('personCode').addEventListener('focus',fillEmployees,{once:true})
+async function loadContext(){
+ personRevision++;offerPieces([])
+ const process=selectedProcess();responsibilities=[];jobs=[];renderJobs()
+ $('personCode').value=$('pieceCode').value=''
+ $('responsibility').replaceChildren(new Option('等待选择工序',''))
+ if(!process){$('station').textContent='等待选择工序';updateReady();return}
+ setting=true;updateReady()
+ $('station').innerHTML='<b>'+esc(process.workstationCode||'未匹配工位')+' · '+esc(process.workstationName||'')+'</b><small>'+(process.usedDefaultStation?'使用账号默认工位':'使用工序对应的账号工位')+'</small>'
+ setNotice('busy','正在读取检验员和工种',process.processName)
+ try{
+ const [items,op]=await Promise.all([api('api/responsibilities?processId='+process.id),post('/ncr/api/operator',{}).catch(()=>({}))])
+ $('personCode').value=op.employeeCode||''
+ renderPeople(items,op.employeeCode||'','',op.employeeId)
+ changeResponsibility()
+ if(!selectedResponsibility())refreshPieces()
+ }catch(e){setNotice('error','责任人读取失败',e.message)}finally{setting=false;updateReady()}
+}
+async function setPerson(){
+ if(setting||loading||submitting)return
+ personRevision++
+ const code=$('personCode').value.trim(),piece=$('pieceCode').value.trim()
+ if(!code||setting||loading||submitting||!selectedProcess())return
+ setting=true;updateReady()
+ try{
+ if(!renderPeople(responsibilities,code,piece)){
+ const items=await post('api/set-person',{processID:selectedProcess().id,code,piece})
+ renderPeople(items,code,piece)
+ }
+ changeResponsibility()
+ }catch(e){setNotice('error','责任人登记失败',e.message)}finally{setting=false;updateReady()}
+}
+$('setPerson').onclick=setPerson
+for(const id of ['personCode','pieceCode']){
+ $(id).oninput=()=>{$('responsibility').value='';jobs=[];renderJobs();updateReady()}
+ $(id).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();setPerson()}}
+}
+function preflightBody(job,selectedTaskId=0){const p=selectedProcess(),r=selectedResponsibility();return{barcode:job.barcode,processId:p.id,processName:p.processName,workstationId:p.workstationId,selectedTaskId,empId:r?.empId||0,teamId:r?.teamId||0,pieceId:r?.pieceId||0}}
+window.queueReady=()=>!loading&&!submitting&&selectedProcess()&&hasResponsibility()
+async function loadBatch(){const barcodes=parseBarcodes($('barcodes').value);if(!barcodes.length||!selectedProcess()||!hasResponsibility())return;loading=true;window.__loadingSince=Date.now();jobs=barcodes.map((barcode,index)=>({index,barcode,status:'loading',values:{}}));$('barcodes').value='';renderJobs();updateReady();let cursor=0,done=0;setNotice('busy','正在加载 IPQC 检验项目',`0 / ${jobs.length}`);async function worker(){while(cursor<jobs.length){const index=cursor++,job=jobs[index];try{Object.assign(job,await post('api/preflight',preflightBody(job)));job.status=job.status==='needs_selection'?'needs_selection':'ready'}catch(error){job.status='failed_load';job.message=error.message}done++;try{renderJobs();updateLoadProgress(done)}catch(renderError){console.error('渲染失败',renderError)}}}try{await Promise.all(Array.from({length:Math.min(6,jobs.length)},worker))}catch(error){console.error('加载异常',error);setNotice('error','加载过程异常',error.message||'未知错误')}finally{loading=false;renderJobs();updateReady()}const ready=jobs.filter(x=>x.status==='ready').length,failed=jobs.filter(x=>x.status==='failed_load').length,selecting=jobs.filter(x=>x.status==='needs_selection').length;setNotice(failed||selecting?'warning':'success','检验项目加载完成',`可填写 ${ready} · 待选任务 ${selecting} · 加载失败 ${failed}`)}
+function updateLoadProgress(done){$('loadedCount').textContent=done;$('readyCount').textContent=jobs.filter(x=>x.status==='ready').length;$('draftSummary').textContent=`已加载 ${done} / ${jobs.length}`;$('noticeDetail').textContent=`${done} / ${jobs.length}`}
+function inputFor(job,item){const key=`${job.index}-${item.itemId}`,raw=job.values?.[item.itemId],value=String(raw??(item.suggested??'')),help=[item.itemCode,item.standard,item.unit,item.optional?'选填':''].filter(Boolean).join(' · ')+(item.suggestedNote?` · ${item.suggestedNote}`:'');let control;if(item.formula)control='<div class="formula-value">提交时由系统自动计算</div>';else if(item.dataType==='boolean'){const ok=value!=='0';control=`<select data-value="${key}" aria-label="${esc(item.itemName)}"><option value="1" ${ok?'selected':''}>OK</option><option value="0" ${ok?'':'selected'}>NG</option></select>`}else if(item.options?.length)control=`<select data-value="${key}" aria-label="${esc(item.itemName)}"><option value="">请选择</option>${item.options.map(x=>`<option value="${esc(x)}" ${value===String(x)?'selected':''}>${esc(x)}</option>`).join('')}</select>`;else control=`<input data-value="${key}" value="${esc(value)}" ${item.dataType==='number'?'inputmode="decimal"':''} aria-label="${esc(item.itemName)}" autocomplete="off">`;const line=item.formula?control:`<div class="input-line">${control}<button type="button" data-copy="${key}" title="复制到所有相同检验项目">应用全部</button></div>`;return`<div class="inspection-field"><label>${esc(item.itemName)} <span>*</span></label>${line}<small class="item-help">${esc(help)}</small></div>`}
+function renderJobs(){$('loadedCount').textContent=jobs.filter(x=>x.status!=='loading').length;$('readyCount').textContent=jobs.filter(x=>x.status==='ready'||x.status==='failed_submit').length;$('draftSummary').textContent=jobs.length?`共 ${jobs.length} 条 · 可提交 ${jobs.filter(x=>x.status==='ready'||x.status==='failed_submit').length}`:'尚未加载条码';if(!jobs.length){$('jobList').innerHTML='<div class="empty">加载条码后，这里会显示每条产品的必填检验项目。</div>';updateReady();return}$('jobList').innerHTML=jobs.map(job=>{const meta=[job.taskNo,job.woNo,job.planName].filter(Boolean).map(esc).join(' · ');let label={loading:'正在加载',ready:'待填写',needs_selection:'待选目标料号',failed_load:'加载失败',submitting:'提交中',failed_submit:'提交失败',success:'已完成'}[job.status]||job.status;if(job.status==='ready'&&job.items&&job.items.length&&!job.items.some(x=>!x.auto))label='可直接提交';let body='';if(job.status==='needs_selection'){const opts=job.options||[],label=x=>['目标 '+esc(x.materialCode||''),x.routeName?('路线 '+esc(x.routeId||'')+' '+esc(x.routeName)):'',x.processName?esc(x.processName):'','工单 '+(esc(x.woNo||'')||'—'),'任务 '+(esc(x.taskNo||'')||'—'),x.remainingQty!=null?('余 '+x.remainingQty):''].filter(Boolean).join(' · ');body=`<div class="task-select"><select aria-label="选择目标料号" data-task-select="${job.index}"><option value="">选择目标料号（该条码有多个不同料号的下一阶）</option>${opts.map(x=>`<option value="${x.taskId}" data-route="${x.routeId||0}" data-process="${x.processId||0}" data-material="${esc(x.materialCode||'')}">${label(x)}</option>`).join('')}</select>${job.draftId?`<button type="button" data-task-retry="${job.index}">按此方向重试</button>`:`<button type="button" data-task-load="${job.index}">加载此方向</button>`}</div>${job.message?`<div class="job-error"><span>${esc(job.message)}</span></div>`:''}`}else if(job.status==='failed_load')body=`<div class="job-error"><span>${esc(job.message||'加载失败')}</span><button type="button" class="retry-load" data-reload="${job.index}">重试加载</button></div>`;else{const banner=(job.status==='failed_submit'&&job.message)?`<div class="job-error"><span>${esc(job.message)}</span></div>`:'';const manual=(job.items||[]).filter(x=>!x.auto),auto=(job.items||[]).filter(x=>x.auto);const grid=manual.length?`<div class="items">${manual.map(item=>inputFor(job,item)).join('')}</div>`:`<div class="empty-inline">本次没有需要人工填写的项目${auto.length?`，${auto.length} 项已自动完成`:''}，可直接提交过站。</div>`;body=banner+(auto.length?grid+`<details class="auto-items"><summary>已自动处理 ${auto.length} 项 · 需要时可展开修改</summary><div class="items">${auto.map(item=>inputFor(job,item)).join('')}</div></details>`:grid)}return`<article class="job" data-job="${job.index}"><div class="job-top"><div class="job-code">${esc(job.barcode)}</div><div class="job-meta">${meta||esc(job.message||'')}</div><div class="job-status ${job.status}" data-job-status="${job.index}">${label}</div>${(job.status==='failed_submit'||job.status==='failed_load')?`<span class="copy-group"><button type="button" class="copy-one" data-copy-barcode="${job.index}" title="仅复制该条码">条码</button><button type="button" class="copy-one" data-copy-error="${job.index}" title="复制该条码与报错">+报错</button></span>`:''}</div>${body}</article>`}).join('');updateReady()}
+async function reloadJob(index){const job=jobs[index];if(!job||loading||submitting)return;job.status='loading';job.message='';renderJobs();try{Object.assign(job,await post('api/preflight',preflightBody(job)));job.status=job.status==='needs_selection'?'needs_selection':'ready';setNotice('success','已重新加载',job.barcode)}catch(error){job.status='failed_load';job.message=error.message;setNotice('error','重试加载失败',error.message)}renderJobs()}
+async function reloadTask(index){const job=jobs[index],select=document.querySelector(`[data-task-select="${index}"]`),taskId=Number(select?.value);if(!job||!taskId)return;job.status='loading';renderJobs();try{Object.assign(job,await post('api/preflight',preflightBody(job,taskId)));job.status='ready';setNotice('success','检验任务已加载',job.barcode)}catch(error){job.status='failed_load';job.message=error.message;setNotice('error','任务加载失败',error.message)}renderJobs()}
+// 用指定方向提交一条；成功返回 true。direction={taskId,routeId,processId,materialCode}
+async function submitByDirection(job,direction,noticeText){if(!job||!direction||!direction.taskId)return false;job.status='submitting';updateJobStatus(job,'提交中');renderJobs();try{const result=await post('api/submit',{draftId:job.draftId,values:job.savedValues||valuesFor(job),submitGapMs:readSubmitGap(),nextTaskId:direction.taskId,nextRouteId:Number(direction.routeId||0),nextProcessId:Number(direction.processId||0),nextMaterialCode:direction.materialCode||''},100000);if(result&&result.status==='needs_selection'){job.status='needs_selection';job.options=result.options||[];job.message=result.message;job.groupKey=result.groupKey||job.groupKey;return false}job.status='success';job.chosenDir=direction;history.unshift({...result,time:new Date()});if(noticeText)setNotice('success',noticeText,`${job.barcode} · 任务 ${result.taskNo||''}`);return true}catch(error){job.status='failed_submit';job.message=error.message;history.unshift({barcode:job.barcode,taskNo:job.taskNo,woNo:job.woNo,status:'failed',message:error.message,time:new Date()});setNotice('error','重试提交失败',`${job.barcode} · ${error.message}`);return false}}
+// 同物料 + 同条码前缀的条码，方向只选一次：选完自动套到同批其它待选条码。
+async function applyDirectionToSiblings(source){const dir=source&&source.chosenDir;if(!dir||!source.groupKey)return 0;const sibs=jobs.filter(j=>j!==source&&j.status==='needs_selection'&&j.groupKey===source.groupKey);let applied=0;for(const sib of sibs){const opt=(sib.options||[]).find(x=>String(x.materialCode||'')===String(dir.materialCode||'')&&Number(x.routeId||0)===Number(dir.routeId||0)&&Number(x.processId||0)===Number(dir.processId||0));if(!opt)continue;const next={taskId:opt.taskId,routeId:opt.routeId,processId:opt.processId,materialCode:opt.materialCode};if(await submitByDirection(sib,next))applied++}return applied}
+function finishQueueBatch(){
+ if(jobs.some(x=>x.status==='needs_selection'||x.status==='ready'||x.status==='submitting'))return
+ window.queueFinish?.(jobs.map(x=>({code:x.barcode,status:x.status==='success'?'success':'unknown',message:x.message||x.status})))
+}
+async function retrySubmit(index){const job=jobs[index],select=document.querySelector(`[data-task-select="${index}"]`),taskId=Number(select?.value);if(!job||!taskId||submitting)return;const picked=select.selectedOptions?.[0];submitting=true;window.__submittingSince=Date.now();updateReady();const ok=await submitByDirection(job,{taskId,routeId:Number(picked?.dataset.route||0),processId:Number(picked?.dataset.process||0),materialCode:picked?.dataset.material||''},'已按所选方向过站');if(ok){const n=await applyDirectionToSiblings(job);if(n)setNotice('success','已按同一方向套用',`同批 ${n} 条条码已用相同方向提交，无需再逐条选择`)}submitting=false;renderHistory();renderJobs();updateReady();finishQueueBatch()}
+function rememberValue(input){const [jobIndex,itemId]=input.dataset.value.split('-').map(Number),job=jobs[jobIndex];if(job){job.values??={};job.values[itemId]=input.value}}
+function copyValue(key){const source=document.querySelector(`[data-value="${key}"]`);if(!source)return;const itemId=key.split('-').pop();document.querySelectorAll(`[data-value$="-${itemId}"]`).forEach(input=>{if(!input.disabled){input.value=source.value;rememberValue(input)}});setNotice('success','已应用到相同检验项目',`项目 ID ${itemId}`)}
+function writeClipboard(text){return new Promise((resolve,reject)=>{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(resolve).catch(()=>fallback())}else fallback();function fallback(){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')?resolve():reject(Error('复制失败'))}catch(e){reject(e)}finally{document.body.removeChild(ta)}}})}
+function errorLine(job){const label={failed_load:'加载失败',failed_submit:'提交失败',needs_selection:'待选目标料号'}[job.status]||job.status;const parts=[job.barcode,label];if(job.taskNo)parts.push('任务 '+job.taskNo);if(job.woNo)parts.push('工单 '+job.woNo);if(job.message)parts.push('报错：'+String(job.message).replace(/\s+/g,' ').trim());return parts.join(' ｜ ')}
+async function copyErrors(all){const bad=jobs.filter(x=>x.status==='failed_load'||x.status==='failed_submit'||x.status==='needs_selection');if(!bad.length){setNotice('warning','没有异常条码','当前批次没有加载/提交失败的条码');return}const head=`IPQC 异常清单 ｜ ${new Date().toLocaleString('zh-CN')} ｜ 工序 ${selectedProcess()?.processName||'-'} ｜ 检验员 ${selectedResponsibility()?.empName||selectedResponsibility()?.teamName||'-'}\n共 ${bad.length} 条\n`;const text=head+bad.map((x,i)=>`${i+1}. ${errorLine(x)}`).join('\n');try{await writeClipboard(text);setNotice('success','已复制 '+bad.length+' 条异常','条码 + 报错信息已复制到剪贴板，可直接粘贴')}catch(e){setNotice('error','复制失败',e.message)}}
+function badJobs(){return jobs.filter(x=>x.status==='failed_load'||x.status==='failed_submit'||x.status==='needs_selection')}
+async function copyBarcodes(){const bad=badJobs();if(!bad.length){setNotice('warning','没有异常条码','当前批次没有加载/提交失败的条码');return}try{await writeClipboard(bad.map(x=>x.barcode).join('\n'));setNotice('success','已复制 '+bad.length+' 个条码','仅条码、一行一个，可直接粘贴到查询框或 ERP')}catch(e){setNotice('error','复制失败',e.message)}}
+function valuesFor(job){return(job.items||[]).filter(x=>!x.formula).map(item=>({itemId:item.itemId,actualValue:document.querySelector(`[data-value="${job.index}-${item.itemId}"]`)?.value??job.values?.[item.itemId]??'',remark:''}))}
+function updateJobStatus(job,label){const el=document.querySelector(`[data-job-status="${job.index}"]`);if(el){el.className='job-status '+job.status;el.textContent=label}}
+async function submitBatch(){if(loading||submitting)return;const pending=jobs.filter(x=>x.status==='ready'||x.status==='failed_submit');if(!pending.length)return;const submitGapMs=readSubmitGap();submitting=true;window.__submittingSince=Date.now();updateReady();let success=0,failed=0,selecting=0,done=0,cursor=0;setNotice('busy','正在执行 IPQC 过站',`0 / ${pending.length}`);async function worker(){while(cursor<pending.length){const job=pending[cursor++];job.status='submitting';updateJobStatus(job,'提交中');const started=Date.now(),vals=valuesFor(job);job.savedValues=vals;try{const result=await post('api/submit',{draftId:job.draftId,values:vals,submitGapMs},100000);if(result&&result.status==='needs_selection'){job.status='needs_selection';job.options=result.options||[];job.message=result.message;job.groupKey=result.groupKey||job.groupKey;selecting++}else{job.status='success';success++;history.unshift({...result,time:new Date()});updateJobStatus(job,'已完成')}}catch(error){job.status='failed_submit';job.message=error.message;failed++;history.unshift({barcode:job.barcode,taskNo:job.taskNo,woNo:job.woNo,status:'failed',message:error.message,durationMs:Date.now()-started,time:new Date()});updateJobStatus(job,'提交失败')}done++;setNotice('busy','正在执行 IPQC 过站',`${job.barcode} · ${done} / ${pending.length} · 间隔 ${submitGapMs}ms`);renderHistory();const delay=submitGapMs-(Date.now()-started);if(cursor<pending.length&&delay>0)await sleep(delay)}}try{await Promise.all(Array.from({length:Math.min(submitConcurrency,pending.length)},worker))}finally{submitting=false;updateReady();renderJobs()}setNotice(failed||selecting?'warning':'success','IPQC 批量过站完成',`成功 ${success} · 待选方向 ${selecting} · 失败 ${failed}`);finishQueueBatch()
+$('draftSummary').textContent=`共 ${jobs.length} 条 · 成功 ${jobs.filter(x=>x.status==='success').length} · 待处理 ${jobs.filter(x=>x.status==='ready'||x.status==='failed_submit').length}`}
+function renderHistory(){const success=history.filter(x=>x.status==='success').length,failed=history.length-success;$('historySummary').textContent=`已执行 ${history.length} · 成功 ${success} · 失败 ${failed}`;$('history').innerHTML=history.map(x=>`<tr><td>${x.time.toLocaleTimeString('zh-CN',{hour12:false})}</td><td class="job-code">${esc(x.barcode)}</td><td>${esc(x.taskNo||'—')}<br><small>${esc(x.woNo||'')}</small></td><td>${x.inspectionId!=null?'ID '+esc(x.inspectionId):'—'}</td><td class="${x.status==='success'?'result-ok':'result-bad'}">${x.status==='success'?esc(x.inspectionResult||'成功'):esc(x.message||'失败')}</td><td>${esc(x.durationMs||0)} ms</td></tr>`).join('')}
+function changeResponsibility(){personRevision++;offerPieces(responsibilities);jobs=[];renderJobs();const selected=selectedResponsibility();if(selected){$('personCode').value=selected.empCode||selected.teamCode||'';$('pieceCode').value=selected.pieceCode||'';if(!selected.pieceId){refreshPieces();setNotice('warning','请选择检验员和工种',selected.empName||selected.teamName||'');updateReady();return}}setNotice(selected?'success':'warning',selected?'检验员已设置':'请选择检验员和工种',selected?`${selected.empName||selected.teamName} · ${selected.pieceName}`:'加载条码前必须选择本次检验人员。');updateReady()}
+$('process').onchange=loadContext;$('responsibility').onchange=changeResponsibility;$('loadBatch').onclick=loadBatch;$('submitBatch').onclick=submitBatch;$('copyErrors').onclick=()=>copyErrors(true);$('copyErrorBarcodes').onclick=copyBarcodes;$('jobList').onclick=event=>{const load=event.target.closest('[data-task-load]'),retry=event.target.closest('[data-task-retry]'),reload=event.target.closest('[data-reload]'),copy=event.target.closest('[data-copy]'),copyErr=event.target.closest('[data-copy-error]'),copyBc=event.target.closest('[data-copy-barcode]');if(load)reloadTask(Number(load.dataset.taskLoad));if(retry)retrySubmit(Number(retry.dataset.taskRetry));if(reload)reloadJob(Number(reload.dataset.reload));if(copy)copyValue(copy.dataset.copy);if(copyBc){const job=jobs[Number(copyBc.dataset.copyBarcode)];if(job)writeClipboard(job.barcode).then(()=>setNotice('success','已复制条码',job.barcode)).catch(e=>setNotice('error','复制失败',e.message))}if(copyErr){const job=jobs[Number(copyErr.dataset.copyError)];if(job)writeClipboard(errorLine(job)).then(()=>setNotice('success','已复制该条码',job.barcode)).catch(e=>setNotice('error','复制失败',e.message))}};$('jobList').oninput=event=>{if(event.target.matches('[data-value]'))rememberValue(event.target)};$('jobList').onchange=$('jobList').oninput;loadProcesses();
+</script>
+<script>
+window.workbenchSuccessCodes=()=>jobs.filter(x=>x.status==='success').map(x=>x.barcode);
+</script></body>
+</html>

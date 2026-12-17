@@ -1,0 +1,542 @@
+package routeflow
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strings"
+
+	"smom-helper-workbench/internal/ipqc"
+	"smom-helper-workbench/internal/reporting"
+	"smom-helper-workbench/internal/smomauth"
+	"smom-helper-workbench/internal/transfer"
+)
+
+// maxSteps 是单条条码的推进上限。工艺路线最多十几道工序，
+// 超过这个数说明状态在打转，直接停手比继续写库安全。
+const maxSteps = 24
+
+type action string
+
+const (
+	actionInspect  action = "检验"
+	actionReport   action = "报工"
+	actionReceive  action = "接收"
+	actionTransfer action = "移转"
+	actionIdle     action = ""
+)
+
+type person struct {
+	EmpID     int64  `json:"empId"`
+	EmpName   string `json:"empName"`
+	TeamID    int64  `json:"teamId"`
+	TeamName  string `json:"teamName"`
+	PieceID   int64  `json:"pieceId"`
+	PieceName string `json:"pieceName"`
+}
+
+type task struct {
+	barcode string
+	target  int64
+	person  person
+	dryRun  bool
+}
+
+type stepLog struct {
+	Process string `json:"process"`
+	Action  string `json:"action"`
+	Detail  string `json:"detail,omitempty"`
+	OK      bool   `json:"ok"`
+}
+
+type taskResult struct {
+	Barcode    string    `json:"barcode"`
+	Bucket     string    `json:"bucket"` // ok / ng / failed
+	EndProcess string    `json:"endProcess,omitempty"`
+	Steps      int       `json:"steps"`
+	Message    string    `json:"message,omitempty"`
+	Logs       []stepLog `json:"logs,omitempty"`
+	DryRun     bool      `json:"dryRun,omitempty"`
+}
+
+type engine struct {
+	api             *api
+	stations        map[int64]string
+	fallbackStation string
+
+	// byProcess/byCode 是全租户所有路线节点建成的索引。
+	// 历史数据里 serial 上的 routeId 会错挂（例如预型工单的条码实际已走到成型工序），
+	// 只按登记路线找不到节点时用这张表兜底，靠 MES 的「现在应在【X】进行【Y】」导航继续走。
+	byProcess map[int64]*node
+	byCodeIDx map[string]*node
+}
+
+// ensureIndex 懒加载一次全局工序索引。路线数量有限，单次任务只付一次成本。
+func (e *engine) ensureIndex(ctx context.Context, config smomauth.Config) {
+	if e.byProcess != nil {
+		return
+	}
+	e.byProcess = make(map[int64]*node)
+	e.byCodeIDx = make(map[string]*node)
+	ids, err := loadRouteIDs(ctx, e.api, config)
+	if err != nil {
+		e.api.log.Printf("WARN routeflow_index_routes_failed error=%q", err)
+		return
+	}
+	for _, id := range ids {
+		rt, loadErr := loadRoute(ctx, e.api, config, id)
+		if loadErr != nil {
+			continue
+		}
+		for i := range rt.Nodes {
+			n := &rt.Nodes[i]
+			if n.ProcessID <= 0 {
+				continue
+			}
+			if old, ok := e.byProcess[n.ProcessID]; ok && old.WorkstationID > 0 {
+				continue
+			}
+			e.byProcess[n.ProcessID] = n
+			if code := strings.ToUpper(strings.TrimSpace(n.ProcessCode)); code != "" {
+				e.byCodeIDx[code] = n
+			}
+		}
+	}
+	e.api.log.Printf("INFO routeflow_index_loaded routes=%d processes=%d", len(ids), len(e.byProcess))
+}
+
+// resolveNode 先在条码登记路线上找，找不到再用全局索引。
+func (e *engine) resolveNode(rt route, processID int64) *node {
+	if n := rt.byProcess(processID); n != nil {
+		return n
+	}
+	return e.byProcess[processID]
+}
+
+func (e *engine) resolveCode(rt route, code string) *node {
+	if n := rt.byCode(code); n != nil {
+		return n
+	}
+	return e.byCodeIDx[strings.ToUpper(strings.TrimSpace(code))]
+}
+
+func (e *engine) stationCode(workstationID int64) string {
+	if code, ok := e.stations[workstationID]; ok && code != "" {
+		return code
+	}
+	return e.fallbackStation
+}
+
+var (
+	hintPattern = regexp.MustCompile(`现在应在【([^】]*)】进行【([^】]+)】`)
+	codePattern = regexp.MustCompile(`（([^（）]+)）\s*$`)
+)
+
+type hint struct {
+	code string
+	verb string
+}
+
+func parseHint(message string) (hint, bool) {
+	m := hintPattern.FindStringSubmatch(message)
+	if len(m) != 3 {
+		return hint{}, false
+	}
+	h := hint{verb: m[2]}
+	if c := codePattern.FindStringSubmatch(strings.TrimSpace(m[1])); len(c) == 2 {
+		h.code = strings.TrimSpace(c[1])
+	}
+	return h, h.code != ""
+}
+
+func actionFromVerb(verb string) action {
+	switch {
+	case strings.Contains(verb, "检验"):
+		return actionInspect
+	case strings.Contains(verb, "报工"):
+		return actionReport
+	case strings.Contains(verb, "接收"):
+		return actionReceive
+	case strings.Contains(verb, "移转"):
+		return actionTransfer
+	}
+	return actionIdle
+}
+
+// probeSerial 用「条码 + 工序」查 SMOM 的实时状态。查错工序时 SMOM 会直接告诉我们
+// 「现在应在【X】进行【Y】」，这是全流程最可靠的导航信号（数据库里的工序字段会滞后）。
+func probeSerial(ctx context.Context, a *api, config smomauth.Config, barcode string, processID int64) (string, bool, error) {
+	path := fmt.Sprintf("/mes/serial-no/getMesSerialNoByCode?code=%s&processId=%d&inspectionStage=IPQC&allowTaskSelection=true",
+		urlEncode(barcode), processID)
+	raw, err := a.do(ctx, config, http.MethodGet, path, nil)
+	if err != nil {
+		return "", false, err
+	}
+	var result struct {
+		Serial struct {
+			CurrentStatus string `json:"currentStatus"`
+		} `json:"mesSerialNoRespVO"`
+		Task struct {
+			ID int64 `json:"id"`
+		} `json:"processTaskRespVO"`
+	}
+	if json.Unmarshal(raw, &result) != nil {
+		return "", false, errors.New("SMOM 条码状态无法解析")
+	}
+	return strings.ToUpper(strings.TrimSpace(result.Serial.CurrentStatus)), result.Task.ID > 0, nil
+}
+
+func actionFor(n *node, status string) (action, error) {
+	switch status {
+	case "JY":
+		return actionInspect, nil
+	case "CREATED", "OK", "":
+		switch n.ExecutionMode {
+		case "RECEIVE_ONLY":
+			return actionReceive, nil
+		case "TRANSFER_ONLY":
+			return actionTransfer, nil
+		}
+		if n.EnableReport == 1 {
+			return actionReport, nil
+		}
+		return actionTransfer, nil
+	case "KG":
+		return actionReport, nil
+	case "WG":
+		if n.TransferMode == "MANUAL" {
+			return actionTransfer, nil
+		}
+		// 自动移转已经产生，这里不该再写一次移转单，交给下一站判断。
+		return actionIdle, nil
+	case "NG":
+		return actionIdle, errors.New("条码检验结果为 NG，需人工处理")
+	case "BF", "REVOKE":
+		return actionIdle, fmt.Errorf("条码处于 %s 状态，需人工处理", status)
+	}
+	return actionIdle, fmt.Errorf("条码状态 %s 不支持自动推进", status)
+}
+
+// locate 定位条码当前所在节点、该节点状态与要做的动作。
+func (e *engine) locate(ctx context.Context, config smomauth.Config, barcode string, probeID int64, rt route) (*node, action, string, error) {
+	status, hasTask, err := probeSerial(ctx, e.api, config, barcode, probeID)
+	if err == nil {
+		n := e.resolveNode(rt, probeID)
+		if n == nil {
+			return nil, actionIdle, status, errors.New("条码当前工序不在任何工艺路线上")
+		}
+		if status == "JY" && !hasTask {
+			return n, actionIdle, status, errors.New("该工序没有可用的 IPQC 检验任务")
+		}
+		act, actErr := actionFor(n, status)
+		return n, act, status, actErr
+	}
+	h, ok := parseHint(err.Error())
+	if !ok {
+		// 有些工序没有 IPQC 任务绑定，probe 会直接报「检验工序产品绑定不存在」，
+		// 这种错误里没有导航信息，改用扫码接口取真实状态再按节点配置推断动作。
+		if status, _, ok2 := loadSerialState(ctx, e.api, config, barcode); ok2 {
+			if n := e.resolveNode(rt, probeID); n != nil {
+				if act, actErr := actionFor(n, status); actErr == nil {
+					return n, act, status, nil
+				}
+			}
+		}
+		return nil, actionIdle, "", err
+	}
+	n := e.resolveCode(rt, h.code)
+	if n == nil {
+		return nil, actionIdle, "", fmt.Errorf("工艺路线上找不到工序 %s", h.code)
+	}
+	// SMOM 提示"应进行检验"等价于条码处于待检状态，保留 JY 供推演/动作判定。
+	hintStatus := ""
+	if strings.Contains(h.verb, "检验") {
+		hintStatus = "JY"
+	}
+	return n, actionFromVerb(h.verb), hintStatus, nil
+}
+
+func (e *engine) act(ctx context.Context, config smomauth.Config, t task, n node, act action) (string, bool, error) {
+	switch act {
+	case actionInspect:
+		if n.WorkstationID <= 0 {
+			return "", false, errors.New("该工序没有配置工位，无法执行检验过站")
+		}
+		if t.person.EmpID <= 0 || t.person.PieceID <= 0 {
+			return "", false, errors.New("检验工序需要指定固定的检验员与工种")
+		}
+		result, err := ipqc.AutoInspect(ctx, e.api.http, e.api.log, config, ipqc.AutoParams{
+			Barcode: t.barcode, ProcessID: n.ProcessID, ProcessName: n.ProcessName, WorkstationID: n.WorkstationID,
+			EmpID: t.person.EmpID, EmpName: t.person.EmpName, PieceID: t.person.PieceID, PieceName: t.person.PieceName,
+		})
+		if err != nil {
+			return "", false, err
+		}
+		detail := fmt.Sprintf("检验 %s，自动填空 %d/%d 项", result.Result, result.AutoItems, result.Total)
+		return detail, result.Result == "NG", nil
+	case actionReport:
+		if t.person.EmpID <= 0 {
+			return "", false, errors.New("报工需要指定固定的责任人")
+		}
+		code := e.stationCode(n.WorkstationID)
+		if code == "" {
+			return "", false, errors.New("找不到该工序对应的工作站编码，无法报工")
+		}
+		result, err := reporting.QuickReport(ctx, e.api.http, e.api.log, config, reporting.QuickParams{
+			Barcode: t.barcode, ProcessID: n.ProcessID, WorkstationCode: code,
+		})
+		if err != nil && strings.Contains(err.Error(), "不能在当前工序操作") {
+			// MES 里已有上一站流转单但条码工序没跟上时，报工会被判「不能在当前工序操作」。
+			// 先补一次接收把条码落到本站，再重报一次；接收被拒说明是 MES 侧数据不一致。
+			empID := t.person.EmpID
+			_, recvErr := transfer.Move(ctx, e.api.http, e.api.log, config, transfer.MoveParams{
+				Barcode: t.barcode, ProcessID: n.ProcessID, ProcessName: n.ProcessName,
+				TransferType: "TRANSFER_IN", EmpID: &empID, EmpName: t.person.EmpName,
+			})
+			if recvErr != nil {
+				return "", false, fmt.Errorf("%v（补接收也被拒：%v）", err, recvErr)
+			}
+			result, err = reporting.QuickReport(ctx, e.api.http, e.api.log, config, reporting.QuickParams{
+				Barcode: t.barcode, ProcessID: n.ProcessID, WorkstationCode: code,
+			})
+		}
+		if err != nil {
+			return "", false, err
+		}
+		return "报工完成" + optionalSuffix(result.TaskNo), false, nil
+	case actionReceive, actionTransfer:
+		kind := "TRANSFER_IN"
+		if act == actionTransfer {
+			kind = "TRANSFER_OUT"
+		}
+		params := transfer.MoveParams{Barcode: t.barcode, ProcessID: n.ProcessID, ProcessName: n.ProcessName, TransferType: kind}
+		if t.person.EmpID > 0 {
+			empID := t.person.EmpID
+			params.EmpID, params.EmpName = &empID, t.person.EmpName
+		} else if t.person.TeamID > 0 {
+			teamID := t.person.TeamID
+			params.TeamID, params.TeamName = &teamID, t.person.TeamName
+		} else {
+			return "", false, errors.New("移转/接收需要指定固定的责任人")
+		}
+		result, err := transfer.Move(ctx, e.api.http, e.api.log, config, params)
+		if err != nil {
+			return "", false, err
+		}
+		return string(act) + "完成" + optionalSuffix(result.DocNo), false, nil
+	}
+	return "", false, errors.New("未知动作")
+}
+
+// redirect 从 MES 的拒绝消息里读出它希望先做的事，返回该工序节点。
+// 只有指向别的工序才算「可以改道」，否则仍按原动作失败处理。
+func (e *engine) redirect(rt route, current node, err error) (*node, bool) {
+	h, ok := parseHint(err.Error())
+	if !ok {
+		return nil, false
+	}
+	next := e.resolveCode(rt, h.code)
+	if next == nil || next.ProcessID == current.ProcessID {
+		return nil, false
+	}
+	return next, true
+}
+
+func optionalSuffix(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return ""
+	}
+	return "（" + value + "）"
+}
+
+func (e *engine) runOne(ctx context.Context, config smomauth.Config, t task) taskResult {
+	result := taskResult{Barcode: t.barcode, Bucket: "failed", DryRun: t.dryRun}
+	serial, err := loadSerial(ctx, e.api, config, t.barcode)
+	if err != nil {
+		result.Message = err.Error()
+		return result
+	}
+	var rt route
+	if serial.RouteID > 0 {
+		rt, err = loadRoute(ctx, e.api, config, serial.RouteID)
+		if err != nil {
+			result.Message = err.Error()
+			return result
+		}
+	}
+	if len(rt.Nodes) == 0 && serial.CurrentProcessID <= 0 {
+		result.Message = "条码没有关联工艺路线，也没有当前工序"
+		return result
+	}
+	probeID := serial.CurrentProcessID
+	if probeID <= 0 && len(rt.Nodes) > 0 {
+		probeID = rt.Nodes[0].ProcessID
+	}
+	current, act, status, err := e.locate(ctx, config, t.barcode, probeID, rt)
+	if err != nil {
+		result.Message = err.Error()
+		return result
+	}
+	result.EndProcess = current.ProcessName
+	if t.dryRun {
+		// 推演只读：沿链路把每站要做的动作列出来，能不能到目标当场给结论。
+		logs, reached := preview(rt, current, status, t.target)
+		result.Logs = logs
+		if reached {
+			result.Bucket, result.Message = "ok", "推演完成：沿当前路线可到达最终工序（未写入）"
+		} else {
+			result.Bucket, result.Message = "failed", "推演结果：沿当前路线走不到所选最终工序"
+		}
+		return result
+	}
+	targetNode := e.resolveNode(rt, t.target)
+	lastSignature := ""
+	// 同一节点报工成功后，MES 状态的流转可能仍停在「可报工」，
+	// 记下来避免重复报工，改为往下走移转。
+	reported := make(map[int64]bool)
+	for step := 1; step <= maxSteps; step++ {
+		if current.ProcessID == t.target {
+			// MES 常常提前把「应去哪一站」当成提示，实际动作还没做；
+			// 目标工序本身还有动作要做时先做完，再判定到达。
+			if act == actionIdle {
+				result.Bucket, result.Message, result.Steps = "ok", "已到达最终工序", step-1
+				return result
+			}
+			detail, negative, actErr := e.act(ctx, config, t, *current, act)
+			result.Logs = append(result.Logs, stepLog{Process: current.ProcessName, Action: string(act), Detail: detail, OK: actErr == nil})
+			if actErr != nil {
+				if next, ok := e.redirect(rt, *current, actErr); ok {
+					probeID = next.ProcessID
+					var lerr error
+					if current, act, status, lerr = e.locate(ctx, config, t.barcode, probeID, rt); lerr != nil {
+						result.Message = lerr.Error()
+						return result
+					}
+					continue
+				}
+				result.Message = fmt.Sprintf("%s：%v", current.ProcessName, actErr)
+				return result
+			}
+			if negative {
+				result.Bucket, result.Message = "ng", detail
+				return result
+			}
+			result.Bucket, result.Message, result.Steps = "ok", "已完成目标工序", step
+			return result
+		}
+		if targetNode != nil {
+			curIndex, targetIndex := rt.indexOf(current), rt.indexOf(targetNode)
+			if curIndex >= 0 && targetIndex >= 0 && curIndex > targetIndex {
+				result.Message = "条码已越过目标工序，未做任何处理"
+				return result
+			}
+		}
+		signature := fmt.Sprintf("%d|%s|%s", current.ID, act, status)
+		if signature == lastSignature {
+			if act == actionIdle {
+				result.Message = "已到工艺路线末道工序，MES 也没有给出下一站"
+				return result
+			}
+			result.Message = "连续两步状态没有推进，已停止（避免重复写入）"
+			return result
+		}
+		lastSignature = signature
+
+		if act == actionReport && reported[current.ID] {
+			act = actionTransfer
+		}
+
+		if act == actionIdle {
+			// 链路只在登记路线内有效；节点来自全局索引时没有下一站，
+			// 保持探针不动，由 MES 的导航提示决定下一步该去哪。
+			if next := rt.next(*current); next != nil && next.ProcessID != current.ProcessID {
+				probeID = next.ProcessID
+			} else {
+				probeID = current.ProcessID
+			}
+		} else {
+			detail, negative, actErr := e.act(ctx, config, t, *current, act)
+			ok := actErr == nil
+			result.Logs = append(result.Logs, stepLog{Process: current.ProcessName, Action: string(act), Detail: detail, OK: ok})
+			if actErr != nil {
+				// MES 在拒绝时经常直接告诉我们「现在应在【X】进行【Y】」，
+				// 顺着这个提示改做上一站，比直接失败更有用（例如接收前必须先移转）。
+				if next, ok2 := e.redirect(rt, *current, actErr); ok2 {
+					probeID = next.ProcessID
+					var lerr error
+					if current, act, status, lerr = e.locate(ctx, config, t.barcode, probeID, rt); lerr != nil {
+						result.Message = lerr.Error()
+						return result
+					}
+					continue
+				}
+				result.Message = fmt.Sprintf("%s：%v", current.ProcessName, actErr)
+				return result
+			}
+			if act == actionReport {
+				reported[current.ID] = true
+			}
+			if negative {
+				result.Bucket, result.Message, result.Steps = "ng", detail, step
+				return result
+			}
+			// 动作完成后 MES 可能已经把条码推到下一站（自动移转），
+			// 用扫码接口重新定位，避免在同一站重复写入。
+			if _, latest, ok2 := loadSerialState(ctx, e.api, config, t.barcode); ok2 && latest > 0 && latest != probeID {
+				probeID = latest
+			} else {
+				probeID = current.ProcessID
+			}
+		}
+		current, act, status, err = e.locate(ctx, config, t.barcode, probeID, rt)
+		if err != nil {
+			result.Message = err.Error()
+			return result
+		}
+		result.Steps, result.EndProcess = step, current.ProcessName
+	}
+	result.Message = fmt.Sprintf("超过 %d 步仍未到达最终工序，已停止", maxSteps)
+	return result
+}
+
+// preview 是推演模式：沿 nextProcessIds 链路列出将要执行的动作，不写任何数据。
+func preview(rt route, from *node, status string, target int64) ([]stepLog, bool) {
+	logs := make([]stepLog, 0, 8)
+	current := from
+	visited := make(map[int64]bool)
+	for step := 0; step < maxSteps && current != nil; step++ {
+		if visited[current.ID] {
+			logs = append(logs, stepLog{Process: current.ProcessName, Action: "停止", Detail: "路线出现回环，已停止推演"})
+			return logs, false
+		}
+		visited[current.ID] = true
+		act := previewAction(*current, status)
+		logs = append(logs, stepLog{Process: current.ProcessName, Action: string(act), Detail: "推演，未写入", OK: true})
+		if current.ProcessID == target {
+			return logs, true
+		}
+		// 只有首站能拿到真实状态，后续按节点配置推断动作。
+		status = ""
+		current = rt.next(*current)
+	}
+	return logs, false
+}
+
+func previewAction(n node, status string) action {
+	if status == "JY" {
+		return actionInspect
+	}
+	switch n.ExecutionMode {
+	case "RECEIVE_ONLY":
+		return actionReceive
+	case "TRANSFER_ONLY":
+		return actionTransfer
+	}
+	if n.EnableReport == 1 {
+		return actionReport
+	}
+	return actionTransfer
+}

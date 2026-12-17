@@ -1,0 +1,272 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模具关联产品</title><link rel="stylesheet" href="/assets/theme.css">
+<script defer src="/assets/localization.js"></script><script src="/assets/loading.js"></script>
+<style>
+*{box-sizing:border-box}main{padding:20px;max-width:1300px;margin:auto}section{padding:20px;border:1px solid var(--wb-line);border-radius:14px;background:white;margin-bottom:14px}
+form,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}label{display:block;font-weight:650;margin:12px 0 6px}
+button,input,select,textarea{font:inherit;padding:9px 13px;border:1px solid #bdd6d3;border-radius:8px}button{background:#08766d;color:white;cursor:pointer}button:disabled{opacity:.5}#mold,textarea{width:100%;margin-bottom:10px}#q{flex:1}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px;border-bottom:1px solid #e1ecea;overflow-wrap:anywhere}th{position:sticky;top:0;background:#ecf6f5}td:nth-child(4){white-space:nowrap}
+progress{accent-color:#08766d;flex:1}.ok{color:#00695c}.bad{color:#aa4118}#msg{margin-top:8px}#stop{background:#fff;color:#8f4026}
+[hidden]{display:none!important}#search{position:relative}#picker{position:absolute;top:calc(100% - 6px);left:0;right:0;z-index:10;background:white;border:1px solid #bdd6d3;border-radius:10px;box-shadow:0 10px 24px #12323120;padding:6px}#options{max-height:34vh;overflow:auto}#options div{cursor:pointer;padding:9px 12px;border-radius:6px}#options div:hover,#options [aria-selected=true]{background:#e2f5f1;color:#075c55}#picker .bar{justify-content:center;padding:6px}#boundRows td{white-space:normal}
+</style></head>
+<body><main><section>
+<label for="mold">选择模具</label><div id="search">
+<input id="mold" role="combobox" aria-controls="options" aria-expanded="false" aria-autocomplete="list" autocomplete="off" placeholder="输入模具编码或名称搜索">
+<div id="picker" hidden><div id="hint" role="status"></div><div id="options" role="listbox"></div><div class="bar"><button id="prev">上一页</button><b id="page"></b><button id="next">下一页</button></div></div></div>
+<div id="bound" hidden><div class="bar"><strong>已关联料号</strong><b id="boundCount"></b><button id="refresh">刷新</button><span id="boundMsg" role="status"></span></div>
+<div style="overflow:auto;max-height:29vh"><table><thead><tr><th>模具编码</th><th>产品料号</th><th>物料名称</th><th>物料型号</th><th>模穴编号</th><th>关联状态</th></tr></thead><tbody id="boundRows"></tbody></table></div></div>
+<label for="codes">产品料号</label><textarea rows="6" id="codes" placeholder="粘贴料号，支持换行、空格、逗号或分号，自动分批"></textarea>
+<div class="bar"><button id="link">批量关联</button><button id="stop" disabled>停止后续关联</button><span>去重后</span><b id="count">0</b><progress id="progress" value="0" max="1"></progress><b id="done"></b></div>
+<div class="bar"><button id="pause" disabled>暂停队列</button><button id="resume" disabled>继续队列</button><button id="append" disabled>追加料号</button><button id="exportQueue">导出全部</button><button id="failedCopy">复制失败料号</button><button id="retry">失败重新排队</button><button id="clear" disabled>清空已完成</button></div>
+<details><summary>队列设置（下次启动生效）</summary><div class="bar">每批数量<input required type="number" min="1" max="200" value="200" id="size">批次间隔 ms<input required type="number" min="0" max="600000" value="1000" id="delay"><label><input id="auto" type="checkbox" checked>自动下一批</label></div></details>
+<details id="batches"><summary id="queueTitle">批量执行队列</summary><div id="jobs"></div></details>
+<dialog id="viewer"><form method="dialog"><button>关闭</button></form><pre id="detail"></pre></dialog>
+<div role="status" id="msg"></div>
+</section><section><div class="bar"><strong>关联结果（最近 200 条）</strong><span>新增成功</span><b id="ok">0</b><span>已跳过</span><b id="exists">0</b><span>需核对</span><b id="bad">0</b></div>
+<div style="overflow:auto;max-height:54vh"><table><thead><tr><th>模具编码</th><th>产品料号</th><th>物料名称</th><th>关联状态</th><th>说明</th></tr></thead><tbody id="rows"></tbody></table></div></section></main>
+<script>
+const $=id=>document.getElementById(id)
+let page=1,more=false,busy=false,stop=false,success=[]
+window.workbenchSuccessCodes=()=>success
+const codes=()=>[...new Set($('codes').value.split(/[\s,，;；]+/).filter(Boolean))]
+function update(){
+ const n=codes().length
+ $('count').textContent=n
+ $('link').disabled=busy||!selected||!n||!owner||state.jobs.some(b=>!b.end)
+ $('prev').disabled=busy||page<=1;$('next').disabled=busy||!more
+}
+function lock(v){
+ busy=v;document.querySelectorAll('input,button,select,textarea').forEach(x=>{if(!x.closest('#viewer,#jobs'))x.disabled=v});update()
+}
+async function request(url,body){
+ const r=await fetch('api/'+url,body?{method:'POST',headers:{'Content-Type':'application/json',...(url==='link'?{'X-Queue-Owner':owner}:{})},body:JSON.stringify(body)}:{})
+ const d=await r.json();if(!r.ok)throw Error(d.error||'请求失败');return d
+}
+const box=$('mold'),panel=$('picker'),options=$('options')
+let selected=null,seq=0,timer,active=-1,choices=[],revision=0
+function closePicker(){
+ clearTimeout(timer);seq++;panel.hidden=true;box.setAttribute('aria-expanded','false');box.removeAttribute('aria-activedescendant')
+}
+function highlight(i){
+ if(!choices.length)return
+ active=(i+choices.length)%choices.length
+ Array.from(options.children).forEach((el,j)=>el.setAttribute('aria-selected',String(j===active)))
+ const el=options.children[active];box.setAttribute('aria-activedescendant',el.id);el.scrollIntoView({block:'nearest'})
+}
+function choose(x){
+ selected=x;box.value=[x.Code,x.Name,x.Spec].filter(Boolean).join(' ｜ ')
+ closePicker();update();bindings();$('codes').focus({preventScroll:true})
+}
+async function bindings(){
+ if(!selected)return
+ const token=++revision
+ $('bound').hidden=false;$('boundRows').replaceChildren();$('boundCount').textContent=''
+ $('boundMsg').textContent='正在读取关联料号…'
+ try{
+ const list=await request('bindings?'+new URLSearchParams({id:selected.ID,code:selected.Code}))
+ if(token!==revision)return
+ $('boundCount').textContent=list.length
+ $('boundMsg').textContent=list.length?'':'该模具暂无关联料号'
+ for(const x of list){
+ const tr=$('boundRows').insertRow()
+ for(const v of [selected.Code,x.Code,x.Name,x.Model,x.Cavity]){
+ const td=tr.insertCell();td.textContent=v||'—';td.dataset.noI18n=''
+ }
+ const state=tr.insertCell();state.textContent=x.Status==='1'?'启用':x.Status==='0'?'停用':x.Status||'—'
+ if(x.Status==='1')state.className='ok'
+ }
+ }catch(e){if(token===revision)$('boundMsg').textContent=e.message}
+}
+function search(n=1,delay=0){
+ if(busy)return
+ clearTimeout(timer)
+ const token=++seq,q=selected?'':box.value.trim()
+ panel.hidden=false;box.setAttribute('aria-expanded','true');box.removeAttribute('aria-activedescendant')
+ active=-1;choices=[];options.replaceChildren();$('hint').textContent='正在读取模具…'
+ $('prev').disabled=$('next').disabled=true
+ timer=setTimeout(async()=>{
+ try{
+ const pages=await Promise.all((q?['code','name']:['code']).map(field=>request('molds?'+new URLSearchParams({q,field,page:n}))))
+ if(token!==seq)return
+ page=n;more=pages.some(p=>p.more);$('page').textContent=page
+ choices=[...new Map(pages.flatMap(p=>p.items).map(x=>[x.ID,x])).values()]
+ choices.sort((a,b)=>Number(b.Code===q)-Number(a.Code===q))
+ choices.forEach((x,i)=>{
+ const el=document.createElement('div');el.setAttribute('role','option');el.id='moldOption'+i;el.dataset.noI18n=''
+ el.textContent=[x.Code,x.Name,x.Spec].filter(Boolean).join(' ｜ ')
+ el.onclick=()=>choose(x);options.append(el)
+ })
+ $('hint').textContent=choices.length?'':'未找到可用模具'
+ options.scrollTop=0;update()
+ }catch(e){if(token===seq)$('hint').textContent=e.message}
+ },delay)
+}
+box.onfocus=()=>{box.select();search()}
+box.onclick=()=>{if(panel.hidden)search()}
+box.oninput=()=>{selected=null;revision++;$('bound').hidden=true;$('boundRows').replaceChildren();update();search(1,280)}
+box.onkeydown=e=>{
+ if(e.isComposing)return
+ if(e.key==='Escape')closePicker()
+ if(['ArrowDown','ArrowUp'].includes(e.key)){
+ e.preventDefault();if(panel.hidden)search();else highlight(active<0?(e.key==='ArrowDown'?0:choices.length-1):active+(e.key==='ArrowDown'?1:-1))
+ }
+ if(e.key==='Enter'&&!panel.hidden&&choices.length){e.preventDefault();choose(choices[Math.max(0,active)])}
+}
+document.addEventListener('pointerdown',e=>{if(!$('search').contains(e.target))closePicker()})
+$('search').onfocusout=e=>{if(!$('search').contains(e.relatedTarget))closePicker()}
+panel.onmousedown=e=>e.preventDefault()
+$('prev').onclick=()=>search(page-1);$('next').onclick=()=>search(page+1)
+$('refresh').onclick=bindings;$('codes').oninput=update
+$('stop').onclick=()=>{stop=true;$('stop').disabled=true}
+const endpoint='/api/task-queue'
+let revisionTag,owner,account,state,paused=false,drag,chain=Promise.resolve()
+const now=()=>new Date().toISOString()
+const splitCodes=text=>text.split(/[\s,，;；]+/).filter(Boolean)
+function append(items,retry=false){
+ const seen=new Set(state.jobs.flatMap(b=>b.items))
+ const fresh=[...new Set(items)].filter(x=>retry||!seen.has(x))
+ while(fresh.length)state.jobs.push({items:fresh.splice(0,state.size),results:[],creator:account,created:now()})
+}
+function save(){
+ const body=JSON.stringify(state)
+ chain=chain.then(async()=>{
+ const r=await fetch(endpoint,{method:'POST',headers:{'If-Match':revisionTag,'X-Queue-Owner':owner,'Content-Type':'application/json'},body})
+ if(r.status!==204)throw Error('保存失败，请检查其他窗口、账号和磁盘空间并刷新')
+ revisionTag=r.headers.get('ETag')
+ }).catch(e=>{stop=true;$('msg').textContent=e.message;owner=null;throw e})
+ return chain
+}
+function download(jobs){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({mold:state.mold,jobs},null,2)],{type:'application/json'}))
+ a.download='mold-queue.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+const waiting=()=>state.jobs.findIndex(b=>!b.started)
+function move(i,j){
+ if(!state.jobs[i]||!state.jobs[j]||state.jobs[i].started||state.jobs[j].started)return
+ state.jobs.splice(j,0,state.jobs.splice(i,1)[0]);render();save()
+}
+function render(){
+ parent.workQueues?.moldChanged(state,busy)
+ const jobs=state.jobs,n=jobs.reduce((s,b)=>s+b.items.length,0),done=jobs.reduce((s,b)=>s+b.results.length,0)
+ $('progress').max=n||1;$('progress').value=done
+ $('done').textContent=done+' / '+n+' · 待处理 '+(n-done)
+ $('resume').disabled=busy||!owner||done===n
+ $('retry').disabled=busy||done!==n||!failedCodes().length
+ $('clear').disabled=busy||done!==n
+ $('link').disabled=busy||!owner||!selected||!codes().length||done<n
+ $('pause').disabled=!busy;$('append').disabled=!busy
+ $('queueTitle').textContent='批量执行队列 · '+(state.mold?.Code||'')+' · '+jobs.length+' 批'
+ if(!$('batches').open)return
+ const host=$('jobs');host.replaceChildren()
+ jobs.forEach((b,i)=>{
+ const row=document.createElement('div');row.className='bar';host.append(row)
+ row.textContent='第 '+(i+1)+' 批 '+b.results.length+'/'+b.items.length+' '+(b.end?'已完成':b.started?(busy&&!paused?'执行中':'已暂停'):'等待中')
+ function btn(label,fn){const x=document.createElement('button');x.textContent=label;x.onclick=fn;row.append(x)}
+ btn('明细',()=>{ $('detail').textContent=b.items.map((c,k)=>c+' '+(b.results[k]?.Status||'等待中')+' '+(b.results[k]?.Reason||'')).join('\n');$('viewer').showModal() })
+ btn('导出',()=>download([b]))
+ if(b.started)return
+ row.draggable=true;row.ondragstart=()=>drag=i;row.ondragover=e=>e.preventDefault();row.ondrop=e=>{e.preventDefault();move(drag,i)}
+ if(i>waiting()){btn('置顶',()=>move(i,waiting()));btn('↑',()=>move(i,i-1))}
+ if(i<jobs.length-1)btn('↓',()=>move(i,i+1))
+ btn('删除',()=>{jobs.splice(i,1);render();save()})
+ })
+}
+function show(code,d){
+ const key=d.Status==='success'?'ok':['exists','inactive'].includes(d.Status)?'exists':'bad'
+ if(key==='ok')success.push(code)
+ $(key).textContent=Number($(key).textContent)+1
+ const tr=$('rows').insertRow(0)
+ const label=({success:'新增成功',exists:'已关联，已跳过',inactive:'已有未启用关系，已跳过',unknown:'待核对',failed:'失败'})[d.Status]
+ for(const v of [state.mold.Code,code,d.Name||'—',label,d.Reason||'—'])tr.insertCell().textContent=v
+ for(const i of [0,1,2])tr.cells[i].dataset.noI18n=''
+ tr.cells[3].className=key==='bad'?'bad':'ok'
+ if($('rows').rows.length>200)$('rows').deleteRow(-1)
+}
+function resetResults(){
+ success=[];$('rows').replaceChildren()
+ for(const id of ['ok','exists','bad'])$(id).textContent=0
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function run(){
+ if(!owner||busy)return
+ if(parent.workQueues&&!parent.workQueues.canStart()){alert("请先暂停其他执行中的队列");return}
+ if(selected&&selected.ID!==state.mold.ID&&!confirm('继续执行原队列中的模具 '+state.mold.Code+'？'))return
+ const mold=state.mold
+ closePicker();lock(true);stop=paused=false;$('stop').disabled=false
+ $('pause').textContent='暂停队列'
+ try{
+ render();await save()
+ while(!stop){
+ if(paused){await sleep(150);continue}
+ const b=state.jobs.find(x=>x.results.length<x.items.length)
+ if(!b)break
+ const k=b.results.length,code=b.items[k]
+ b.started??=now();b.executor=account
+ b.inFlight=code
+ $('msg').textContent='第 '+(state.jobs.indexOf(b)+1)+' / '+state.jobs.length+' 批 · '+(k+1)+' / '+b.items.length+' · '+code
+ render();await save()
+ if(stop||paused){delete b.inFlight;await save();continue}
+ let d
+ try{d=await request('link',{MoldID:mold.ID,MoldCode:mold.Code,Code:code})}
+ catch(e){d={Status:'unknown',Reason:e.message}}
+ delete b.inFlight;b.results.push(d);show(code,d)
+ if(b.items.length===b.results.length)b.end=now()
+ if(d.Status==='unknown'||/登录|网络|超时|timeout|token|connection|401|403/i.test(d.Reason||''))stop=true
+ render();await save()
+ if(!stop&&b.end&&waiting()>=0){
+ if(!state.auto)break
+ const until=Date.now()+state.delay;while(!stop&&Date.now()<until)await sleep(Math.min(150,until-Date.now()))
+ }
+ }
+ }finally{
+ lock(false);$('stop').disabled=true;render()
+ if(owner){$('msg').textContent=state.jobs.some(b=>!b.end)?'已暂停，继续时跳过已处理项':'处理完成，请检查需核对项';bindings()}
+ }
+}
+$('link').onclick=async()=>{
+ if(!owner||busy||!selected||state.jobs.some(b=>!b.end))return
+ if(!$('size').checkValidity()||!$('delay').checkValidity())return
+ if(state.jobs.length&&!confirm('将上次队列归档并开始新队列？'))return
+ if(state.jobs.length&&!await archiveMold())return
+ state={mold:selected,size:+$('size').value,delay:+$('delay').value,auto:$('auto').checked,jobs:[]}
+ resetResults();append(codes());run()
+}
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'继续执行':'暂停队列';render()}
+$('resume').onclick=run
+$('append').onclick=()=>{append(splitCodes(prompt('追加产品料号')||''));render();save()}
+function failedCodes(){
+ const latest=new Map()
+ for(const b of state.jobs)b.items.forEach((code,i)=>latest.set(code,b.results[i]?.Status))
+ return [...latest].filter(([,status])=>status==='failed').map(([code])=>code)
+}
+$('failedCopy').onclick=()=>navigator.clipboard.writeText(failedCodes().join('\n'))
+$('retry').onclick=()=>{if(!busy){append(failedCodes(),true);render();save()}}
+async function archiveMold(){
+ try{
+ const r=await fetch(endpoint+'?module=moldLink&archive=1',{method:'POST',headers:{'X-Queue-Owner':owner,'Content-Type':'application/json'},body:JSON.stringify(state)})
+ if(r.status===204)return true
+ }catch{}
+ $('msg').textContent='历史归档失败，保留原队列';return false
+}
+$('clear').onclick=async()=>{if(!await archiveMold())return;state.jobs=[];resetResults();render();save()}
+$('exportQueue').onclick=()=>download(state.jobs)
+$('batches').ontoggle=()=>state&&render()
+$('codes').oninput=()=>{update();if(state)render()}
+async function initQueue(){
+ $('link').disabled=true
+ const r=await fetch(endpoint)
+ if(!r.ok)throw Error(await r.text())
+ const data=await r.json()
+ revisionTag=r.headers.get('ETag');owner=data.owner;account=data.account;state=data.state||{jobs:[],size:200,delay:1000,auto:true}
+ $('size').value=state.size;$('delay').value=state.delay;$('auto').checked=state.auto
+ for(const b of state.jobs){
+ if(b.inFlight){b.results.push({Status:'unknown',Reason:'上次执行中断，请核对 SMOM'});delete b.inFlight;if(b.results.length===b.items.length)b.end=now()}
+ b.results.forEach((d,i)=>show(b.items[i],d))
+ }
+ if(state.jobs.some(b=>!b.end))$('msg').textContent='发现未完成队列，请核对模具后继续'
+ update();render()
+}
+initQueue().catch(e=>$('msg').textContent=e.message)
+
+</script></body></html>

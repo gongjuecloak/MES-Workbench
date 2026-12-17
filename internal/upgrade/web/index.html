@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMOM 上阶工单助手</title>
+<script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<style>
+:root{--blue:#1769aa;--green:#087443;--red:#b42318;--amber:#8a5711;--line:#dce3ef;--ink:#172033;--muted:#59677b}*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:var(--ink);font:14px/1.55 var(--wb-sans)}.page{max-width:1180px;margin:28px auto;padding:0 18px}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.top button{background:#667085}h1{margin:0;font-size:26px}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 8px}.sub{color:var(--muted);margin:5px 0 20px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0;box-shadow:0 1px 2px #1720330d}.guide{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.step{background:#edf4fb;border-radius:8px;padding:12px}.step b{display:block;color:var(--blue);margin-bottom:4px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.wide{grid-column:1/-1}label{display:block;font-weight:650;margin-bottom:5px}.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}input,select,textarea{width:100%;padding:9px;border:1px solid #b8c4d6;border-radius:7px;background:#fff;font:inherit}textarea{min-height:160px;resize:vertical;font-family:Consolas,monospace}.inline{display:flex;gap:8px}.inline select{min-width:0}.inline button{white-space:nowrap}button{padding:10px 16px;border:0;border-radius:7px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}button.danger{background:#b33a2f}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.check{display:flex;gap:8px;align-items:flex-start;font-weight:400}.check input{width:auto;margin-top:4px}.warning{border-left:4px solid #e0a11b;background:#fff8e6;padding:10px 12px;border-radius:4px}.error{color:var(--red);white-space:pre-wrap}.ok{color:var(--green)}.skip{color:var(--amber)}.hidden{display:none}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}th,td{padding:8px;border-bottom:1px solid #e5eaf2;text-align:left;vertical-align:top}th{background:#eff4fa;position:sticky;top:0}.table-wrap{max-height:420px;overflow:auto;border:1px solid #e5eaf2;border-radius:8px}pre{max-height:240px;overflow:auto;background:#101827;color:#d5e5ff;padding:12px;border-radius:7px;font:12px/1.55 Consolas,monospace;white-space:pre-wrap}.badge{display:inline-block;padding:2px 7px;border-radius:12px;background:#edf4fb}.danger-text{color:var(--red);font-weight:700}.summary{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}.summary b{font-size:20px}.details{margin-top:10px}.details summary{cursor:pointer;font-weight:650}.execution-notice{margin:12px 0;padding:14px;border:1px solid #b9dfcf;border-radius:8px;background:#effaf5;color:#155c42}.execution-notice.fail{border-color:#efc3be;background:#fff2f0;color:#8f251c}.execution-notice b{display:block;font-size:16px;margin-bottom:4px}.execution-notice span{display:block;line-height:1.7}.event-list{max-height:270px;overflow:auto;border:1px solid var(--wb-line);border-radius:8px;background:#fff}.event-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:9px 11px;border-bottom:1px solid #e4efed}.event-row:last-child{border-bottom:0}.event-row time{color:#6a8581;font:12px/1.5 Consolas,monospace}.event-row span{color:#294844}.event-row.error span{color:var(--red)}@media(max-width:760px){.grid,.guide{grid-template-columns:1fr}.wide{grid-column:auto}.inline{flex-direction:column}.table-wrap{overflow:auto}table{min-width:900px}}
+.qty-tools[hidden]{display:none}.qty-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f0f8f7;border:1px solid #d5e8e5;border-radius:10px;padding:12px;margin:12px 0}
+.qty-tools label{margin:0}.qty-tools input{width:145px}.qty-tools output{margin-left:auto;color:#075e57}.qty-tools .secondary{background:white;color:#11635c;border:1px solid #badbd5}
+.plan-qty{min-width:106px}
+</style>
+<link rel="stylesheet" href="/assets/theme.css">
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<header class="workbench-nav">
+  <a class="brand" href="/"><span>MES 助手工作台</span></a>
+  <nav aria-label="工作台模块">
+    <a href="/">总览</a>
+    <a class="active" href="/upgrade/">上阶工单</a>
+    <a href="/route/">路线保存</a>
+    <a href="/cleaner/">条码修复</a>
+  </nav>
+</header>
+<main class="page">
+<div class="top"><div><h1>上阶工单</h1><p class="sub">输入条码或料号预检后合并创建、下达并核验工序任务。建单目标可选上阶料号（默认）或当前料号；已有工单展示计划 / 完工 / 余量。</p></div></div>
+
+<section class="card"><h2>新手操作流程</h2><div class="guide">
+<div class="step"><b>1. 登录</b>使用工作台当前的 SMOM 登录会话。</div>
+<div class="step"><b>2. 填写</b>获取生产线，输入条码、料号和计划日期。</div>
+<div class="step"><b>3. 预览</b>选好建单目标，核对输入类型与料号；有多个上阶分支时先选择再更新预览。</div>
+<div class="step"><b>4. 执行</b>直接点击创建。后台逐单创建、下达并核验任务。</div>
+</div><details class="details"><summary>什么时候工具会停止？</summary><p>多个上阶分支尚未选择、料号缺少路线/单位、创建响应不明确、下达失败或未生成任务时都会停止。已有活动上阶工单会列出来，但不会阻止你创建新工单。发生网络超时后不会盲目重试写接口，避免重复建单。</p></details><details class="details"><summary>出错后怎样快速排查？</summary><p>先看页面的失败阶段和排查建议，再打开页面显示的运行记录目录，查看 <code>events.ndjson</code> 最后一条 ERROR。创建或下达阶段超时时，应先在 SMOM 查询是否已经成功，不能直接重试。</p></details></section>
+
+<section class="card"><h2>生产计划</h2><div class="grid">
+<div><label for="line">生产线</label><div class="inline"><select id="line" disabled><option value="">先点击“获取生产线”</option></select><button id="loadLines" type="button">获取生产线</button></div></div>
+<div><label for="target">建单目标</label><select id="target"><option value="upper">上阶料号（默认）</option><option value="current">当前料号</option></select><span class="help">上阶：给条码所属料号的上阶成品建单；当前：直接给条码所属料号本身建单。</span></div>
+<div><label>计划日期</label><div class="inline"><input id="start" type="date" aria-label="计划开始日期"><input id="finish" type="date" aria-label="计划完成日期"></div></div>
+<div class="wide"><label for="barcodes">条码或料号</label><textarea id="barcodes" placeholder="每行一个条码或料号，例如：&#10;2466X610SB1V2F2600366&#10;63FC2666SBB560AA"></textarea><span class="help">自动识别、自动去重；单次最多 200 个输入。相同上阶 BOM 会合并成一张工单，计划数量默认等于有效输入数。</span></div>
+<div class="wide warning"><label class="check"><input id="continueShortage" type="checkbox"><span><span class="danger-text">物料不足时仍继续下达</span><br>默认不勾选。只有你确认当前现场允许欠料下达时才开启；该选择会进入执行日志。</span></label></div>
+</div><div class="actions"><button id="preview">只读预检</button><span id="message"></span></div></section>
+
+<section id="result" class="card hidden"><h2>预检结果</h2><div id="summary" class="summary"></div>
+<h3>将要创建的工单</h3><p class="help">计划数量已按有效输入数带出，可在下表中手工修改。已有活动工单展示「计划 / 完工 / 余量」，仅供核对，不影响创建新工单。</p>
+<div id="qtyTools" class="qty-tools" hidden>
+<label for="batchQty">每张工单计划数量</label>
+<input id="batchQty" type="number" min="1" max="1000000" step="1" placeholder="1 – 1000000">
+<button type="button" id="setQty">应用到全部工单</button>
+<button type="button" id="resetQty" class="secondary">恢复默认数量</button>
+<output aria-live="polite"><span>计划总数量</span> <b id="qtyTotal"></b></output>
+</div>
+<div id="qtyError" class="error" role="alert"></div>
+<div class="table-wrap"><table><thead><tr><th id="targetHead">上阶料号</th><th>名称</th><th>BOM</th><th>路线</th><th>已有活动工单（计划/完工/余量）</th><th>有效输入数</th><th>计划数量</th><th>动作</th></tr></thead><tbody id="groups"></tbody></table></div>
+<h3>输入明细</h3>
+<div id="branchTools" hidden><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" style="width:auto;height:auto" id="fillPeers" checked>同料号未选行自动填入相同分支</label> <span class="help">已选行可单独修改。全部选好后自动重新预检。</span></div><div class="table-wrap"><table><thead><tr><th>输入内容</th><th>识别类型</th><th>所属料号</th><th>上阶料号 / 分支</th><th>能否处理</th><th>原因</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="actions"><button id="apply" class="danger" disabled>创建并自动下达</button></div>
+</section>
+
+<section id="job" class="card hidden"><h2>执行进度</h2><p id="progress"></p><div id="jobNotice" class="execution-notice hidden" role="status" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>建单料号</th><th>计划数量</th><th>工单</th><th>任务数</th><th>状态</th><th>原因</th></tr></thead><tbody id="jobRows"></tbody></table></div><h3>最近事件</h3><div id="events" class="event-list" role="log" aria-live="polite"><div class="event-row"><time>—</time><span>等待任务开始</span></div></div></section>
+<section class="card"><h2>从运行记录续跑</h2><p class="help">填写失败任务显示的运行记录目录后点“确认继续”。已经创建或下达但结果未确认的分组不会重试，请在 MES 人工核对。</p><div class="actions"><input id="resumeDir" placeholder="例如 D:\SMOM\_data\logs\upgrade\upgrade-20261201_..." style="flex:1"><button id="resume">确认继续</button><span id="resumeMsg"></span></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),message=$('message');let previewId='',previewConfig=null,pollTimer=null;
+const today=new Date(),plus=new Date(today);plus.setDate(plus.getDate()+7);$('start').value=localDate(today);$('finish').value=localDate(plus);
+function localDate(d){const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
+function config(){const selected=$('line').selectedOptions[0],barcodes=$('barcodes').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);return {barcodes,buildTarget:$('target').value,productionLineId:Number($('line').value),productionLineName:selected?.dataset.name||'',planStartDate:$('start').value,planFinishDate:$('finish').value,continueOnShortage:$('continueShortage').checked}}
+async function post(path,body){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let data;try{data=await response.json()}catch{throw Error(`服务返回 HTTP ${response.status}\n排查建议：确认助手仍在运行。`)}if(!response.ok)throw Error((data.error||'请求失败')+(data.hint?'\n排查建议：'+data.hint:''));return data}
+function setMessage(text,kind=''){message.textContent=text;message.className=kind}
+async function loadLines(){try{setMessage('正在自动获取生产线…');$('loadLines').disabled=true;const lines=(await post('api/lines',{}))||[];$('line').innerHTML='<option value="">请选择生产线</option>'+lines.map(x=>`<option value="${x.id}" data-name="${esc(x.name)}">${esc(x.code||String(x.id))}｜${esc(x.name)}</option>`).join('');$('line').disabled=false;if(lines.length===1)$('line').selectedIndex=1;setMessage(`已自动获取 ${lines.length} 条生产线。`,'ok')}catch(e){$('line').disabled=true;setMessage(e.message,'error')}finally{$('loadLines').disabled=false}}
+$('loadLines').onclick=loadLines;
+const qtyInputs=()=>[...$('groups').querySelectorAll('.plan-qty')];
+function validQty(input){
+  const n=input.valueAsNumber;
+  return Number.isInteger(n)&&n>=1&&n<=1000000;
+}
+function updateQty(){
+  const inputs=qtyInputs(), invalid=inputs.some(x=>!validQty(x));
+  $('qtyTotal').textContent=invalid?'—':inputs.reduce((sum,x)=>sum+x.valueAsNumber,0);
+  const batch=$('batchQty'),pending=batch.value!==''||batch.validity.badInput;
+  $('qtyError').textContent=invalid||(pending&&!validQty(batch))?'计划数量必须是 1 到 1000000 的整数':pending?'请应用批量数量或清空输入框。':'';
+  $('apply').disabled=!previewId||!inputs.length||invalid||pending;
+}
+function setQuantities(reset){
+  const batch=$('batchQty');
+  if(!reset&&!validQty(batch)){
+    $('qtyError').textContent='计划数量必须是 1 到 1000000 的整数';
+    batch.focus();
+    return;
+  }
+  for(const input of qtyInputs())input.value=reset?input.defaultValue:batch.valueAsNumber;
+  batch.value='';
+  updateQty();
+}
+$('setQty').onclick=()=>setQuantities(false);
+$('resetQty').onclick=()=>setQuantities(true);
+$('batchQty').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();setQuantities(false)}};
+$('batchQty').oninput=updateQty;
+$('groups').oninput=updateQty;
+$('preview').onclick=()=>loadPreview(config());
+async function loadPreview(nextConfig){successfulIds=[];previewId='';$('result').classList.add('hidden');$('batchQty').value='';try{setMessage('正在逐条识别条码或料号，并查询上阶 BOM 和现有工单…');$('preview').disabled=true;$('apply').disabled=true;const data=await post('api/preview',nextConfig),groups=data.groups||[],rows=data.rows||[];previewConfig=nextConfig;$('branchTools').hidden=!rows.some(x=>x.parentOptions?.length);previewId=data.pendingSelections?'':data.id;$('result').classList.remove('hidden');$('summary').innerHTML=`<span>输入 <b>${data.total}</b> 条</span><span class="ok">可处理 <b>${data.eligible}</b> 条</span><span>待选分支 <b>${data.pendingSelections||0}</b> 条</span><span>将建 <b>${groups.length}</b> 张工单</span>`;$('targetHead').textContent=$('target').value==='current'?'当前料号':'上阶料号';$('groups').innerHTML=groups.length?groups.map(x=>`<tr><td>${esc(x.materialCode)}</td><td>${esc(x.materialName)}</td><td>${esc(x.bomCode)}<br><span class="help">ID ${x.bomId}</span></td><td>${esc(x.routeName)}<br><span class="help">ID ${x.routeId}</span></td><td>${(x.existingOrders||[]).length?(x.existingOrders||[]).map(o=>`${esc(o.workOrderNo)}｜${esc(o.status)}｜计划 ${esc(o.planQty||'0')} / 完工 ${esc(o.completedQty||'0')} / 余量 ${esc(o.remainingQty||'0')}<br>`).join(''):'无'}</td><td>${x.barcodeCount}</td><td><input class="plan-qty" data-bom-id="${x.bomId}" type="number" min="1" max="1000000" step="1" value="${x.planQty}"></td><td class="ok">${esc(x.action)}</td></tr>`).join(''):'<tr><td colspan="8" class="skip">没有可自动创建的工单</td></tr>';$('rows').innerHTML=rows.map(x=>{const options=x.parentOptions||[],parent=options.length?`<select class="branch-select" data-material="${encodeURIComponent(x.materialCode||'')}" data-barcode="${encodeURIComponent(x.barcode)}" ><option value="">请选择上阶分支</option>${options.map(o=>`<option value="${o.bomId}" ${o.bomId===x.parentBomId?'selected':''}>${esc(o.materialCode)}｜${esc(o.materialName)}｜BOM ${esc(o.bomCode)}｜${esc(o.routeName)}</option>`).join('')}</select>`:`${esc(x.parentCode||'')}<br><span class="help">${esc(x.parentName||'')}</span>`;return `<tr><td>${esc(x.barcode)}</td><td>${esc(x.inputType||'未识别')}</td><td>${esc(x.materialCode||'')}<br><span class="help">${esc(x.materialName||'')}</span></td><td>${parent}</td><td class="${x.eligible?'ok':'skip'}">${x.eligible?'可处理':options.length?'待选择':'跳过'}</td><td>${esc(x.reason||'')}</td></tr>`}).join('');$('qtyTools').hidden=!previewId||!groups.length;for(const x of qtyInputs())x.disabled=!previewId;updateQty();setMessage((data.pendingSelections||0)>0?'请选择上阶分支，同料号可自动填入，也可逐条选择。':'预检完成。请核对输入类型、已有工单和计划数量后再执行。','ok')}catch(e){setMessage(e.message,'error')}finally{$('preview').disabled=false}};
+$('rows').onchange=async e=>{
+ const source=e.target
+ if(!source.classList.contains('branch-select'))return
+ previewId=''
+ $('apply').disabled=true
+ $('qtyTools').hidden=true
+ for(const input of qtyInputs())input.disabled=true
+ const selects=[...$('rows').querySelectorAll('.branch-select')]
+ const code=source.dataset.material
+ if($('fillPeers').checked&&code&&source.value&&!selects.some(peer=>peer!==source&&peer.dataset.material===code&&peer.value)){
+   for(const peer of selects){
+     if(peer.value||peer.dataset.material!==code)continue
+     if([...peer.options].some(o=>o.value===source.value&&!o.disabled))peer.value=source.value
+   }
+ }
+ for(const select of selects){
+   const cells=select.closest('tr').cells
+   cells[4].textContent=select.value?'待复核':'待选择'
+   cells[4].className='skip'
+   if(select.value)cells[5].textContent='分支已选，等待重新预检'
+ }
+ const remaining=selects.filter(x=>!x.value).length
+ if(remaining){setMessage('还有 '+remaining+' 条待选择上阶分支。');return}
+ const selections=Object.fromEntries(selects.map(x=>[decodeURIComponent(x.dataset.barcode),Number(x.value)]))
+ await loadPreview({...previewConfig,parentBomSelections:selections})
+}
+
+$('apply').onclick=async()=>{try{updateQty();if($('apply').disabled)return;
+  const inputs=qtyInputs(),planQty=Object.fromEntries(inputs.map(x=>[x.dataset.bomId,x.valueAsNumber]));
+  $('apply').disabled=true;$('preview').disabled=true;$('qtyTools').hidden=true;
+  for(const x of inputs)x.disabled=true;
+  const job=await post('api/apply',{previewId,config:previewConfig,planQty});
+  previewId='';$('preview').disabled=false;
+  setMessage('后台任务已启动。页面会持续显示进度。');startPolling(job)
+}catch(e){setMessage(e.message,'error');$('preview').disabled=false;
+  if(previewId){$('qtyTools').hidden=false;for(const x of qtyInputs())x.disabled=false;updateQty()}$('resume').disabled=false}};
+$('resume').onclick=async()=>{try{$('resume').disabled=true;$('resumeMsg').textContent='正在核对运行记录…';const job=await post('api/resume',{logDir:$('resumeDir').value.trim(),confirm:'确认继续'});$('resumeMsg').textContent='已从运行记录续跑';startPolling(job)}catch(e){$('resumeMsg').textContent=e.message;$('resume').disabled=false}};
+function notifyTask(job){try{if(window.parent===window)return;const total=job.total||0,done=job.completed||0;const state=job.status==='运行中'?'running':(job.status==='已完成'?'done':'stopped');parent.postMessage({source:'wb-module',module:'upgrade',state,text:`上阶工单 ${done}/${total}`},'*')}catch(e){}}
+function startPolling(job){$('job').classList.remove('hidden');$('jobNotice').classList.add('hidden');clearInterval(pollTimer);showJob(job);if(job.status!=='运行中'){ updateQty();$('resume').disabled=false; return }pollTimer=setInterval(async()=>{try{const response=await fetch('api/jobs/'+encodeURIComponent(job.id));const latest=await response.json();if(!response.ok)throw Error(latest.error||'无法获取进度');showJob(latest);if(latest.status!=='运行中'){clearInterval(pollTimer);updateQty();$('resume').disabled=false}}catch(e){clearInterval(pollTimer);showNotice(false,'无法确认执行结果',e.message+'；请先核对日志，不要直接重复创建。');setMessage(e.message,'error')}},1000)}
+function showNotice(ok,title,detail){const n=$('jobNotice');n.className='execution-notice'+(ok?'':' fail');n.innerHTML=`<b>${ok?'✓':'✕'} ${esc(title)}</b><span>${esc(detail)}</span><span>完成时间：${new Date().toLocaleTimeString('zh-CN',{hour12:false})}</span>`;n.scrollIntoView({behavior:'smooth',block:'center'})}
+let successfulIds=[];
+window.workbenchSuccessCodes=()=>successfulIds;
+function showJob(job){
+  successfulIds=(job.results||[]).filter(x=>x.status==='完成').flatMap(x=>x.successCodes||[]);
+if(job.status!=='运行中')window.queueFinish?.(successfulIds.map(code=>({code,status:'success',message:job.logDir})),job.status!=='已完成')
+notifyTask(job);$('progress').textContent=`状态：${job.status}；已处理 ${job.completed}/${job.total}。${job.current?'当前：'+job.current+'。':''}运行记录：${job.logDir}`;$('jobRows').innerHTML=(job.results||[]).map(x=>`<tr><td>${esc(x.materialCode)}</td><td>${x.planQty}<span class="help">输入 ${x.barcodeCount}</span></td><td>${esc(x.workOrderNo||'')} ${x.workOrderId?'(ID '+x.workOrderId+')':''}</td><td>${x.taskCount||''}</td><td>${esc(x.status)}</td><td>${esc(x.reason||'')}</td></tr>`).join('');const events=job.events||[];$('events').innerHTML=events.length?events.map(e=>`<div class="event-row ${e.level==='ERROR'?'error':''}"><time>${esc(e.time||'—')}</time><span>${esc(e.message||'')}</span></div>`).join(''):'<div class="event-row"><time>—</time><span>等待任务开始</span></div>';if(job.status==='已完成'){setMessage('全部完成：工单已创建、下达并查到工序任务。','ok');showNotice(true,'上阶工单执行完成',`${job.completed}/${job.total} 张工单已创建、下达并核验任务。`)}if(job.status==='已停止'){setMessage('执行已停止：'+(job.error||'请查看日志。')+(job.hint?'\n排查建议：'+job.hint:''),'error');showNotice(false,'上阶工单执行已停止',`${job.completed}/${job.total} 张已处理；${job.error||'请查看日志。'}`)}}
+function esc(value){const d=document.createElement('div');d.textContent=value??'';return d.innerHTML}
+loadLines();
+</script></body></html>

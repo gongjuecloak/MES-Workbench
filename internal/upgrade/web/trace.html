@@ -1,0 +1,139 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>料号与上阶查询</title><link rel="stylesheet" href="/assets/theme.css">
+<script defer src="/assets/localization.js"></script><script src="/assets/loading.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}main{padding:20px;display:grid;gap:14px;min-width:0}section{background:white;border:1px solid var(--wb-line);border-radius:14px;padding:18px;min-width:0}
+form,.bar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}label{display:grid;gap:5px;font-weight:600}input,select,button{font:inherit;padding:9px 13px;border:1px solid #bdd6d3;border-radius:8px}button{background:#08766d;color:white;cursor:pointer;white-space:nowrap}button:disabled{opacity:.55}
+h2{font-size:17px;margin:0 0 10px}p{color:#51686f;margin:6px 0}.scroll{overflow:auto;max-height:440px;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px;border-bottom:1px solid #e1ecea;white-space:nowrap}th{position:sticky;top:0;background:#ecf6f5}td:nth-child(3){white-space:normal;min-width:145px}td.bad,#notice{color:#994113;white-space:pre-wrap;overflow-wrap:anywhere}td.good,strong{color:#00695c}#notice:empty{display:none}#barcode{min-width:290px}#summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+</style></head>
+<body><main>
+<section><form id="scan"><label class="grow"><span>系统条码</span><input id="barcode" autocomplete="off" required maxlength="200" autofocus></label><button>查询上阶</button></form></section>
+<section><h2>按型号和架高查找</h2><p>非系统条码请手动确认料号，仅用于本次查询。</p>
+<form id="search"><label><span>查找范围</span><select id="field"><option value="materialName">物料名称</option><option value="materialModel">物料型号</option><option value="materialCode">物料编码</option></select></label>
+<label><span>型号关键词</span><input id="keyword" required maxlength="60" list="models"><datalist id="models"></datalist></label><button>查找物料</button>
+<label><span>架高</span><input id="height" list="heights" autocomplete="off"><datalist id="heights"></datalist></label>
+<label id="pickModel" hidden><span>物料型号</span><select id="model"></select></label>
+</form>
+<div id="choices" hidden><p>候选物料 <b id="count"></b></p><div class="scroll" style="max-height:300px"><table><thead id="candidateHead"></thead><tbody id="candidates"></tbody></table></div></div></section>
+<div id="notice" role="status"></div>
+<section id="result" hidden><h2>当前料号</h2>
+<div class="scroll"><table><thead id="currentHead"></thead><tbody id="current"></tbody></table></div>
+<div id="summary"></div>
+<p>按上阶料号查询全部工单，同一料号的不同 BOM 可能显示相同工单。</p>
+<div class="scroll"><table><thead id="parentHead"></thead><tbody id="parents"></tbody></table></div></section>
+</main><script>
+const $=id=>document.getElementById(id)
+let candidates=[],success=[],busy=false
+window.workbenchSuccessCodes=()=>success
+function row(root,values,tag='td'){
+ const tr=$(root).insertRow()
+ for(const v of values){
+ const cell=document.createElement(tag)
+ const i=tr.cells.length
+ if(tag==='td'&&((root==='candidates'&&i>0)||(root==='current'&&(i>0||v!=='人工确认'))||(root==='parents'&&[0,1,2,4,6,7,8,9,10].includes(i))))cell.setAttribute('data-no-i18n','')
+ if(v instanceof Node)cell.append(v)
+ else cell.textContent=v==null||v===''?'—':v
+ tr.append(cell)
+ }
+ return tr
+}
+const headers=['物料编码','物料名称','物料型号','规格','物料高度','扩展架高','单位','版本','物料 ID']
+const info=x=>[x.Code,x.Name,x.Model,x.Spec,x.Height,x.Frame,x.Unit,x.Version,x.ID]
+row('candidateHead',['操作',...headers],'th')
+row('currentHead',['识别来源',...headers],'th')
+row('parentHead',['上阶 BOM','上阶料号','上阶物料名称','是否有工单','工单号','是否下达','工单状态','计划数量','完工数量','余量','生产线','查询说明'],'th')
+function clearResult(){
+ $('result').hidden=true;success=[];$('notice').textContent=''
+}
+async function request(path,data,render){
+ if(busy)return
+ busy=true;clearResult()
+ document.querySelectorAll('input,select,button').forEach(x=>x.disabled=true)
+ $('notice').textContent='正在查询物料与工单…'
+ try{
+ const res=await fetch('api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const json=await res.json()
+ if(!res.ok)throw Error(json.error||'查询失败')
+ $('notice').textContent=''
+ render(json)
+ }catch(e){$('notice').textContent=e.message}
+ finally{busy=false;document.querySelectorAll('input,select,button').forEach(x=>x.disabled=false)}
+}
+function options(id,values,all=false){
+ $(id).replaceChildren()
+ if(all)$(id).add(new Option('全部型号',''))
+ for(const v of [...new Set(values.filter(Boolean))].sort())$(id).append(new Option(v,v))
+}
+function selected(){return candidates.filter(x=>!$('model').value||x.Model===$('model').value)}
+function filter(){
+ clearResult()
+ const h=$('height').value.trim().toLowerCase()
+ const items=selected().filter(x=>!h||[x.Frame,x.Height].some(v=>v.toLowerCase()===h||(Number.isFinite(Number(h))&&v!==''&&Number(v)===Number(h)))||x.Name.toLowerCase().includes(h))
+ $('count').textContent=items.length
+ $('candidates').replaceChildren()
+ for(const x of items){
+ const btn=document.createElement('button');btn.textContent='确认料号'
+ btn.onclick=()=>request('trace',{MaterialID:x.ID},d=>display(d,'人工确认'))
+ row('candidates',[btn,...info(x)])
+ }
+ if(!items.length)$('notice').textContent='没有匹配物料，请调整查找范围或架高。'
+}
+$('model').onchange=()=>{options('heights',selected().flatMap(x=>[x.Frame,x.Height]));filter()}
+$('height').oninput=()=>{if(!$('choices').hidden)filter()}
+function reset(){clearResult();$('choices').hidden=$('pickModel').hidden=true;candidates=[];$('heights').replaceChildren()}
+$('keyword').oninput=$('field').onchange=reset
+$('barcode').oninput=reset
+$('search').onsubmit=e=>{
+ e.preventDefault();reset()
+ request('find',{Keyword:$('keyword').value.trim(),Field:$('field').value},items=>{
+ candidates=items
+ const models=items.map(x=>x.Model)
+ options('models',models);options('model',models,true)
+ $('pickModel').hidden=!models.some(Boolean)
+ $('choices').hidden=false;$('model').onchange()
+ })
+}
+$('scan').onsubmit=e=>{
+ e.preventDefault();reset()
+ const code=$('barcode').value.trim()
+ request('trace',{Barcode:code},d=>display(d,code))
+}
+window.queueReady=()=>!busy
+window.queueRun=async(code,material)=>{
+ let result
+ let input={Barcode:code}
+ if(material){
+ let found
+ await request('find',{Keyword:code,Field:'materialCode'},items=>{found=items.filter(x=>x.Code===code)})
+ if(!found)throw Error($('notice').textContent)
+ if(found.length!==1)return {status:'failed',message:'未找到唯一料号'}
+ input={MaterialID:found[0].ID}
+ }
+ await request('trace',input,d=>{result=d;display(d,code)})
+ if(!result)throw Error($('notice').textContent)
+ return {status:success.length?'success':'failed',message:result.Problem,result}
+}
+function display(data,source){
+ $('current').replaceChildren();$('parents').replaceChildren();$('summary').replaceChildren()
+ row('current',[source,...info(data.Current)])
+ const list=data.Branches||[]
+ if(data.Problem)$('notice').textContent=data.Problem
+ else{
+ const p=document.createElement('strong');p.textContent=list.length===0?'无上阶 BOM':list.length===1?'单一上阶 BOM':'存在多个上阶分支'
+ const n=document.createElement('b');n.textContent=list.length
+ $('summary').append(p,n)
+ }
+ for(const b of list){
+ const orders=b.Orders||[]
+ for(const o of orders.length?orders:[{}]){
+ const status=o.status
+ const released=!orders.length?'—':['RL','IP'].includes(status)?'是':['AP','CF'].includes(status)?'否':'待核实'
+ const tr=row('parents',[b.BOM||b.ID,b.Code,b.Name,b.Problem?'查询失败':orders.length?'是':'否',o.workOrderNo,released,status,o.planQty,o.completedQty,o.remainingQty,o.productionLineName,b.Problem])
+ if(b.Problem)tr.cells[11].className='bad'
+ if(released==='是')tr.cells[5].className='good'
+ }
+ }
+ if(source!=='人工确认'&&!data.Problem&&list.every(b=>!b.Problem))success=[source]
+ $('result').hidden=false;$('result').scrollIntoView({block:'start'})
+}
+</script></body></html>

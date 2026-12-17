@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<title>工单路线批量保存</title>
+<style>
+*{box-sizing:border-box}body{font:14px var(--wb-sans);margin:0;background:#f5f7fb;color:#172033;overflow-x:hidden}.page{width:100%;max-width:1080px;min-width:0;margin:32px auto;padding:0 18px}h1{font-size:24px;margin:0 0 8px}.note{color:#536174;margin:0 0 20px}.card{min-width:0;background:#fff;border:1px solid #dce3ef;border-radius:10px;padding:20px;margin:14px 0;box-shadow:0 1px 2px #1720330d}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>div,.route-picker{min-width:0}.wide{grid-column:1/-1}label{display:block;font-weight:600;margin-bottom:5px}input,select{width:100%;min-width:0;padding:9px;border:1px solid #b8c4d6;border-radius:6px;font:inherit}button{padding:10px 16px;border:0;border-radius:6px;background:#1769aa;color:#fff;font-weight:700;cursor:pointer}.route-picker{display:flex;gap:8px}.route-picker input,.route-picker select{flex:1 1 auto}.route-picker button{flex:none;white-space:nowrap}button.danger{background:#bb3e32}button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;align-items:center;margin-top:18px}.resume{margin-top:18px;padding-top:14px;border-top:1px solid #e4eaf3}.error{color:#b42318;white-space:pre-wrap}.ok{color:#087443}.hidden{display:none}pre{max-height:180px;overflow:auto;background:#101827;color:#d5e5ff;padding:12px;border-radius:6px;font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap}.table-wrap{max-width:100%;overflow:auto}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:8px;border-bottom:1px solid #e4eaf3;text-align:left}th{background:#eff4fa}.skip{color:#8a5711}.execution-notice{margin:12px 0;padding:14px;border:1px solid #b9dfcf;border-radius:8px;background:#effaf5;color:#155c42}.execution-notice.fail{border-color:#efc3be;background:#fff2f0;color:#8f251c}.execution-notice b{display:block;font-size:16px;margin-bottom:4px}.execution-notice span{display:block;line-height:1.7}@media(max-width:680px){.grid{grid-template-columns:1fr}.route-picker{flex-wrap:wrap}.route-picker button{width:100%}}
+</style>
+<link rel="stylesheet" href="/assets/theme.css">
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+<body>
+<header class="workbench-nav">
+  <a class="brand" href="/"><span>MES 助手工作台</span></a>
+  <nav aria-label="工作台模块">
+    <a href="/">总览</a>
+    <a href="/upgrade/">上阶工单</a>
+    <a class="active" href="/route/">路线保存</a>
+    <a href="/cleaner/">条码修复</a>
+  </nav>
+</header>
+<main class="page"><h1>路线批量保存</h1><p class="note">使用工作台当前的 SMOM 登录会话；先预览，再输入“确认保存”执行。</p>
+<section class="card"><div class="grid">
+<div><label>工艺路线</label><div class="route-picker"><select id="route" disabled><option value="">先获取路线</option></select><button id="loadRoutes" type="button">获取路线</button></div><input id="routeFilter" class="hidden" placeholder="输入编码或名称筛选路线"></div>
+<div><label>物料 ID</label><input id="material" type="number" min="1" placeholder="留空表示全部料号"></div>
+</div><div class="actions"><button id="preview">预览工单</button><span id="message"></span></div><div class="resume"><label>中断续跑日志目录</label><div class="route-picker"><input id="resumeDir" placeholder="粘贴上次执行显示的日志目录"><button id="resume" type="button">继续未完成</button></div></div></section>
+<section id="result" class="card hidden"><h2 id="title"></h2><p id="summary"></p><p id="progress"></p><div id="jobNotice" class="execution-notice hidden" role="status" aria-live="polite"></div><pre id="events" class="hidden"></pre><div class="table-wrap"><table><thead><tr><th>工单</th><th>料号</th><th>状态</th><th>是否保存</th><th>原因</th></tr></thead><tbody id="rows"></tbody></table></div><div class="actions"><input id="confirm" placeholder="输入：确认保存"><button id="apply" class="danger">正式保存</button></div></section></main>
+<script>
+let previewId="",config;
+const $=id=>document.getElementById(id),msg=$('message');let routes=[],pollTimer;
+function requestConfig(){const m=$('material').value.trim();return {routeId:Number($('route').value),materialId:m?Number(m):null}}
+async function call(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'请求失败');return data}
+$('preview').onclick=async()=>{successfulIds=[];try{msg.textContent='正在查询…';msg.className='';config=requestConfig();const d=await call('api/preview',config);previewId=d.id;$('result').classList.remove('hidden');$('title').textContent=`${d.route.routeCode||''} ${d.route.routeName||''}`;$('summary').textContent=`关联 ${d.total} 单，可保存 ${d.eligible} 单。`; $('rows').innerHTML=d.rows.map(x=>`<tr><td>${escapeHTML(x.workOrderNo)}</td><td>${escapeHTML(x.materialCode)}</td><td>${escapeHTML(x.status)}</td><td class="${x.eligible?'ok':'skip'}">${x.eligible?'可保存':'跳过'}</td><td>${escapeHTML(x.reason||'')}</td></tr>`).join('');msg.textContent='预览完成';msg.className='ok'}catch(e){msg.textContent=e.message;msg.className='error'}};
+$('apply').onclick=async()=>{try{if($('confirm').value!=='确认保存')throw Error('请准确输入“确认保存”');$('apply').disabled=true;msg.textContent='后台任务已启动，可留在此页查看进度。';msg.className='';startPolling(await call('api/apply',{previewId,config,confirm:$('confirm').value}))}catch(e){msg.textContent=e.message;msg.className='error'}finally{$('apply').disabled=false}};
+$('resume').onclick=async()=>{try{const logDir=$('resumeDir').value.trim();if(!logDir)throw Error('请填写原执行日志目录');const confirmText=prompt('请输入：确认继续');if(confirmText!=='确认继续')throw Error('未确认续跑');config=requestConfig();startPolling(await call('api/resume',{logDir,config,confirm:'确认继续'}));msg.textContent='正在继续未完成工单…';msg.className=''}catch(e){msg.textContent=e.message;msg.className='error'}};
+$('loadRoutes').onclick=async()=>{try{const c=requestConfig();c.routeId=0;msg.textContent='正在获取全部路线…';msg.className='';$('loadRoutes').disabled=true;routes=await call('api/routes',c);$('routeFilter').classList.remove('hidden');renderRoutes();msg.textContent=`已获取 ${routes.length} 条路线，请选择。`;msg.className='ok'}catch(e){msg.textContent=e.message;msg.className='error'}finally{$('loadRoutes').disabled=false}};
+$('routeFilter').oninput=renderRoutes;
+function renderRoutes(){const key=$('routeFilter').value.trim().toLowerCase(),current=$('route').value;$('route').innerHTML='<option value="">请选择路线</option>'+routes.filter(r=>!key||`${r.routeCode||''} ${r.routeName||''}`.toLowerCase().includes(key)).map(r=>`<option value="${r.id}">${escapeHTML(String(r.id))}｜${escapeHTML(r.routeCode||'')}｜${escapeHTML(r.routeName||'')}</option>`).join('');$('route').disabled=false;if([...$('route').options].some(o=>o.value===current))$('route').value=current;}
+async function getJob(id){const r=await fetch('api/jobs/'+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw Error(d.error||'无法获取进度');return d}
+function notifyTask(job){try{if(window.parent===window)return;const total=job.total||0,done=job.completed||0;const state=job.status==='运行中'?'running':(job.status==='已完成'?'done':'stopped');parent.postMessage({source:'wb-module',module:'route',state,text:`路线保存 ${done}/${total}`},'*')}catch(e){}}
+function startPolling(job){$('result').classList.remove('hidden');$('jobNotice').classList.add('hidden');clearInterval(pollTimer);showJob(job);if(job.status!=='运行中')return;pollTimer=setInterval(async()=>{try{const latest=await getJob(job.id);showJob(latest);if(latest.status!=='运行中')clearInterval(pollTimer)}catch(e){showNotice(false,'无法确认执行结果',e.message+'；请先核对日志，不要直接重复保存。');msg.textContent=e.message;msg.className='error';clearInterval(pollTimer)}},1000)}
+function showNotice(ok,title,detail){const n=$('jobNotice');n.className='execution-notice'+(ok?'':' fail');n.innerHTML=`<b>${ok?'✓':'✕'} ${escapeHTML(title)}</b><span>${escapeHTML(detail)}</span><span>完成时间：${new Date().toLocaleTimeString('zh-CN',{hour12:false})}</span>`;n.scrollIntoView({behavior:'smooth',block:'center'})}
+let successfulIds=[];
+window.workbenchSuccessCodes=()=>successfulIds;
+function showJob(job){
+  successfulIds=(job.results||[]).filter(x=>x.status==='保存成功').map(x=>x.workOrderNo);
+if(job.status!=='运行中')window.queueFinish?.([{code:String(config.materialId),status:job.results?.length&&job.results.every(x=>x.status==='保存成功')?'success':'unknown',message:job.logDir}],job.status!=='已完成')
+notifyTask(job);$('title').textContent='执行进度';$('summary').textContent=`状态：${job.status}；${job.completed}/${job.total} 已处理。日志目录：${job.logDir}`;$('progress').textContent=job.current?`当前工单：${job.current}`:(job.error?`停止原因：${job.error}`:'');$('rows').innerHTML=(job.results||[]).map(x=>`<tr><td>${escapeHTML(x.workOrderNo)}</td><td></td><td>${escapeHTML(x.status)}</td><td></td><td>${escapeHTML(x.reason||'')}</td></tr>`).join('');const lines=(job.events||[]).map(x=>{try{const e=JSON.parse(x);return `${e.time} ${e.level} ${e.event} ${e.workOrderNo||e.workOrderId||''} ${e.error||e.reason||''}`.trim()}catch{return x}});$('events').textContent=lines.join('\n');$('events').classList.toggle('hidden',!lines.length);if(job.status==='已完成'){msg.textContent='执行完成';msg.className='ok';showNotice(true,'路线保存完成',`${job.completed}/${job.total} 张工单已处理；可在上方查看日志目录。`)}if(job.status==='已停止'){msg.textContent='执行停止，可核实日志后续跑“排队”工单。';msg.className='error';showNotice(false,'路线保存已停止',`${job.completed}/${job.total} 张已处理；${job.error||'请查看日志后继续未完成工单。'}`)}}
+function escapeHTML(s){const d=document.createElement('div');d.textContent=s??'';return d.innerHTML}
+</script></body></html>

@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MES 条码修复工作台</title>
+<script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<link rel="stylesheet" href="/cleaner/app.css" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body class="cleaner-scope">
+
+<header class="workbench-nav">
+  <a class="brand" href="/"><span>MES 助手工作台</span></a>
+  <nav aria-label="工作台模块">
+    <a href="/">总览</a>
+    <a href="/upgrade/">上阶工单</a>
+    <a href="/route/">路线保存</a>
+    <a class="active" href="/cleaner/">条码修复</a>
+  </nav>
+</header>
+
+<div class="app">
+  <!-- ============ 左侧导航 ============ -->
+  <aside class="sidebar">
+    <div class="side-brand">
+      <span class="mark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/>
+        </svg>
+      </span>
+      <span class="brand-t"><b>MES 条码修复</b><em>Barcode Repair Console</em></span>
+    </div>
+    <nav class="side-nav" id="navItems">
+      <div class="nav-group">运维</div>
+      <button class="nav-item active" data-view="home">
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span>
+        <span class="txt">工作台</span>
+      </button>
+      <button class="nav-item" data-view="repair">
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14.5 4.5l5 5-9 9H5.5v-5l9-9z"/><path d="M12 7l5 5"/></svg></span>
+        <span class="txt">条码修复</span>
+      </button>
+      <button class="nav-item" data-view="molding">
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 18V9l6-4 6 4v9"/><path d="M9 12h6v6"/></svg></span>
+        <span class="txt">成型过账</span>
+      </button>
+      <button class="nav-item" data-view="trace">
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+        <span class="txt">条码追溯</span>
+      </button>
+      <button class="nav-item" data-view="history">
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/></svg></span>
+        <span class="txt">修复与恢复</span>
+        <span class="badge" id="bakBadge" style="display:none">0</span>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <b id="sideVer">{{.VersionShort}}</b>
+      <span id="sideOperator">本机操作员</span>
+    </div>
+  </aside>
+
+  <!-- ============ 右侧工作区 ============ -->
+  <div class="ws">
+    <header class="statusbar">
+      <div class="sb-title">
+        <h1 id="viewTitle">工作台</h1>
+        <p id="viewSub">当前环境与最近一次操作</p>
+      </div>
+      <div class="sb-right">
+        <span class="sb-meta" id="sbLastOp"><b>最近操作</b>—</span>
+        <span class="pill" id="connPill" data-state="idle"><i></i><span id="connPillTxt">未连接</span></span>
+      </div>
+    </header>
+
+    <div class="body">
+
+      <!-- ================= 工作台 ================= -->
+      <section class="view active" id="view-home">
+        <div class="hero">
+          <div class="hero-main">
+            <div class="eyebrow">MES Operations / Barcode Repair</div>
+            <h2 id="homeHeadline">先确认连接，再开始一次可核对的修复</h2>
+            <p id="homeDesc">这个工具只做一件事：把错打的条码从业务表里清掉，并把流水号计数器退回到正确的值。每一步都先只读核对，执行前自动备份、单事务提交、可撤销。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary" data-goto="repair">开始条码修复</button>
+              <button class="btn btn-ghost" data-goto="history">查看备份与恢复</button>
+              <button class="btn btn-ghost" data-goto="settings">系统配置</button>
+            </div>
+          </div>
+          <div class="hero-side">
+            <div class="mini"><span>数据库</span><b id="homeDb">未连接</b><em id="homeDbMeta">在「系统配置」里测试一次</em></div>
+            <div class="mini"><span>最近一次执行</span><b id="homeLastOp">—</b><em id="homeLastOpMeta">还没有执行记录</em></div>
+            <div class="mini"><span>可用备份</span><b id="homeBak">—</b><em id="homeBakMeta">每次执行都会生成独立备份</em></div>
+          </div>
+        </div>
+
+        <div class="kpis" id="homeKpis">
+          <div class="kpi"><span>本次作业 · 工单</span><b id="hkWo" style="font-size:14px">—</b><em>待填写</em></div>
+          <div class="kpi brand"><span>已锁定号段</span><b id="hkSeg" style="font-size:13px">—</b><em>未选定</em></div>
+          <div class="kpi danger"><span>预计删除</span><b id="hkDel">—</b><em>以只读核对结果为准</em></div>
+          <div class="kpi ok"><span>计划状态</span><b id="hkPlan" style="font-size:14px">未核对</b><em>有效期内可执行</em></div>
+        </div>
+
+        <div class="quick">
+          <button class="quick-action" data-goto="repair">
+            <b>条码修复 <span class="arw">→</span></b>
+            <span>选工单 → 识别号段 → 差异核对 → 确认执行</span>
+          </button>
+          <button class="quick-action" data-goto="trace">
+            <b>条码追溯 <span class="arw">→</span></b>
+            <span>给一个条码，看它在哪几张表里还有残留</span>
+          </button>
+          <button class="quick-action" data-goto="history">
+            <b>修复与恢复 <span class="arw">→</span></b>
+            <span>撤销最近一次执行，或从历史备份选择性恢复</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <h2>最近执行记录</h2>
+            <span class="sub">按时间倒序，来自本机备份目录</span>
+            <div class="right"><button class="btn btn-ghost btn-sm" data-goto="history">全部记录</button></div>
+          </div>
+          <div class="card-b" id="homeRecent"><div class="empty">加载中…</div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-prefixSeq">
+        <div class="card">
+          <div class="card-h"><h2>按前缀查询规则和调整流水号</h2><span class="sub">适用于尚未生成条码的规则，无需输入工单</span></div>
+          <div class="card-b">
+            <label class="field"><span>条码前缀</span><input id="prefixSeqInput" maxlength="120" placeholder="输入条码固定前缀" spellcheck="false" autocomplete="off"></label>
+            <button type="button" class="btn btn-ghost" id="prefixSeqQuery">查询规则与计数器</button>
+            <p id="prefixSeqStatus" role="status"></p>
+            <div id="prefixSeqRules"></div>
+            <div id="prefixSeqMaterials"></div>
+            <div id="prefixSeqUsage"></div>
+            <label class="field"><span>选择要调整的号段</span><select id="prefixSeqCounter" disabled><option value="">请先查询</option></select></label>
+            <label class="field"><span>新的 current_seq</span><input id="prefixSeqValue" type="number" min="0" step="1" disabled></label>
+            <p class="sub">填写修改后的计数器值。若规则按当前值加 1 发号，想从 00101 开始，填写 100。</p>
+            <button type="button" class="btn btn-primary" id="prefixSeqApply" disabled>确认修改流水号</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 条码修复 ================= -->
+      <section class="view" id="view-repair">
+        <div class="alert alert-warn" id="jobBanner" style="display:none"><span class="ico">!</span><div id="jobBannerText"></div></div>
+
+
+        <!-- 01 -->
+        <div class="card" id="sec1">
+          <div class="step-head">
+            <span class="step-n">01</span>
+            <h2>工单与条码范围</h2>
+            <span class="rule"></span>
+            <span class="pill" id="pillStep1" data-state="idle"><i></i><span>待填写</span></span>
+          </div>
+          <div class="step-body">
+            <label class="wo-field">
+              <span>生产工单号 wo_no <em>必填</em></span>
+              <input id="woNo" value="" placeholder="填要修复的工单号" autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="overrides">
+              <label class="field"><span>wo_no_serial 覆盖</span><input id="woNoSerial" value="" placeholder="留空 = 同主工单号" autocomplete="off" /></label>
+              <label class="field"><span>business_no 覆盖</span><input id="businessNo" value="" placeholder="留空 = 同主工单号" autocomplete="off" /></label>
+            </div>
+            <p class="hint">后两项只在对应表的工单号与主工单号不一致时才需要填，其余情况一律留空。</p>
+
+            <div class="group" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line-2)">
+              <div class="group-h">号段识别 <span class="tag brand">自动抓取</span></div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <button class="btn btn-ghost" id="btnDetect">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                  从工单抓取号段
+                </button>
+                <span class="status" id="detectStatus">按实际流水号定位，不用手填，避免填错号段</span>
+              </div>
+              <div id="segResult"></div>
+              <div class="grid two" style="margin-top:10px">
+                <label class="field"><span>seg_merge（精确）</span><input id="segMergeExact" readonly placeholder="抓取后自动填充" /></label>
+                <label class="field"><span>删除范围 · 条码前缀</span><input id="segPrefixView" readonly placeholder="选定号段后自动填充" /></label>
+              </div>
+              <input type="hidden" id="segSeqId" value="" />
+              <input type="hidden" id="segPrefix" value="" />
+            </div>
+
+            <div class="group">
+              <div class="group-h">计数器恢复值</div>
+              <div class="grid two">
+                <label class="field">
+                  <span>pmc_wo.serial_count 恢复值 <em id="scMode" class="seq-mode" data-mode="none">未推算</em></span>
+                  <div class="seq-row">
+                    <input id="serialCount" value="" placeholder="核对后自动填入推荐值" inputmode="numeric" autocomplete="off" />
+                    <button class="btn btn-ghost btn-sm" id="btnAutoSc" type="button" disabled title="按「现值 − 本次删除数」推算">自动算</button>
+                  </div>
+                </label>
+                <label class="field">
+                  <span>sys_code_seq.current_seq 重置值 <em id="seqMode" class="seq-mode" data-mode="none">未推算</em></span>
+                  <div class="seq-row">
+                    <input id="currentSeq" value="" placeholder="核对后自动填入推荐值" inputmode="numeric" autocomplete="off" />
+                    <button class="btn btn-ghost btn-sm" id="btnAutoSeq" type="button" disabled title="按条码去重推算推荐值">自动算</button>
+                  </div>
+                </label>
+              </div>
+              <div class="seq-hint" id="seqHint">先点「只读核对」，程序会按<b>去重后的条码</b>推算重置值：删完之后本号段还剩的最大流水号。也可以手动改成别的值。</div>
+            </div>
+
+            <div class="group">
+              <div class="group-h">打印记录 <span class="tag">默认只查不删</span></div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <button class="btn btn-ghost" id="btnPrintLog">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+                  预览打印记录（只读）
+                </button>
+                <span class="status" id="plStatus">先预览一次，看清这批打印批次再决定删不删</span>
+              </div>
+              <div id="plResult"></div>
+              <label class="check" id="plCheckWrap" style="margin-top:10px">
+                <input type="checkbox" id="delPrintLog" disabled />
+                <span class="txt">同时删除 mes_label_print_log 的打印记录
+                  <span class="sub" id="plSub">需要先点上面的「预览打印记录」看过内容，这个勾选框才会解锁（默认永远是「不动」）。<br>
+                  勾选后按<b>工单号整单删除</b>——这张表按批次记起止流水号，没有逐条条码列，无法只删某一个号段。</span>
+                </span>
+              </label>
+            </div>
+
+            <details class="adv">
+              <summary>高级参数（一般不用改）</summary>
+              <div class="adv-body">
+                <div class="grid two">
+                  <label class="field"><span>条码前缀 serial_prefix（可选）</span><input id="serialPrefix" placeholder="留空 = 跳过按前缀的额外删除" value="" autocomplete="off" /></label>
+                  <label class="field"><span>mes_serial_no 匹配列</span><input id="serialCol" value="serial_no" autocomplete="off" /></label>
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="step-foot">
+            <span class="status" id="step1Hint">填工单号并抓取号段后，才能进入只读核对。</span>
+          </div>
+        </div>
+
+        <!-- 02 -->
+        <div class="card" id="sec2">
+          <div class="step-head">
+            <span class="step-n">02</span>
+            <h2>数据识别与预览</h2>
+            <span class="rule"></span>
+            <span class="pill" id="pillStep2" data-state="idle"><i></i><span>待核对</span></span>
+          </div>
+          <div class="step-body">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-primary" id="btnPreview" disabled>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                只读核对（生成操作计划）
+              </button>
+              <span class="status" id="previewStatus">只读 SELECT，不改任何数据</span>
+            </div>
+            <div id="previewError"></div>
+
+            <div id="previewBody" style="display:none">
+              <div class="kpis" style="margin-top:14px">
+                <div class="kpi"><span>命中记录</span><b id="kpiHit">0</b><em id="kpiHitMeta">所有结果表合计</em></div>
+                <div class="kpi danger"><span>预计删除</span><b id="kpiDel">0</b><em id="kpiDelMeta">按所选号段</em></div>
+                <div class="kpi ok"><span>保留（其它号段）</span><b id="kpiKeep">0</b><em id="kpiKeepMeta">不会被删</em></div>
+                <div class="kpi brand"><span>计数器变更</span><b id="kpiCtr">0</b><em>字段级改动</em></div>
+              </div>
+
+              <div id="diffWarnings"></div>
+
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+                <div class="tabs" id="diffTabs">
+                  <button class="tab active" data-tab="diff">差异分析</button>
+                  <button class="tab" data-tab="links">关联条码</button>
+                  <button class="tab" data-tab="counters">计数器</button>
+                  <button class="tab" data-tab="raw">原始数据</button>
+                  <button class="tab" data-tab="plan">变更计划</button>
+                </div>
+                <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                  <input class="tbl-q" id="diffSearch" placeholder="筛选条码 / 工单 / 表名…" autocomplete="off" style="width:190px;flex:0 0 190px;height:29px" />
+                  <button class="btn btn-ghost btn-sm" id="btnCopyPane">复制当前视图</button>
+                  <button class="btn btn-ghost btn-sm" id="btnExportPane">导出 CSV</button>
+                </div>
+              </div>
+
+              <div class="panel active" id="pane-diff"></div>
+              <div class="panel" id="pane-links"></div>
+              <div class="panel" id="pane-counters"></div>
+              <div class="panel" id="pane-raw"></div>
+              <div class="panel" id="pane-plan"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 03 -->
+        <div class="card" id="sec3">
+          <div class="step-head">
+            <span class="step-n">03</span>
+            <h2>执行前安全检查</h2>
+            <span class="rule"></span>
+            <span class="pill" id="pillStep3" data-state="idle"><i></i><span>未就绪</span></span>
+          </div>
+          <div class="step-body">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+              <span class="tag" id="planTag">无操作计划</span>
+              <span class="status" id="planExpire">—</span>
+              <button class="btn btn-ghost btn-sm" id="btnRepreview" style="margin-left:auto" disabled>重新核对</button>
+            </div>
+            <div class="gates" id="gateList"></div>
+            <p class="note" style="margin-top:10px">执行时后端会重新数一遍行数，和计划里的快照对不上就中止；确认词由所选号段生成，输入错误不会回显正确答案。</p>
+          </div>
+          <div class="step-foot">
+            <button class="btn btn-danger btn-lg" id="btnApply" disabled>确认并执行修复</button>
+            <span class="status" id="applyHint">计划生成后才可执行</span>
+          </div>
+        </div>
+
+        <!-- 04 -->
+        <div class="card" id="sec4">
+          <div class="step-head">
+            <span class="step-n">04</span>
+            <h2>执行结果</h2>
+            <span class="rule"></span>
+            <div class="right" style="display:flex;gap:8px">
+              <button class="btn btn-outline-danger btn-sm" id="btnUndoLast">撤销上一次执行</button>
+              <button class="btn btn-ghost btn-sm" data-goto="history">备份与恢复</button>
+            </div>
+          </div>
+          <div class="step-body">
+            <div id="execResult"><div class="empty">还没有执行记录。执行成功后会在这里显示操作 ID、备份位置和逐步结果。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 成型过站 ================= -->
+      <section class="view" id="view-molding">
+        <div class="molding-summarybar">
+          <div><h2>批量成型报工</h2><p>先生成条码、任务、模具和设备执行队列；逐条报工并解绑，共用资源会依次复用。</p></div>
+          <ol aria-label="执行流程"><li>只读预检</li><li>MES 报工</li><li>自动解绑</li></ol>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div><span class="step-label">步骤 1</span><h2>录入作业信息</h2></div>
+            <span class="sub">最多 5000 个条码，支持换行、逗号或分号分隔</span>
+          </div>
+          <div class="card-b">
+            <div class="grid two">
+              <label class="field"><span>生产条码 <em>必填</em></span><textarea id="moldingSerials" rows="6" placeholder="一行一个条码，也可以用逗号或分号分隔" autocomplete="off" spellcheck="false" style="font-family:var(--mono)"></textarea></label>
+              <label class="field"><span>员工编码 / RFID <em>必填</em></span><input id="moldingEmpCode" placeholder="扫描或输入员工编码" autocomplete="off" /></label>
+            </div>
+            <div class="action-row">
+              <button class="btn btn-primary" id="btnMoldingPreview">查询并匹配资源</button>
+              <span class="status" id="moldingStatus" role="status" aria-live="polite">等待输入条码</span>
+            </div>
+            <div id="moldingError" role="alert"></div>
+          </div>
+        </div>
+
+        <div class="card" id="moldingPreviewCard" style="display:none">
+          <div class="card-h">
+            <div><span class="step-label">步骤 2</span><h2>核对执行队列</h2></div>
+            <span class="sub" id="moldingSummary"></span>
+          </div>
+          <div class="card-b">
+            <div id="moldingWarnings"></div>
+            <div class="kpis" id="moldingResources"></div>
+            <div class="action-row" style="margin:0 0 10px">
+              <label class="check"><input type="checkbox" id="moldingOnlyAbnormal" /><span class="txt">只看异常</span></label>
+              <button class="btn btn-ghost" type="button" id="btnCopyMoldingAbnormalBarcodes" disabled title="只复制异常条码">复制异常条码</button><button class="btn btn-ghost" type="button" id="btnCopyMoldingAbnormal" disabled title="复制异常条码 + 报错信息">复制异常清单</button>
+            </div>
+            <div id="moldingCopyFallback" hidden>
+              <label class="field"><span>请手动复制已选中的异常条码</span><textarea id="moldingCopyText" rows="4" readonly spellcheck="false"></textarea></label>
+            </div>
+            <div class="tbl"><div class="scroll" style="max-height:430px"><table>
+              <thead><tr><th>顺序 / 条码</th><th>当前状态</th><th>当前工序 → 下一工序</th><th>料号 / 工单</th><th>成型任务</th><th>计划模具</th><th>计划设备</th><th>队列状态</th></tr></thead>
+              <tbody id="moldingRows"></tbody>
+            </table></div></div>
+            <div id="moldingPreviewNote" class="result-note" role="status"></div>
+          </div>
+        </div>
+
+        <div class="card" id="moldingApplyCard" style="display:none">
+          <div class="card-h"><div><span class="step-label">步骤 3</span><h2>执行批量作业</h2></div><span class="sub">逐条执行并记录，失败条码不会中断后续作业</span></div>
+          <div class="card-b">
+            <div class="action-row">
+              <button class="btn btn-primary" id="btnMoldingApply">开始报工并自动解绑</button>
+              <span class="status">执行前会重新核对条码和资源状态</span>
+            </div>
+            <div id="moldingResult" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><span class="step-label">作业记录</span><h2>成型批次与历史</h2></div><div class="right"><button class="btn btn-ghost btn-sm" id="btnMoldingHistory">刷新</button></div></div>
+          <div class="card-b">
+            <label class="field"><span>选择批次</span><select id="moldingBatchPicker"><option value="">暂无成型批次</option></select></label>
+            <div class="action-row">
+              <label class="field"><span>执行状态</span><select id="moldingBatchFilter">
+                <option value="">全部状态</option><option value="skipped">核对跳过</option><option value="failed">执行失败</option>
+                <option value="partial">待人工解绑</option><option value="unknown">结果待核实</option><option value="pending">未开始</option><option value="success">成功</option>
+              </select></label>
+              <label class="field"><span>搜索条码或原因</span><input id="moldingBatchSearch" type="search" autocomplete="off" /></label>
+              <button type="button" class="btn btn-ghost" id="btnCopyMoldingErrors" disabled title="复制失败/待核实/待解绑/核对跳过的条码与报错">复制异常清单</button>
+              <button type="button" class="btn btn-ghost" id="btnCopyMoldingBatch" disabled>复制筛选条码</button>
+              <button type="button" class="btn btn-ghost" id="btnExportMoldingBatch" disabled>导出筛选结果</button>
+            </div>
+            <div id="moldingBatchStatus" class="result-note" role="status"></div>
+            <div id="moldingBatchRows" class="history-shell"></div>
+            <details><summary>旧版作业记录</summary><div id="moldingHistory" class="history-shell"></div></details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 条码追溯 ================= -->
+      <section class="view" id="view-trace">
+        <div class="card">
+          <div class="card-h">
+            <h2>条码追溯</h2>
+            <span class="sub">输入条码 / 流水号，查它在各张表里的残留与归属</span>
+          </div>
+          <div class="card-b">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+              <label class="field" style="flex:1 1 320px"><span>条码 / 流水号</span>
+                <input id="traceInput" placeholder="如 2392A595ABGF2600071" autocomplete="off" spellcheck="false" style="font-family:var(--mono)" />
+              </label>
+              <button class="btn btn-primary" id="btnTrace">查询</button>
+              <span class="status" id="traceStatus">只读查询，不会改动任何数据</span>
+            </div>
+            <div id="traceResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 修复与恢复 ================= -->
+      <section class="view" id="view-history">
+        <div class="card">
+          <div class="card-h">
+            <h2>执行流水</h2>
+            <span class="sub">每次清理与撤销追加一条，只写不改，可对账可追责</span>
+            <div class="right"><button class="btn btn-ghost btn-sm" id="btnReloadAudit">刷新</button></div>
+          </div>
+          <div class="card-b">
+            <div id="auditList" class="seg-list"><div class="empty">加载中…</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <h2>撤销最近一次执行</h2>
+            <span class="sub">只针对最近一次「执行成功」的清理</span>
+          </div>
+          <div class="card-b">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-outline-danger" id="btnUndoLast2">查看并撤销上一次执行</button>
+              <span class="status" id="undoStatus">会先把要插回的内容摊开给你看，再输 UNDO 确认</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <h2>历史备份</h2>
+            <span class="sub">每次执行独立目录，含 CSV、manifest 指纹与计数器原值</span>
+            <div class="right"><button class="btn btn-ghost btn-sm" id="btnReloadBak">刷新</button></div>
+          </div>
+          <div class="card-b">
+            <div id="bakList" class="seg-list"><div class="empty">加载中…</div></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+              <button class="btn btn-ghost" id="btnRbPreview">检查可恢复范围（只读）</button>
+              <span class="status">先看清「要插回哪些行、会跳过哪些行」再决定，不会立刻改库</span>
+            </div>
+            <div id="rbResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 系统配置 · 数据库连接 ================= -->
+      <section class="view" id="view-conn">
+        <div class="card">
+          <div class="card-h">
+            <h2>数据库与 SSH</h2>
+            <span class="sub">连接信息加密存放在程序内，日常只用于建立连接</span>
+            <div class="right"><span class="pill" id="pillTest" data-state="idle"><i></i><span id="pillTestTxt">未测试</span></span></div>
+          </div>
+          <div class="card-b">
+            <div id="connBody" class="masked">
+              <div class="vault-bar" id="vaultBar" data-state="none">
+                <span class="vdot"></span>
+                <span class="vt" id="vaultText">连接信息尚未保存</span>
+                <span class="vm" id="vaultMeta"></span>
+                <span class="spacer"></span>
+                <button class="btn btn-ghost btn-sm" id="btnVaultEdit">解锁管理</button>
+                <button class="btn btn-ghost btn-sm" id="btnVaultKey" style="display:none">生成密钥文件</button>
+                <button class="btn btn-primary btn-sm" id="btnVaultSave">加密保存到本机</button>
+              </div>
+
+              <div class="conn-mask" id="connMask">
+                <div class="cm-ico">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="10" width="17" height="10.5" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/><circle cx="12" cy="15.2" r="1.3"/></svg>
+                </div>
+                <div class="cm-body">
+                  <div class="cm-t">连接信息已加密保存并锁定</div>
+                  <p class="cm-s">主机、账号、密码都不会下发到浏览器，也不能在这里修改。<b>连接照常可用</b>。<br>需要查看或修改，点右侧「解锁管理」并出示 <code>.key</code> 密钥文件。</p>
+                </div>
+              </div>
+
+              <div class="group">
+                <div class="group-h">PostgreSQL <span class="tag" id="pgTag">密码加密保存在本机</span></div>
+                <div class="grid">
+                  <label class="field"><span>主机 Host</span><input id="host" value="127.0.0.1" autocomplete="off" /></label>
+                  <label class="field"><span>端口 Port</span><input id="port" value="5432" autocomplete="off" /></label>
+                  <label class="field"><span>数据库名 Database</span><input id="database" value="smom" autocomplete="off" /></label>
+                  <label class="field"><span>用户名 User</span><input id="user" value="postgres" autocomplete="off" /></label>
+                  <label class="field"><span>密码 Password</span>
+                    <div class="pw"><input id="password" type="password" placeholder="数据库密码" autocomplete="off" />
+                      <button type="button" class="pw-btn" data-pw="password" aria-label="显示密码">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button></div>
+                  </label>
+                  <label class="field"><span>SSL Mode</span><input id="sslmode" value="disable" placeholder="disable / require" autocomplete="off" /></label>
+                </div>
+              </div>
+
+              <div class="group">
+                <div class="group-h">SSH 隧道 <span class="tag warn">远程库必填</span></div>
+                <div class="grid">
+                  <label class="field"><span>SSH 主机</span><input id="sshHost" placeholder="服务器 IP，如 192.168.30.31" autocomplete="off" /></label>
+                  <label class="field"><span>SSH 端口</span><input id="sshPort" value="22" autocomplete="off" /></label>
+                  <label class="field"><span>SSH 用户名</span><input id="sshUser" value="solinkuser" autocomplete="off" /></label>
+                  <label class="field"><span>SSH 密码</span>
+                    <div class="pw"><input id="sshPassword" type="password" placeholder="与私钥二选一" autocomplete="off" />
+                      <button type="button" class="pw-btn" data-pw="sshPassword" aria-label="显示密码">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button></div>
+                  </label>
+                  <label class="field"><span>SSH 私钥路径（可选）</span><input id="sshKeyFile" placeholder="留空则用密码" autocomplete="off" /></label>
+                </div>
+                <p class="note">走 SSH 时，上方「主机」填 <b>127.0.0.1</b> 即可，工具会自动把端口转发过去；不要填本机地址。</p>
+                <p class="note">SSH 主机公钥须经管理员确认，并添加到工作台数据目录或用户 <code>.ssh</code> 目录下的 <code>known_hosts</code>。</p>
+              </div>
+            </div>
+          </div>
+          <div class="card-f">
+            <button class="btn btn-primary" id="btnTest">测试连接</button>
+            <span class="status" id="testStatus">建议先确认连通，再进行查询与执行</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 系统设置 ================= -->
+      <section class="view" id="view-settings">
+        <div class="card">
+          <div class="card-h"><h2>SMOM 共享环境</h2><span class="sub">所有生产助手读取这一份环境和登录会话</span></div>
+          <div class="card-b">
+            <div class="grid two">
+              <label class="field"><span>服务地址</span><select id="cfgBase"><!-- SMOM_TARGETS --></select></label>
+              <label class="field"><span>环境 / 租户</span><select id="cfgTenant"><option value="1" selected>正式库 1</option><option value="11">测试库 11</option></select></label>
+            </div>
+            <div class="platform-session"><div><b id="platformSessionState">SMOM 未登录</b><span id="platformSessionDetail">当前没有共享登录会话</span></div><button class="btn btn-primary btn-sm" id="btnPlatformSession">登录 SMOM</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>界面外观</h2></div>
+          <div class="card-b">
+            <label class="field"><span>界面字体</span>
+              <select id="workbenchFont">
+                <option value="system">系统无衬线（推荐）</option>
+                <option value="source-sans">思源黑体 / Noto Sans SC</option>
+                <option value="source-serif">思源宋体 / Noto Serif SC</option>
+                <option value="yahei">微软雅黑 UI</option>
+                <option value="dengxian">等线</option>
+                <option value="harmony">HarmonyOS Sans SC</option>
+                <option value="sarasa">更纱黑体</option>
+                <option value="pingfang">苹方</option>
+                <option value="inter">Inter</option>
+                <option value="aptos">Aptos</option>
+                <option value="roboto">Roboto</option>
+                <option value="arial">Arial</option>
+                <option value="wenkai">霞鹜文楷</option>
+                <option value="songti">宋体</option>
+                <option value="kaiti">楷体</option>
+              </select>
+            </label>
+            <p class="sub">生产界面推荐思源黑体。字体切换立即生效；本机未安装所选字体时，使用系统备用字体。</p>
+            <div class="font-preview">
+              <strong>字体预览</strong>
+              <p>胶合品检 · 条码状态 · Đã hoàn thành công đoạn</p>
+              <p>2466X580SB1V2F2602031 · 14:36:08 · 1,280.50</p>
+            </div>
+          </div>
+        </div>
+        <details class="card settings-disclosure">
+          <summary class="card-h"><h2>成型过站参数</h2><span class="sub">控制成型预检、提交及报工资源</span></summary>
+          <div class="card-b">
+            <div class="grid two">
+              <label class="field"><span>资源判定模式</span><select id="moldingMode"><option value="mes-first">MES 优先（对齐一键成型工具）</option><option value="local-first">本地优先（旧行为）</option></select></label>
+              <label class="field"><span>目标工序名称</span><input id="moldingTargetProcess" value="入模成型" maxlength="100" autocomplete="off" /></label>
+              <label class="field"><span>报员工号</span><input id="moldingEmpId" value="876" inputmode="numeric" autocomplete="off" /></label>
+              <label class="field"><span>工作站编号</span><input id="moldingWorkstationId" value="102" inputmode="numeric" autocomplete="off" /></label>
+              <label class="field"><span>成型设备编码</span><input id="moldingCfgEquipmentCode" value="8CXXXXXXXX-X" maxlength="64" autocomplete="off" /></label>
+              <label class="field"><span>通用模具编码</span><input id="moldingGenericMold" value="FCM-XXX-XXX-X" maxlength="64" autocomplete="off" /></label>
+              <label class="field"><span>成型工序编号</span><input id="moldingFormingProcess" value="210" maxlength="64" autocomplete="off" /></label>
+            </div>
+            <div class="config-action"><button class="btn btn-primary btn-sm" id="btnMoldingConfigSave">保存成型校验规则</button><span class="status" id="moldingConfigStatus">MES 优先模式使用后台固定员工、工位与设备，本地台账只用于展示和审计。</span></div>
+          </div>
+        </details>
+        <div class="card">
+          <div class="card-h"><h2>旧系统自助拨交接口</h2><span class="sub">集中配置旧系统服务；业务页面只维护当次拨交范围</span></div>
+          <div class="card-b">
+            <div class="grid two">
+              <label class="field"><span>服务地址</span><input id="legacyTransferBase" value="http://192.168.30.25:5100" autocomplete="off" /></label>
+              <label class="field"><span>接口路径</span><input id="legacyTransferPath" value="/api/legacy-process-transfers" autocomplete="off" /></label>
+              <label class="field"><span>请求超时（秒）</span><input id="legacyTransferTimeout" type="number" min="1" max="30" value="10" /></label>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary btn-sm" id="btnLegacyTransferSave">保存旧系统配置</button><span class="status" id="legacyTransferStatus">仅允许内网 IP，不会在此处发送测试拨交。</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>生效配置</h2><span class="sub">只读展示，修改需调整环境变量或配置文件</span></div>
+          <div class="card-b" style="padding-top:4px">
+            <table class="kv-table" id="cfgTable"><tbody><tr><td>加载中…</td><td></td></tr></tbody></table>
+          </div>
+        </div>
+        <div class="card release-card">
+          <div class="card-h"><div><span class="step-label">Release history</span><h2>版本与更新记录</h2></div><span class="sub">当前版本优先展示，按时间向下查看历史变化</span></div>
+          <div class="card-b"><div class="release-notes" id="releaseNotes">正在加载更新记录…</div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>安全边界</h2></div>
+          <div class="card-b">
+            <p class="note" style="margin-top:0">程序本身即「能连库的钥匙」——拿到 exe 就能连库；密钥文件只保护<b>查看与修改</b>连接信息。固定密钥在 exe 内防不住反编译，请把程序放在受控的工位机上。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button class="btn btn-ghost btn-sm" id="btnSettingsKey">生成新的密钥文件</button>
+              <button class="btn btn-ghost btn-sm" data-goto="log">查看操作日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 操作日志 ================= -->
+      <section class="view" id="view-log">
+        <div class="card">
+          <div class="card-h">
+            <h2>操作日志</h2>
+            <div class="right"><button class="btn btn-ghost btn-sm" id="btnLogRefresh">刷新</button></div>
+          </div>
+          <div class="card-b">
+            <div class="log-tools">
+              <label>日志日期 <select id="logDate" aria-label="日志日期"><option value="">最近一天</option></select></label>
+              <input id="logSearch" type="search" placeholder="搜索条码、工单、动作或失败原因" aria-label="搜索日志" />
+              <button type="button" class="btn btn-ghost btn-sm" id="logSearchDay">搜索整天</button>
+              <select id="logSource" aria-label="业务模块"><option value="">全部模块</option></select>
+              <select id="logLevel" aria-label="处理结果"><option value="">全部结果</option><option value="success">成功</option><option value="warning">需关注</option><option value="failed">失败</option><option value="info">过程记录</option></select>
+              <label class="log-technical"><input type="checkbox" id="logTechnical"> 显示接口请求</label>
+            </div>
+            <div class="log-summary" id="logSummary" aria-live="polite">正在加载日志…</div>
+            <div id="logRows" class="log-list" aria-label="工作台运行日志"></div>
+            <details class="log-location"><summary>日志文件位置</summary><code id="logPath" data-no-i18n></code></details>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /body -->
+  </div><!-- /ws -->
+</div><!-- /app -->
+
+<!-- 底部执行条 -->
+<div class="dock">
+  <div class="dock-in">
+    <div class="dock-sum">
+      <div class="dk"><span>工单</span><code id="dockWo">未填写</code></div>
+      <div class="dk"><span>号段</span><code id="dockSeg">未选定</code></div>
+      <div class="dk"><span>预计删除</span><b id="dockDel">—</b></div>
+      <div class="dk"><span>状态</span><span id="dockState" class="tag">待核对</span></div>
+    </div>
+    <div class="dock-hint" id="dockHint">先填工单、抓号段，再做只读核对</div>
+    <button class="btn btn-danger btn-lg" id="btnApplyDock" disabled>执行修复</button>
+  </div>
+</div>
+
+<!-- 执行确认弹窗 -->
+<div class="modal-mask" id="confirmRow">
+  <div class="modal">
+    <h3>确认执行修复？</h3>
+    <p class="sub">以下变更在<b>单个事务</b>内执行，任一步失败整体回滚；执行前自动把受影响行导出 CSV 并记录指纹。</p>
+    <div class="facts" id="confirmFacts"></div>
+    <div id="confirmPl"></div>
+    <div id="staleBox"></div>
+    <label class="field"><span id="confirmLabel">请输入号段末 4 位</span>
+      <input id="confirmInput" placeholder="" autocomplete="off" spellcheck="false" style="font-family:var(--mono);letter-spacing:.06em" />
+    </label>
+    <label class="field" id="woConfirmWrap" style="display:none">
+      <span id="woConfirmLabel">删除量较大，再输入工单号末四位</span>
+      <input id="woConfirmInput" placeholder="" autocomplete="off" spellcheck="false" style="font-family:var(--mono);letter-spacing:.06em" />
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCancel">取消</button>
+      <button class="btn btn-danger" id="btnConfirm">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<!-- 密钥文件弹窗 -->
+<div class="modal-mask" id="keyModal">
+  <div class="modal">
+    <h3 id="keyTitle">选择密钥文件</h3>
+    <p class="sub" id="keySub">连接信息已经加密放在程序里，谁拿到程序都能直接连库。但要「查看」或「修改」，必须出示当初生成的密钥文件。</p>
+    <label class="field"><span>密钥文件（.key）</span><input id="keyFile" type="file" accept=".key,.txt,text/plain" /></label>
+    <div class="or-sep" id="keyOrSep">或使用旧版主密码</div>
+    <label class="field" id="keyPwWrap"><span>主密码</span><input id="keyInput" type="password" placeholder="只有旧配置才需要" autocomplete="off" /></label>
+    <div class="err" id="keyErr" style="display:none;margin-bottom:12px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="keyCancel">取消</button>
+      <button class="btn btn-primary" id="keyOk">解锁</button>
+    </div>
+  </div>
+</div>
+
+<!-- 密钥文件只显示一次 -->
+<div class="modal-mask" id="keyOnceModal">
+  <div class="modal" style="max-width:580px">
+    <h3>密钥文件已生成，请立刻保存</h3>
+    <p class="sub">密钥内容<b>只显示这一次</b>。以后要查看或修改连接信息，必须出示这个文件；弄丢了就只能重新配置一份。</p>
+    <label class="field"><span>文件名</span><input id="keyOnceFile" readonly /></label>
+    <label class="field"><span>文件内容</span><textarea id="keyOnceBody" readonly rows="4" style="font-family:var(--mono);font-size:11px;line-height:1.6"></textarea></label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="keyOnceCopy">复制内容</button>
+      <button class="btn btn-ghost" id="keyOnceDl">再下载一次</button>
+      <button class="btn btn-primary" id="keyOnceOk">我已保存好</button>
+    </div>
+  </div>
+</div>
+
+<!-- 一键撤销弹窗 -->
+<div class="modal-mask" id="undoModal">
+  <div class="modal">
+    <h3>撤销上一次执行？</h3>
+    <p class="sub">把最近一次<b>执行成功</b>的备份整批插回库，并还原当时的计数值。只插入不覆盖（库里已有的行自动跳过），全部动作在单个事务内，失败整体回滚。</p>
+    <div class="facts" id="undoFacts"></div>
+    <div id="undoList"></div>
+    <div id="undoWarn"></div>
+    <label class="field"><span>请输入 UNDO 确认撤销</span><input id="undoConfirm" placeholder="UNDO" autocomplete="off" style="font-family:var(--mono)" /></label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="undoCancel">取消</button>
+      <button class="btn btn-danger" id="undoGo">确认撤销</button>
+    </div>
+  </div>
+</div>
+
+<!-- 恢复确认弹窗 -->
+<div class="modal-mask" id="rbModal">
+  <div class="modal">
+    <h3>确认从备份恢复？</h3>
+    <p class="sub">备份里的行会被插回库（库中已存在的自动跳过），全部动作在<b>单个事务</b>内，任一步失败整体回滚。执行前会另存一份回滚前快照。</p>
+    <div class="facts" id="rbFacts"></div>
+    <label class="field"><span>请输入 CONFIRM 以继续</span><input id="rbConfirm" placeholder="CONFIRM" autocomplete="off" style="font-family:var(--mono)" /></label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="rbCancel">取消</button>
+      <button class="btn btn-danger" id="rbGo">确认恢复</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="/cleaner/app.js" defer></script>
+</body>
+</html>

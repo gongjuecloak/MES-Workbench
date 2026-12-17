@@ -1,0 +1,15 @@
+/.gocache/
+/_data/
+/运行记录/
+/*.exe
+/*.exe~
+/release/
+/internal/cleaner/creds/vault/internal.vault
+/临时文件/
+/known_hosts
+/.playwright-cli/
+*.log
+*.tmp
+
+/modules/momfaq/web/frontend/node_modules/
+/modules/momfaq/data/

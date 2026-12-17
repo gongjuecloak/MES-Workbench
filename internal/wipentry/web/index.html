@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(window.self!==window.top)document.documentElement.classList.add('embedded')</script>
+<title>条码补建工单</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+*{box-sizing:border-box}body{overflow-x:hidden}
+.page{width:100%;max-width:1180px;margin:28px auto;padding:0 22px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
+.page-head h1{margin:0;font-size:24px}
+.page-head p{margin:3px 0 0;color:var(--wb-muted);font-size:13px}
+.flow{display:flex;gap:18px;margin:0;padding:0;list-style:none;color:#64807c;font-size:11px}
+.flow li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.flow b{display:grid;width:20px;height:20px;place-items:center;border:1px solid #a9d2cd;border-radius:6px;background:#f4fbfa;color:var(--wb-brand);font:700 10px ui-monospace,Consolas,monospace}
+.card{margin:12px 0;padding:18px}
+.setup-grid{display:grid;grid-template-columns:minmax(240px,1fr) 200px minmax(260px,1fr);gap:14px;align-items:end}
+.field{min-width:0}
+.field>span{display:block;margin-bottom:6px;font-size:12px;font-weight:650}
+.field select,.field input{width:100%;height:42px;padding:0 12px;background:#fff;font:inherit}
+.material-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat{padding:10px 12px;border:1px solid var(--wb-line);border-radius:8px;background:#fbfdfc}
+.stat b{display:block;font-size:12px;color:var(--wb-muted);font-weight:600}
+.stat span{display:block;margin-top:4px;font-size:13px;font-weight:650;word-break:break-all}
+.scan-card{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:18px;border-left:4px solid var(--wb-brand)!important}
+.scan-card h2{margin:0 0 4px;font-size:16px}
+.scan-card p{margin:0 0 10px;color:var(--wb-muted);font-size:12px}
+textarea#barcodes{width:100%;min-height:150px;resize:vertical;padding:11px 14px;border:1px solid var(--wb-line);border-radius:8px;background:#fff;font:600 14px/1.6 ui-monospace,Consolas,monospace}
+.counter{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.counter div{padding:14px;border:1px solid var(--wb-line);border-radius:8px;background:#fbfdfc;text-align:center}
+.counter b{display:block;font:700 26px/1.1 ui-monospace,Consolas,monospace;color:var(--wb-brand)}
+.counter span{display:block;margin-top:4px;font-size:11px;color:var(--wb-muted)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.actions button{height:44px;padding:0 22px;border-radius:8px;font-weight:700}
+.actions .hint{color:var(--wb-muted);font-size:12px}
+.actions .inline-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--wb-muted)}
+.actions .inline-field input{width:210px;height:44px;padding:0 10px;border:1px solid var(--wb-line);border-radius:8px;background:#fff;font:inherit}
+.notice{display:flex;gap:10px;padding:12px 14px;border-radius:8px;background:#f6f8f8;font-size:13px}
+.notice i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:#9bb0ad}
+.notice b{display:block;font-size:13px}
+.notice span{display:block;margin-top:2px;color:var(--wb-muted);font-size:12px;white-space:pre-wrap}
+.notice[data-state=busy] i{background:#d9a441}
+.notice[data-state=success] i{background:#2f9e6f}
+.notice[data-state=error] i{background:#c94b3f}
+.notice[data-state=warning] i{background:#d97a41}
+.steps{margin:0;padding-left:18px;color:#55706c;font-size:12px;line-height:1.9}
+.result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--wb-line);text-align:left;vertical-align:top}
+th{font-size:11px;color:var(--wb-muted);font-weight:650;background:#fafcfb}
+td.barcode{font-family:ui-monospace,Consolas,monospace}
+.hidden{display:none!important}
+.copy{height:30px!important;padding:0 10px!important;font-size:12px;font-weight:600}
+@media(max-width:900px){.setup-grid{grid-template-columns:1fr}.material-summary,.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scan-card{grid-template-columns:1fr}}
+</style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<header class="workbench-nav"><a class="brand" href="/"><span>MES 助手工作台</span></a><nav aria-label="工作台模块"><a href="/">总览</a><a href="/upgrade/">上阶工单</a><a href="/route/">路线保存</a><a href="/transfer/">移转接收</a><a class="active" href="/wip-import/">条码补建工单</a><a href="/cleaner/">条码修复</a></nav></header>
+<main class="page">
+  <div class="page-head">
+    <div><h1>条码补建工单</h1><p>给料号和条码，自动建工单、下达，并写入「其他在制入库」。</p></div>
+    <ol class="flow"><li><b>1</b>读料号配置</li><li><b>2</b>粘条码</li><li><b>3</b>建单下达导入</li></ol>
+  </div>
+
+  <section class="card">
+    <div class="setup-grid">
+      <label class="field"><span>料号</span><input id="materialCode" placeholder="如 62FC2494LHB510AA" autocomplete="off" spellcheck="false"></label>
+      <div class="field"><span>&nbsp;</span><button id="loadMaterial" type="button" style="width:100%;height:42px">读取物料与路线</button></div>
+      <label class="field"><span>生产线</span><select id="line"><option value="">读取后可选</option></select></label>
+    </div>
+    <div id="materialSummary" class="material-summary hidden">
+      <div class="stat"><b>物料</b><span id="sMaterial">—</span></div>
+      <div class="stat"><b>规格</b><span id="sSpec">—</span></div>
+      <div class="stat"><b>BOM / 下级物料</b><span id="sBom">—</span></div>
+      <div class="stat"><b>工艺路线</b><span id="sRoute">—</span></div>
+    </div>
+    <div id="optionRow" class="setup-grid hidden" style="margin-top:14px">
+      <label class="field"><span>BOM</span><select id="bom"></select></label>
+      <label class="field"><span>工序（写入当前工序）</span><select id="process"></select></label>
+      <label class="field"><span>备注（可选，写入工单与导入备注）</span><input id="remark" placeholder="如 旧系统补录" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <section class="card scan-card">
+    <div>
+      <h2>条码清单</h2>
+      <p>一行一个，也支持逗号/分号分隔；自动去重。条码数量即工单计划数量。</p>
+      <textarea id="barcodes" placeholder="粘贴条码，例如&#10;2491X300470K2600119&#10;2491X300470K2600120" spellcheck="false"></textarea>
+    </div>
+    <div class="counter">
+      <div><b id="barcodeCount">0</b><span>待处理条码</span></div>
+      <div><b id="dupCount">0</b><span>已剔除重复</span></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="run" type="button" disabled>建单 → 下达 → 导入</button>
+    <button id="clear" type="button" class="secondary">清空</button>
+    <label class="inline-field">沿用已有工单号<input id="existingWoNo" placeholder="可选：只补导入，不建单" autocomplete="off" spellcheck="false"></label>
+    <span class="hint">导入动作会真实写入 MES，请确认料号与工序无误。</span>
+  </div>
+
+  <div id="notice" class="notice" data-state="idle" role="status" aria-live="polite" style="margin-top:12px"><i></i><div><b id="noticeTitle">等待料号</b><span id="noticeDetail">先读取料号，确认 BOM、路线与工序。</span></div></div>
+
+  <section id="resultCard" class="card hidden">
+    <div class="result-grid">
+      <div class="stat"><b>工单号</b><span id="rWoNo">—</span></div>
+      <div class="stat"><b>计划数量</b><span id="rQty">—</span></div>
+      <div class="stat"><b>导入结果</b><span id="rImport">—</span></div>
+      <div class="stat"><b>耗时</b><span id="rDuration">—</span></div>
+    </div>
+    <div class="history-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h2 style="margin:0;font-size:15px">执行过程</h2>
+      <div style="display:flex;gap:8px">
+        <button id="copyFailures" class="copy secondary hidden" type="button">复制失败清单</button>
+        <button id="copyResult" class="copy secondary" type="button">复制结果</button>
+      </div>
+    </div>
+    <ol id="steps" class="steps"></ol>
+    <div id="failureBlock" class="hidden">
+      <h2 style="margin:14px 0 8px;font-size:14px">导入失败明细</h2>
+      <div class="table-wrap"><table><thead><tr><th>行号</th><th>条码</th><th>原因</th></tr></thead><tbody id="failureRows"></tbody></table></div>
+    </div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let prepared=null,busy=false,lastResult=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,options={}){const r=await fetch(path,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||`请求失败（HTTP ${r.status}）`);return d}
+const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+function notice(state,title,detail){$('notice').dataset.state=state;$('noticeTitle').textContent=title;$('noticeDetail').textContent=detail||''}
+function parseBarcodes(){const raw=$('barcodes').value;const list=raw.split(/[\s,;，；]+/).map(x=>x.trim()).filter(Boolean);const seen=new Set();const uniq=[];for(const x of list){const k=x.toUpperCase();if(seen.has(k))continue;seen.add(k);uniq.push(x)}$('barcodeCount').textContent=uniq.length;$('dupCount').textContent=Math.max(0,list.length-uniq.length);return uniq}
+function updateReady(){const list=parseBarcodes();$('run').disabled=busy||!prepared||list.length===0}
+async function loadMaterial(){const code=$('materialCode').value.trim().toUpperCase();if(!code){notice('warning','请先填料号','料号用于定位物料、BOM 与工艺路线。');$('materialCode').focus();return}$('loadMaterial').disabled=true;prepared=null;updateReady();notice('busy','正在读取物料配置',code);try{const data=await api('api/prepare?materialCode='+encodeURIComponent(code));prepared=data;$('materialSummary').classList.remove('hidden');$('optionRow').classList.remove('hidden');$('sMaterial').textContent=data.material.materialCode+' · '+data.material.materialName;$('sSpec').textContent=data.material.materialSpec||'—';$('sBom').textContent=(data.boms.length?data.boms[0].bomCode:'—')+' · '+(data.subMaterialCount||0)+' 项';$('sRoute').textContent=(data.routes.length?data.routes[0].routeCode+' '+data.routes[0].routeName:'—');$('bom').innerHTML=data.boms.map(b=>`<option value="${b.id}">${esc(b.bomCode)} · v${esc(b.bomVer||'1')}${b.isLatest?'（最新）':''}</option>`).join('');if(data.defaultBomId)$('bom').value=data.defaultBomId;$('process').innerHTML=data.processes.map(p=>`<option value="${esc(p.processCode)}">${esc(p.processCode)} · ${esc(p.processName)}</option>`).join('');if(data.defaultProcessCode)$('process').value=data.defaultProcessCode;$('line').innerHTML=data.lines.map(l=>`<option value="${l.id}">${esc(l.lineCode)} · ${esc(l.lineName)}</option>`).join('');if(data.defaultLineId)$('line').value=data.defaultLineId;notice('success','配置已就绪',`${data.material.materialName} · ${data.processes.length} 道工序 · ${data.lines.length} 条产线`)}catch(error){notice('error','读取失败',error.message)}finally{$('loadMaterial').disabled=false;updateReady()}}
+let importedCodes=[];
+window.workbenchSuccessCodes=()=>importedCodes;
+function confirmedImports(list,data){
+  const failed=new Set((data.failures||[]).map(x=>x.barcode).filter(Boolean));
+  const ok=list.filter(code=>!failed.has(code));
+  return failed.size===data.failed && ok.length===data.success ? ok : [];
+}
+async function run(){const list=parseBarcodes();if(!prepared||!list.length)return;importedCodes=[];busy=true;updateReady();$('resultCard').classList.add('hidden');$('failureBlock').classList.add('hidden');notice('busy','正在执行：建单 → 下达 → 导入',`共 ${list.length} 个条码，导入耗时随行数增加，请勿关闭页面。`);try{const data=await post('api/run',{materialCode:prepared.material.materialCode,barcodes:list,bomId:Number($('bom').value)||0,routeId:prepared.defaultRouteId,processCode:$('process').value,lineId:Number($('line').value)||0,remark:$('remark').value.trim(),existingWoNo:$('existingWoNo').value.trim()});importedCodes=confirmedImports(list,data);lastResult=data;renderResult(data);window.queueFinish?.(list.map(code=>({code,status:importedCodes.includes(code)?"success":"unknown",message:data.woNo})));notice(data.failed>0?'warning':'success',data.failed>0?`导入完成，${data.failed} 行失败`:'导入完成',`工单 ${data.woNo} · 成功 ${data.success} 行`)}catch(error){notice('error','执行失败',error.message)}finally{busy=false;updateReady()}}
+function renderResult(data){$('resultCard').classList.remove('hidden');$('rWoNo').textContent=data.woNo||'—';$('rQty').textContent=data.planQty||'—';$('rImport').textContent=`成功 ${data.success} · 失败 ${data.failed}`;$('rDuration').textContent=(data.durationMs/1000).toFixed(1)+' 秒';$('steps').innerHTML=(data.steps||[]).map(s=>`<li>${esc(s)}</li>`).join('');const fails=data.failures||[];if(fails.length){$('failureBlock').classList.remove('hidden');$('copyFailures').classList.remove('hidden');$('failureRows').innerHTML=fails.map(f=>`<tr><td>${f.row}</td><td class="barcode">${esc(f.barcode||'—')}</td><td>${esc(f.reason||'')}</td></tr>`).join('')}else{$('copyFailures').classList.add('hidden')}}
+function copyText(text){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text);return new Promise((res,rej)=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')?res():rej(Error('复制失败'))}catch(e){rej(e)}finally{document.body.removeChild(ta)}})}
+$('loadMaterial').onclick=loadMaterial;
+$('materialCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();loadMaterial()}};
+$('barcodes').oninput=updateReady;
+$('run').onclick=run;
+$('clear').onclick=()=>{if(busy)return;$('barcodes').value='';$('remark').value='';$('existingWoNo').value='';lastResult=null;importedCodes=[];$('resultCard').classList.add('hidden');updateReady();notice('idle','已清空',prepared?'可直接粘贴下一批条码。':'先读取料号。')};
+$('copyResult').onclick=()=>{if(!lastResult)return;const text=`条码补建工单结果｜${new Date().toLocaleString('zh-CN')}\n工单号：${lastResult.woNo}\n计划数量：${lastResult.planQty}\n导入：成功 ${lastResult.success} 行，失败 ${lastResult.failed} 行\n`+(lastResult.failures||[]).map(f=>`第${f.row}行 ${f.barcode||''} ${f.reason}`).join('\n');copyText(text).then(()=>notice('success','已复制结果',lastResult.woNo)).catch(e=>notice('error','复制失败',e.message))};
+$('copyFailures').onclick=()=>{if(!lastResult)return;const list=(lastResult.failures||[]).map(f=>`${f.barcode||'第'+f.row+'行'}\t${f.reason||''}`).join('\n');if(!list)return;copyText(list).then(()=>notice('success','已复制失败清单',`${(lastResult.failures||[]).length} 条`)).catch(e=>notice('error','复制失败',e.message))};
+updateReady();
+</script>
+</body>
+</html>

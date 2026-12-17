@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>翻译管理</title>
+<link rel="stylesheet" href="/assets/tokens.css">
+<style>
+body{margin:0;background:var(--wb-bg);color:var(--wb-ink);font:14px/1.6 var(--wb-sans)}
+main{max-width:1450px;margin:auto;padding:20px;display:grid;gap:12px}
+.controls,.catalog,.add-term{background:white;border:1px solid var(--wb-line);border-radius:8px;padding:14px}
+.controls,.controls label,.actions,.pager,.add-term form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls{justify-content:space-between}
+input,select,button{box-sizing:border-box;font:inherit;color:inherit;padding:6px 9px;border:1px solid var(--wb-line);border-radius:5px;background:#fff}
+button{cursor:pointer;background:#edf3fb}
+button:disabled{opacity:.55;cursor:default}
+.catalog{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:730px;text-align:left;table-layout:fixed}
+th,td{padding:9px;overflow-wrap:anywhere;border-bottom:1px solid var(--wb-line-soft);vertical-align:middle}
+th{background:var(--wb-surface-2)}
+th:nth-child(3){width:34%}
+th:last-child{width:155px}
+td input{width:100%}
+.pager{margin-top:10px;justify-content:flex-end}
+output{display:block;min-height:1.4em}
+summary{cursor:pointer}
+.add-term form{margin-top:10px}
+</style>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/translation-management.js" defer></script>
+</head>
+<body>
+<main>
+  <div class="controls">
+    <div class="actions">
+      <label>编辑语言 <select id="locale" data-no-i18n></select></label>
+      <label>搜索 <input id="search" type="search" placeholder="搜索原文或译文"></label>
+      <label>范围 <select id="filter"><option value="all">全部词条</option><option value="custom">自定义</option><option value="missing">缺少译文</option></select></label>
+    </div>
+    <div class="actions">
+      <button id="back" type="button" hidden>返回上一页</button>
+      <button id="export" type="button">导出 JSON</button>
+      <button id="import" type="button">导入 JSON</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <details class="add-term">
+    <summary>新增词条或语言</summary>
+    <form id="new-term">
+      <label>原文 <input name="source" required></label>
+      <label>译文 <input name="translation" required></label>
+      <button type="submit">保存词条</button>
+    </form>
+    <form id="new-language">
+      <label>语言代码 <input name="code" placeholder="en-US" required></label>
+      <label>语言名称 <input name="label" placeholder="English" required></label>
+      <button type="submit">添加语言</button>
+    </form>
+  </details>
+  <output id="message" role="status"></output>
+  <section class="catalog" aria-label="翻译词条">
+    <table>
+      <thead><tr><th>原文</th><th>默认译文</th><th>自定义译文</th><th>操作</th></tr></thead>
+      <tbody id="terms"></tbody>
+    </table>
+    <div class="pager">
+      <span id="summary"></span>
+      <button id="prev" type="button">上一页</button>
+      <button id="next" type="button">下一页</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

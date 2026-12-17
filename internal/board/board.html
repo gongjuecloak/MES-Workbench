@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMOM 生产看板</title>
+<style>
+/* 色值与尺寸对齐工作台 web/tokens.css，此处内联是为了让本文件可以单独拷走使用。
+   改动时请与 tokens.css 保持同源：品牌 teal #0f766e，底色 #eff8f7。 */
+:root{
+  --wb-bg:#eff8f7; --wb-surface:#fff; --wb-surface-2:#f7fcfb;
+  --wb-ink:#12302d; --wb-muted:#4f6b68; --wb-subtle:#6d8985;
+  --wb-line:#cfe5e2; --wb-line-soft:#e4f1ef;
+  --wb-brand:#0f766e; --wb-brand-dark:#0b5f59; --wb-brand-soft:#dff3f0;
+  --wb-danger:#b42318; --wb-danger-soft:#fdf1f0;
+  --wb-ok:#15803d; --wb-ok-soft:#effaf5;
+  --wb-warn:#b45309; --wb-warn-soft:#fdf6ec;
+  --r:8px; --r-lg:12px;
+  --sh:0 1px 2px rgba(15,23,42,.05); --sh-lg:0 12px 32px rgba(20,66,61,.14);
+  --sans:-apple-system,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--wb-bg); color:var(--wb-ink); font-family:var(--sans);
+  font-size:13px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+.num{font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:-.01em}
+.wrap{max-width:1440px; margin:0 auto; padding:20px 24px 48px}
+
+/* ---------- 顶部 ---------- */
+.head{display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap; margin-bottom:16px}
+.head h1{margin:0; font-size:21px; font-weight:600; letter-spacing:.01em}
+.head .sub{margin:4px 0 0; color:var(--wb-muted); font-size:12px}
+.head-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.pill{
+  display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px;
+  border-radius:999px; border:1px solid var(--wb-line); background:var(--wb-surface);
+  font-size:12px; color:var(--wb-muted); white-space:nowrap;
+}
+.pill i{width:7px; height:7px; border-radius:50%; background:var(--wb-ok); flex:none; display:block}
+.pill.stale i{background:var(--wb-warn)}
+.pill.dead i{background:var(--wb-danger)}
+.pill.dead{color:var(--wb-danger); border-color:#f2cfcb; background:var(--wb-danger-soft)}
+select{
+  height:32px; padding:0 10px; border-radius:var(--r); border:1px solid var(--wb-line);
+  background:var(--wb-surface); color:var(--wb-ink); font-family:var(--sans); font-size:12px; cursor:pointer;
+}
+select:focus{outline:2px solid var(--wb-brand-soft); outline-offset:1px}
+button.ghost{
+  height:32px; padding:0 12px; border-radius:var(--r); border:1px solid var(--wb-line);
+  background:var(--wb-surface); color:var(--wb-ink); font-family:var(--sans);
+  font-size:12px; cursor:pointer; transition:background .15s;
+}
+button.ghost:hover{background:var(--wb-surface-2)}
+button.ghost:active{background:var(--wb-brand-soft)}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:var(--wb-surface); border:1px solid var(--wb-line);
+  border-radius:var(--r-lg); box-shadow:var(--sh); overflow:hidden;
+}
+.card-head{
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  padding:12px 16px; border-bottom:1px solid var(--wb-line-soft);
+}
+.card-head h2{margin:0; font-size:15px; font-weight:600}
+.card-head .note{font-size:11px; color:var(--wb-subtle)}
+.card-body{padding:14px 16px}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:12px}
+.kpi{padding:14px 16px 12px; display:flex; flex-direction:column; gap:2px}
+.kpi .k{font-size:11px; color:var(--wb-muted); letter-spacing:.02em}
+.kpi .v{font-size:27px; font-weight:600; line-height:1.15}
+.kpi .m{font-size:11px; color:var(--wb-subtle)}
+.kpi.accent{background:linear-gradient(180deg,var(--wb-brand-soft),#fff 70%)}
+.kpi.accent .v{color:var(--wb-brand-dark)}
+.kpi.warnv .v{color:var(--wb-warn)}
+.kpi.badv .v{color:var(--wb-danger)}
+.kpi .v small{font-size:12px; font-weight:400; color:var(--wb-muted); margin-left:3px}
+
+/* ---------- 网格 ---------- */
+.grid2{display:grid; grid-template-columns:1.35fr 1fr; gap:12px; margin-bottom:12px}
+@media (max-width:1080px){ .kpis{grid-template-columns:repeat(2,1fr)} .grid2{grid-template-columns:1fr} }
+
+/* ---------- 条形列表 ---------- */
+.bars{display:flex; flex-direction:column; gap:1px}
+.bar{display:grid; grid-template-columns:minmax(88px,132px) 1fr auto; align-items:center; gap:10px; padding:5px 0}
+.bar .lbl{
+  font-size:12px; color:var(--wb-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.bar .lbl em{display:block; font-family:var(--mono); font-size:10px; color:var(--wb-subtle); font-style:normal}
+.bar .track{height:8px; border-radius:999px; background:var(--wb-line-soft); overflow:hidden}
+.bar .fill{height:100%; border-radius:999px; background:var(--wb-brand); transition:width .35s ease}
+.bar .fill.alt{background:#0e7490}
+.bar .fill.unk{background:transparent; border:1px dashed var(--wb-subtle)}
+.bar .val{font-size:12px; min-width:62px; text-align:right; color:var(--wb-ink)}
+.bar.unknown .lbl{color:var(--wb-subtle)}
+.bar.unknown .val{color:var(--wb-subtle)}
+
+/* ---------- 趋势 ---------- */
+.trend{display:flex; align-items:flex-end; gap:6px; height:112px; padding-top:8px}
+.trend .col{flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; min-width:0}
+.trend .stack{width:100%; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; height:84px}
+.trend .b{border-radius:3px 3px 0 0; min-height:2px; transition:height .35s ease}
+.trend .b.out{background:var(--wb-brand)}
+.trend .b.in{background:#0e7490; opacity:.62}
+.trend .day{font-size:10px; color:var(--wb-subtle); font-family:var(--mono); white-space:nowrap}
+.trend .col.sel .day{color:var(--wb-brand-dark); font-weight:600}
+.trend .col.sel .b.out{box-shadow:0 0 0 1.5px var(--wb-brand-dark)}
+.legend{display:flex; gap:14px; font-size:11px; color:var(--wb-muted); margin-top:10px; flex-wrap:wrap}
+.legend i{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:1px}
+
+/* ---------- 表格 ---------- */
+.tablewrap{max-height:340px; overflow:auto}
+table{width:100%; border-collapse:collapse; font-size:12px}
+thead th{
+  position:sticky; top:0; z-index:1; background:var(--wb-surface-2);
+  text-align:left; font-weight:600; color:var(--wb-muted); font-size:11px;
+  padding:8px 12px; border-bottom:1px solid var(--wb-line); white-space:nowrap;
+}
+tbody td{padding:7px 12px; border-bottom:1px solid var(--wb-line-soft); white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--wb-surface-2)}
+td.r,th.r{text-align:right}
+td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.tag{display:inline-block; padding:1px 7px; border-radius:999px; font-size:10px; line-height:16px}
+.tag.ok{background:var(--wb-ok-soft); color:var(--wb-ok)}
+.tag.ng{background:var(--wb-danger-soft); color:var(--wb-danger)}
+.tag.wait{background:var(--wb-warn-soft); color:var(--wb-warn)}
+.tag.mute{background:var(--wb-line-soft); color:var(--wb-subtle)}
+.empty{padding:28px 12px; text-align:center; color:var(--wb-subtle); font-size:12px}
+
+/* ---------- 状态条 ---------- */
+.banner{
+  display:none; align-items:flex-start; gap:10px; padding:10px 14px; margin-bottom:12px;
+  border-radius:var(--r); border:1px solid #f2d9b8; background:var(--wb-warn-soft);
+  color:#7a4a08; font-size:12px;
+}
+.banner.show{display:flex}
+.banner b{font-weight:600}
+.banner.dead{border-color:#f2cfcb; background:var(--wb-danger-soft); color:var(--wb-danger)}
+.foot{margin-top:20px; font-size:11px; color:var(--wb-subtle); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <h1>SMOM 生产看板</h1>
+      <p class="sub">在制快照 · 拨出接收 · 制程检验　|　数据源 <span class="num" id="srcHost">—</span> (tenant <span id="srcTenant">—</span>)</p>
+    </div>
+    <div class="head-right">
+      <span class="pill" id="fresh"><i></i><span id="freshText">等待数据</span></span>
+      <label class="pill" for="dayPick" style="padding-right:6px">
+        日期
+        <select id="dayPick" style="border:none;background:transparent;padding:0 4px 0 0;height:auto"></select>
+      </label>
+      <button class="ghost" id="btnRefresh" type="button">立即刷新</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"><b id="bannerTitle">提示</b><span id="bannerText"></span></div>
+
+  <section class="kpis">
+    <div class="card kpi accent">
+      <span class="k">在制总数（当前）</span>
+      <span class="v num" id="kWip">—</span>
+      <span class="m">按条码去重，取最后一条流转记录</span>
+    </div>
+    <div class="card kpi">
+      <span class="k">拨出数量</span>
+      <span class="v num" id="kOut">—</span>
+      <span class="m" id="kOutM">—</span>
+    </div>
+    <div class="card kpi">
+      <span class="k">接收数量</span>
+      <span class="v num" id="kIn">—</span>
+      <span class="m" id="kInM">—</span>
+    </div>
+    <div class="card kpi warnv">
+      <span class="k">待接收（至今）</span>
+      <span class="v num" id="kPend">—</span>
+      <span class="m">拨出后尚未确认接收</span>
+    </div>
+    <div class="card kpi">
+      <span class="k">制程检验量</span>
+      <span class="v num" id="kInsp">—</span>
+      <span class="m" id="kInspM">—</span>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <h2>工序分布</h2>
+        <span class="note">在制为当前值，拨出/接收/检验随日期切换</span>
+      </div>
+      <div class="card-body" style="padding-top:10px">
+        <div class="bars" id="stageBars"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>在制型号分布</h2>
+        <span class="note" id="matNote">当前在制</span>
+      </div>
+      <div class="card-body" style="padding-top:10px">
+        <div class="bars" id="matBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:12px">
+    <div class="card-head">
+      <h2>近 <span id="trendDays">7</span> 天趋势</h2>
+      <span class="note">点击柱子切换日期</span>
+    </div>
+    <div class="card-body">
+      <div class="trend" id="trend"></div>
+      <div class="legend">
+        <span><i style="background:var(--wb-brand)"></i>拨出</span>
+        <span><i style="background:#0e7490;opacity:.62"></i>接收</span>
+        <span style="margin-left:auto" id="trendRange"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid2" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <div class="card-head">
+        <h2>拨出接收明细</h2>
+        <span class="note" id="transNote">近 3 天</span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>时间</th><th>拨出工序</th><th>接收工序</th>
+            <th class="r">数量</th><th class="r">接收</th><th>状态</th><th>操作人</th>
+          </tr></thead>
+          <tbody id="transBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>制程检验明细</h2>
+        <span class="note" id="inspNote">近 3 天</span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>时间</th><th>工序</th><th class="r">检验</th>
+            <th class="r">合格</th><th class="r">不合格</th><th>结论</th><th>检验员</th>
+          </tr></thead>
+          <tbody id="inspBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>数据生成 <span class="num" id="genAt">—</span>　采集耗时 <span class="num" id="genCost">—</span></span>
+    <span>页面每 60 秒自动读取一次数据文件</span>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   数据加载：动态插入 <script src="data.js?t=...">。
+   file:// 下 fetch/json 会被判跨域，script 标签不受此限，
+   所以看板不依赖任何本地服务器。
+   ============================================================ */
+(function(){
+  'use strict';
+
+  var INTERVAL = 60000;          // 自动刷新间隔
+  var STALE_MIN = 10;            // 超过这么久没更新就提示
+  var state = { data: null, day: null, timer: null, loading: false, lastOk: 0 };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n){
+    if (n === null || n === undefined) return '—';
+    return Number(n).toLocaleString('zh-CN');
+  };
+  var pct = function(a, b){ return b > 0 ? (a / b * 100) : null; };
+
+  /* ---------- 加载 ---------- */
+  function load(){
+    if (state.loading) return;
+    state.loading = true;
+    var old = document.getElementById('boardData');
+    if (old) old.parentNode.removeChild(old);
+    var s = document.createElement('script');
+    s.id = 'boardData';
+    s.src = 'data.js?t=' + Date.now();
+    s.onload = function(){ state.loading = false; onData(); };
+    s.onerror = function(){
+      state.loading = false;
+      showBanner('dead', '读不到数据文件',
+        '找不到同目录下的 data.js。请确认采集器已运行过，且本页面与 data.js 在同一文件夹。');
+      setFresh('dead', '无数据');
+    };
+    document.head.appendChild(s);
+  }
+
+  function onData(){
+    var d = window.MES_BOARD;
+    if (!d || !d.dates || !d.dates.length){
+      showBanner('dead', '数据文件为空', 'data.js 里没有 MES_BOARD 数据，请检查采集器日志。');
+      setFresh('dead', '无数据');
+      return;
+    }
+    state.data = d;
+    state.lastOk = Date.now();
+    hideBanner();
+
+    $('srcHost').textContent = d.host || '—';
+    $('srcTenant').textContent = d.tenant || '—';
+    $('genAt').textContent = d.generatedAt || '—';
+    $('genCost').textContent = (d.collectedMs != null ? (d.collectedMs/1000).toFixed(1) + ' 秒' : '—');
+    $('trendDays').textContent = d.days || d.dates.length;
+
+    // 保留用户选的日期，不存在则退回最后一天
+    var days = d.dates;
+    if (!state.day || days.indexOf(state.day) < 0) state.day = days[days.length - 1];
+
+    buildDayPicker(days);
+    render();
+
+    if (d.warnings && d.warnings.length){
+      showBanner('warn', '部分数据未取到', d.warnings.join('；') + '　其余指标仍可参考。');
+    }
+    setFresh('ok', '数据 ' + (d.generatedAt || '').slice(11, 16) + ' 更新');
+  }
+
+  function setFresh(kind, text){
+    var el = $('fresh');
+    el.className = 'pill' + (kind === 'ok' ? '' : ' ' + kind);
+    $('freshText').textContent = text;
+  }
+
+  function showBanner(kind, title, text){
+    var b = $('banner');
+    b.className = 'banner show' + (kind === 'dead' ? ' dead' : '');
+    $('bannerTitle').textContent = title;
+    $('bannerText').textContent = text;
+  }
+  function hideBanner(){ $('banner').className = 'banner'; }
+
+  /* ---------- 日期选择 ---------- */
+  function buildDayPicker(days){
+    var sel = $('dayPick');
+    var sig = days.join(',');
+    if (sel.dataset.sig === sig && sel.options.length){
+      sel.value = state.day;
+      return;
+    }
+    sel.innerHTML = '';
+    for (var i = days.length - 1; i >= 0; i--){
+      var o = document.createElement('option');
+      o.value = days[i];
+      var isToday = i === days.length - 1;
+      o.textContent = days[i].slice(5) + (isToday ? '（今天）' : '');
+      sel.appendChild(o);
+    }
+    sel.dataset.sig = sig;
+    sel.value = state.day;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    var d = state.data;
+    if (!d) return;
+    var day = d.daily[state.day] || { date: state.day, stages: [] };
+    var snap = d.snapshot || { stages: [], materials: [], wipTotal: 0 };
+
+    // KPI
+    $('kWip').textContent = fmt(snap.wipTotal);
+    $('kOut').textContent = fmt(day.outQty);
+    $('kOutM').textContent = fmt(day.outRows) + ' 笔拨出单';
+    $('kIn').textContent = fmt(day.inQty);
+    var inRate = pct(day.inQty, day.outQty);
+    $('kInM').textContent = fmt(day.inRows) + ' 笔已接收' + (inRate != null ? '　接收率 ' + inRate.toFixed(0) + '%' : '');
+
+    var pend = 0;
+    for (var i = 0; i < snap.stages.length; i++) pend += snap.stages[i].pending;
+    $('kPend').textContent = fmt(pend);
+
+    $('kInsp').textContent = fmt(day.inspectQty);
+    var okRate = pct(day.okQty, day.inspectQty);
+    $('kInspM').textContent = fmt(day.inspectTasks) + ' 笔任务' +
+      (okRate != null ? '　合格率 ' + okRate.toFixed(1) + '%' : '');
+
+    renderStages(snap.stages, day.stages);
+    renderMaterials(snap.materials);
+    renderTrend(d.dates, d.daily);
+    renderTransfers(d.transfers, state.day);
+    renderInspections(d.inspections, state.day);
+  }
+
+  function renderStages(snapStages, dayStages){
+    var box = $('stageBars');
+    box.innerHTML = '';
+    if (!snapStages || !snapStages.length){
+      box.innerHTML = '<div class="empty">没有工序在制数据</div>';
+      return;
+    }
+    var evMap = {};
+    (dayStages || []).forEach(function(s){ evMap[s.code] = s; });
+
+    var max = 0;
+    snapStages.forEach(function(s){ if (s.wip > max) max = s.wip; });
+
+    // 只展示在制前 14 个工序，其余折叠成一行统计，避免长尾淹没主线
+    var LIMIT = 14;
+    var shown = snapStages.slice(0, LIMIT);
+    var rest = snapStages.slice(LIMIT);
+
+    shown.forEach(function(s){
+      var ev = evMap[s.code] || { out: 0, in: 0, inspect: 0 };
+      box.appendChild(barRow(s.code, s.name, s.wip, max, s.unknown, ev));
+    });
+
+    if (rest.length){
+      var sumWip = 0, sumOut = 0, sumIn = 0, sumInsp = 0;
+      rest.forEach(function(s){
+        var ev = evMap[s.code] || { out: 0, in: 0, inspect: 0 };
+        sumWip += s.wip; sumOut += ev.out; sumIn += ev.in; sumInsp += ev.inspect;
+      });
+      box.appendChild(barRow('', '其余 ' + rest.length + ' 个工序', sumWip, max, false,
+        { out: sumOut, in: sumIn, inspect: sumInsp }));
+    }
+  }
+
+  function barRow(code, name, wip, max, unknown, ev){
+    var row = document.createElement('div');
+    row.className = 'bar' + (unknown ? ' unknown' : '');
+
+    var lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.title = (name || code) + (code ? '（' + code + '）' : '');
+    lbl.appendChild(document.createTextNode(name || code || '—'));
+    if (code){
+      var em = document.createElement('em');
+      em.textContent = code;
+      lbl.appendChild(em);
+    }
+
+    var track = document.createElement('div');
+    track.className = 'track';
+    var fill = document.createElement('div');
+    fill.className = 'fill' + (unknown ? ' unk' : '');
+    fill.style.width = (max > 0 ? Math.max(1.5, wip / max * 100) : 0) + '%';
+    track.appendChild(fill);
+
+    var val = document.createElement('div');
+    val.className = 'val num';
+    val.textContent = fmt(wip);
+    if (ev && (ev.out || ev.in || ev.inspect)){
+      val.title = '拨出 ' + fmt(ev.out) + '　接收 ' + fmt(ev.in) + '　检验 ' + fmt(ev.inspect);
+    }
+
+    row.appendChild(lbl); row.appendChild(track); row.appendChild(val);
+    return row;
+  }
+
+  function renderMaterials(list){
+    var box = $('matBars');
+    box.innerHTML = '';
+    if (!list || !list.length){
+      box.innerHTML = '<div class="empty">没有在制型号数据</div>';
+      return;
+    }
+    var max = 0;
+    list.forEach(function(m){ if (m.qty > max) max = m.qty; });
+    list.forEach(function(m){
+      var row = document.createElement('div');
+      row.className = 'bar';
+      var lbl = document.createElement('div');
+      lbl.className = 'lbl';
+      lbl.title = m.code + (m.name ? '　' + m.name : '');
+      lbl.appendChild(document.createTextNode(m.name || m.code));
+      var em = document.createElement('em');
+      em.textContent = m.code;
+      lbl.appendChild(em);
+      var track = document.createElement('div');
+      track.className = 'track';
+      var fill = document.createElement('div');
+      fill.className = 'fill alt';
+      fill.style.width = (max > 0 ? Math.max(1.5, m.qty / max * 100) : 0) + '%';
+      track.appendChild(fill);
+      var val = document.createElement('div');
+      val.className = 'val num';
+      val.textContent = fmt(m.qty);
+      row.appendChild(lbl); row.appendChild(track); row.appendChild(val);
+      box.appendChild(row);
+    });
+  }
+
+  function renderTrend(dates, daily){
+    var box = $('trend');
+    box.innerHTML = '';
+    var max = 0;
+    dates.forEach(function(dt){
+      var d = daily[dt] || {};
+      if (d.outQty > max) max = d.outQty;
+      if (d.inQty > max) max = d.inQty;
+    });
+    if (max <= 0) max = 1;
+    var H = 84;
+
+    dates.forEach(function(dt){
+      var d = daily[dt] || { outQty: 0, inQty: 0 };
+      var col = document.createElement('div');
+      col.className = 'col' + (dt === state.day ? ' sel' : '');
+      col.title = dt + '　拨出 ' + fmt(d.outQty) + '　接收 ' + fmt(d.inQty) + '　检验 ' + fmt(d.inspectQty);
+      col.style.cursor = 'pointer';
+
+      var stack = document.createElement('div');
+      stack.className = 'stack';
+      var bIn = document.createElement('div');
+      bIn.className = 'b in';
+      bIn.style.height = Math.max(d.inQty > 0 ? 2 : 0, d.inQty / max * H) + 'px';
+      var bOut = document.createElement('div');
+      bOut.className = 'b out';
+      bOut.style.height = Math.max(d.outQty > 0 ? 2 : 0, d.outQty / max * H) + 'px';
+      stack.appendChild(bIn); stack.appendChild(bOut);
+
+      var lab = document.createElement('div');
+      lab.className = 'day';
+      lab.textContent = dt.slice(5);
+
+      col.appendChild(stack); col.appendChild(lab);
+      col.addEventListener('click', function(){
+        state.day = dt;
+        $('dayPick').value = dt;
+        render();
+      });
+      box.appendChild(col);
+    });
+
+    if (dates.length){
+      $('trendRange').textContent = dates[0] + ' ~ ' + dates[dates.length - 1];
+    }
+  }
+
+  function renderTransfers(list, day){
+    var body = $('transBody');
+    body.innerHTML = '';
+    var rows = (list || []).filter(function(t){ return t.date === day; });
+    $('transNote').textContent = day === state.data.dates[state.data.dates.length - 1]
+      ? '当日全部（最多 300 条）' : day + '（近 3 天窗口内）';
+
+    if (!rows.length){
+      body.innerHTML = '<tr><td colspan="7"><div class="empty">该日无拨出记录</div></td></tr>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    rows.forEach(function(t){
+      var tr = document.createElement('tr');
+      tr.appendChild(td(t.time, 'mono'));
+      tr.appendChild(td(t.fromName));
+      tr.appendChild(td(t.toName));
+      tr.appendChild(td(fmt(t.qty), 'mono r'));
+      tr.appendChild(td(t.recvTime ? fmt(t.recvQty) : '—', 'mono r'));
+      var stateTd = document.createElement('td');
+      var tag = document.createElement('span');
+      if (t.recvTime) { tag.className = 'tag ok'; tag.textContent = '已接收'; }
+      else { tag.className = 'tag wait'; tag.textContent = '待接收'; }
+      stateTd.appendChild(tag);
+      tr.appendChild(stateTd);
+      tr.appendChild(td(t.empName || '—'));
+      frag.appendChild(tr);
+    });
+    body.appendChild(frag);
+  }
+
+  function renderInspections(list, day){
+    var body = $('inspBody');
+    body.innerHTML = '';
+    var rows = (list || []).filter(function(t){ return t.date === day; });
+    $('inspNote').textContent = day === state.data.dates[state.data.dates.length - 1]
+      ? '当日全部（最多 200 条）' : day + '（近 3 天窗口内）';
+
+    if (!rows.length){
+      body.innerHTML = '<tr><td colspan="7"><div class="empty">该日无检验记录</div></td></tr>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    rows.forEach(function(t){
+      var tr = document.createElement('tr');
+      tr.appendChild(td(t.time, 'mono'));
+      tr.appendChild(td(t.processName));
+      tr.appendChild(td(fmt(t.inspectQty), 'mono r'));
+      tr.appendChild(td(fmt(t.qualedQty), 'mono r'));
+      var ng = document.createElement('td');
+      ng.className = 'mono r';
+      if (t.unqualedQty > 0){ ng.style.color = 'var(--wb-danger)'; ng.style.fontWeight = '600'; }
+      ng.textContent = fmt(t.unqualedQty);
+      tr.appendChild(ng);
+      var r = document.createElement('td');
+      var tag = document.createElement('span');
+      var isOk = String(t.result).toUpperCase().indexOf('NG') < 0 && String(t.result).toUpperCase() !== 'FAIL';
+      tag.className = 'tag ' + (isOk ? 'ok' : 'ng');
+      tag.textContent = t.result || (isOk ? 'OK' : 'NG');
+      r.appendChild(tag);
+      tr.appendChild(r);
+      tr.appendChild(td(t.empName || '—'));
+      frag.appendChild(tr);
+    });
+    body.appendChild(frag);
+  }
+
+  function td(text, cls){
+    var el = document.createElement('td');
+    if (cls) el.className = cls;
+    el.textContent = text;
+    return el;
+  }
+
+  /* ---------- 交互 ---------- */
+  $('dayPick').addEventListener('change', function(e){
+    state.day = e.target.value;
+    render();
+  });
+  $('btnRefresh').addEventListener('click', function(){
+    setFresh('ok', '正在读取…');
+    load();
+  });
+
+  /* ---------- 定时 ---------- */
+  state.timer = setInterval(load, INTERVAL);
+
+  // 每分钟检查一次数据新鲜度：采集器停了就让用户看到，而不是默默看着旧数
+  setInterval(function(){
+    var d = state.data;
+    if (!d || !d.generatedAt) return;
+    var t = new Date(String(d.generatedAt).replace(' ', 'T'));
+    if (isNaN(t.getTime())) return;
+    var mins = (Date.now() - t.getTime()) / 60000;
+    if (mins > STALE_MIN){
+      setFresh('stale', '数据已 ' + Math.round(mins) + ' 分钟未更新');
+      showBanner('warn', '数据可能已停更',
+        '数据生成于 ' + d.generatedAt + '，已超过 ' + STALE_MIN + ' 分钟没有更新。请检查采集器是否还在运行。');
+    }
+  }, 60000);
+
+  // 页面重新可见时立刻刷新一次（笔记本合盖回来、切回标签页）
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && Date.now() - state.lastOk > INTERVAL) load();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客户码关联</title>
+<script src="/assets/localization.js" defer></script>
+<link rel="stylesheet" href="/assets/tokens.css">
+<style>
+body{margin:0;background:var(--wb-bg);color:var(--wb-ink);font:14px/1.6 var(--wb-sans)}
+main{max-width:1250px;margin:auto;padding:20px;display:grid;gap:12px}
+section,form{background:white;border:1px solid var(--wb-line);border-radius:8px;padding:14px}
+label{display:block;font-weight:600;margin-bottom:8px}
+textarea{box-sizing:border-box;width:100%;padding:8px;font:inherit;border:1px solid var(--wb-line);border-radius:5px;resize:vertical}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;background:var(--wb-brand);color:white;border:0;border-radius:5px;padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.results{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:9px;border-bottom:1px solid var(--wb-line-soft)}
+th{background:var(--wb-surface-2)}
+td:first-child,td:nth-child(2){overflow-wrap:anywhere}
+</style>
+<script src="/assets/loading.js"></script>
+</head>
+<body>
+<main>
+<form id="batch">
+  <label for="pairs">厂内码与客户码</label>
+  <textarea id="pairs" rows="8" required spellcheck="false" placeholder="从 Excel 粘贴两列，第一列厂内码，第二列客户码。每行一对，最多 200 对。"></textarea>
+  <div class="actions">
+    <button id="preview" type="submit">预检</button>
+    <button id="apply" type="button" disabled>提交可关联条码</button>
+    <output id="notice" role="status"></output>
+  </div>
+</form>
+<section class="results" id="results" hidden>
+  <table>
+    <thead><tr><th>厂内码</th><th>客户码</th><th>状态</th><th>处理结果</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</section>
+</main>
+<script>
+window.workbenchSuccessCodes=()=>rows.filter(x=>x.status==='success').map(x=>x.serialNo);
+const $ = id => document.getElementById(id);
+let busy = false, previewId = '', rows = [];
+const labels = {ready:'可关联', invalid:'跳过', linked:'已关联', success:'关联成功', unknown:'待核对'};
+function controls() {
+  $('preview').disabled = $('pairs').disabled = busy;
+  $('apply').disabled = busy || !previewId || !rows.some(row => row.status === 'ready');
+}
+function render() {
+  $('rows').replaceChildren(...rows.map(row => {
+    const tr = document.createElement('tr');
+    for (const [index, value] of [row.serialNo, row.customerLabelNo, labels[row.status], row.message].entries()) {
+      const td = document.createElement('td');
+      if (index < 2) td.setAttribute('data-no-i18n', '');
+      td.textContent = value || '—';
+      tr.append(td);
+    }
+    return tr;
+  }));
+  $('results').hidden = !rows.length;
+  controls();
+}
+async function post(path, body) {
+  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || `请求失败（HTTP ${response.status}）`);
+  return data;
+}
+$('pairs').oninput = () => {previewId = ''; rows = []; $('notice').textContent = ''; render()};
+$('batch').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  let pairs;
+  try {
+    pairs = $('pairs').value.split(/\r?\n/).map((line,index) => {
+      if (!line.trim()) return null;
+      const columns = line.split(line.includes('\t') ? '\t' : /[,，]/).map(value => value.trim());
+      if (columns.length === 2 && columns[0] === '厂内码' && columns[1] === '客户码' && index === 0) return null;
+      if (columns.length !== 2 || !columns.every(Boolean)) throw Error(`第 ${index+1} 行应有厂内码和客户码两列`);
+      return {serialNo:columns[0], customerLabelNo:columns[1]};
+    }).filter(Boolean);
+    if (!pairs.length || pairs.length > 200) throw Error('每批请输入 1 至 200 对条码');
+  } catch (error) {$('notice').textContent = error.message; return}
+  busy = true;
+  previewId = '';
+  rows = [];
+  render();
+  $('notice').textContent = `正在预检 ${pairs.length} 对条码`;
+  try {
+    const data = await post('api/preview', {pairs});
+    previewId = data.previewId;
+    rows = data.rows; if(!rows.some(x=>x.status==='ready'))queueRows();
+    $('notice').textContent = `可关联 ${rows.filter(row => row.status === 'ready').length} 对，共 ${rows.length} 对`;
+  } catch (error) {$('notice').textContent = error.message}
+  finally {busy = false; render()}
+};
+function queueRows(){window.queueFinish?.(rows.map(x=>({code:x.serialNo+'\t'+x.customerLabelNo,status:x.status==='linked'?'skipped':x.status==='invalid'?'failed':x.status,message:x.message})))}
+$('apply').onclick = async () => {
+  if (busy || !previewId || !confirm('确认提交本批可关联的条码？')) return;
+  busy = true;
+  const id = previewId;
+  previewId = '';
+  controls();
+  $('notice').textContent = '正在逐条提交关联';
+  try {
+    rows = await post('api/apply', {previewId:id});queueRows();
+    $('notice').textContent = `关联成功 ${rows.filter(row => row.status === 'success').length} 对，待核对 ${rows.filter(row => row.status === 'unknown').length} 对`;
+  } catch (error) {
+    $('notice').textContent = `${error.message}
+请重新预检以核对当前绑定状态。`;
+  } finally {busy = false; render()}
+};
+</script>
+</body>
+</html>

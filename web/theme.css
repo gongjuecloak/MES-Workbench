@@ -1,0 +1,136 @@
+@import url("/assets/tokens.css");
+
+/* 业务助手子页与条码模块的统一样式。
+   这些页面自带 <style>，本文件在其后加载，用同等优先级覆盖成工作台的配色与控件规格；
+   不再使用成片的 !important——优先级靠加载顺序解决，需要例外时写更具体的选择器。 */
+
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--wb-bg);
+  color: var(--wb-ink);
+  font: 14px/1.6 var(--wb-sans);
+}
+
+/* 独立打开子页时显示的产品导航 */
+.workbench-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  height: 56px;
+  align-items: center;
+  gap: 22px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--wb-line);
+  background: var(--wb-surface);
+}
+.workbench-nav .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--wb-ink);
+  font-size: var(--wb-fs-base);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.workbench-nav .brand::before {
+  content: "W";
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: var(--wb-radius);
+  background: var(--wb-brand);
+  color: #fff;
+  font: 700 12px/1 var(--wb-sans);
+}
+.workbench-nav nav { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+.workbench-nav nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.workbench-nav nav a:hover { background: var(--wb-surface-2); color: var(--wb-ink); }
+.workbench-nav nav a.active { background: var(--wb-brand-soft); color: var(--wb-brand-dark); font-weight: 700; }
+
+/* 通用面 */
+.page { width: 100%; }
+.card, .panel {
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-surface);
+  box-shadow: none;
+}
+h1, h2, h3 { color: var(--wb-ink); letter-spacing: -.01em; }
+label { color: var(--wb-muted); }
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea {
+  border-color: var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--wb-focus);
+  box-shadow: 0 0 0 3px var(--wb-accent-soft);
+}
+button:focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 2px; }
+/* 全局按钮底色。条码模块自己的按钮类（quick-action / btn / choice 等）保留自己的样式，
+   用 :where 排除以保持 0,0,1 的优先级，避免压掉页面里的 .secondary / .danger。 */
+button:not(:where(.quick-action, .btn, .nav-item, .choice, .detail-tab, .pw-btn, .dashboard button, .shell-nav button, .session-action, .head-login, .nav-toggle, .nav-scrim, .task-pill, .guide-toggle)) {
+  border-radius: var(--wb-radius);
+  background: var(--wb-brand);
+  color: #fff;
+  font-family: var(--wb-sans);
+  cursor: pointer;
+}
+button:not(:where(.quick-action, .btn, .nav-item, .choice, .detail-tab, .pw-btn, .dashboard button, .shell-nav button, .session-action, .head-login, .nav-toggle, .nav-scrim, .task-pill, .guide-toggle)):where(:hover:not(:disabled)) { background: var(--wb-brand-dark); }
+button.secondary, .btn-ghost { border: 1px solid var(--wb-line); background: var(--wb-surface); color: var(--wb-muted); }
+button.secondary:hover:not(:disabled), .btn-ghost:hover { background: var(--wb-bg); color: var(--wb-brand-dark); }
+button.danger, .btn-danger { background: var(--wb-danger); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.ok, .state.ok { color: var(--wb-ok); }
+.error, .message.error { color: var(--wb-danger); }
+
+/* 条码模块内部导航跟随产品导航下移 */
+.workbench-nav + .app { min-height: calc(100vh - 56px); }
+.workbench-nav + .app .sidebar { top: 56px; height: calc(100vh - 56px); }
+.workbench-nav + .app .statusbar { top: 56px; }
+
+/* 嵌入工作台（iframe）后：不重复产品导航，工作面铺满 */
+html.embedded, html.embedded body { background: transparent; }
+html.embedded .workbench-nav { display: none; }
+html.embedded .page { max-width: none; margin: 0; padding: 20px 22px 28px; }
+html.embedded .workbench-nav + .app { min-height: 100vh; grid-template-columns: 196px minmax(0, 1fr); }
+html.embedded .workbench-nav + .app .sidebar { top: 0; height: 100vh; }
+html.embedded .workbench-nav + .app .statusbar { top: 0; }
+html.embedded .workbench-nav + .app .side-brand { display: none; }
+html.embedded .workbench-nav + .app .side-nav { padding-top: 16px; }
+
+/* 各业务助手共用的工作面 */
+html.embedded body { color: var(--wb-ink); }
+html.embedded .page { background: transparent; }
+html.embedded .card, html.embedded .panel { border-color: var(--wb-line); background: var(--wb-surface); }
+html.embedded h1 { margin-bottom: 4px; font-size: var(--wb-fs-xl); }
+html.embedded h2 { font-size: var(--wb-fs-md); }
+html.embedded .sub, html.embedded .note, html.embedded .help { color: var(--wb-muted); }
+html.embedded table { background: var(--wb-surface); }
+html.embedded th { background: var(--wb-bg); color: var(--wb-ink); }
+html.embedded th, html.embedded td { border-color: var(--wb-line-soft); }
+html.embedded .step, html.embedded .summary span { border-color: var(--wb-line); background: var(--wb-surface-2); }
+html.embedded pre {
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  background: var(--wb-ink);
+  color: var(--wb-brand-soft);
+}
+
+@media (max-width: 720px) {
+  .workbench-nav { gap: 10px; padding: 0 12px; }
+  .workbench-nav .brand span { display: none; }
+  .workbench-nav nav a { padding: 6px 8px; }
+  html.embedded .page { padding: 14px; }
+}

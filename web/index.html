@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MES 助手工作台</title>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="/cleaner/app.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<script src="/cleaner/app.js" defer></script>
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js"></script>
+<style>
+dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow:auto;border:none;border-radius:16px;padding:24px;color:#19334a;background:white;box-shadow:0 15px 60px #10283833;text-align:left;white-space:normal;font:14px/1.6 "Microsoft YaHei",sans-serif}
+.service-dialog::backdrop{background:#12283e66}
+#lanPanel{width:min(490px,94vw)}
+.service-head,.service-actions,.svc-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.service-dialog h2{font-size:19px;margin:0}
+.service-dialog p{color:#536981;margin:14px 0}
+.service-dialog :is(button,select){padding:7px 14px;border:1px solid #cfdce6;border-radius:8px;background:white;color:#254562;cursor:pointer}
+.service-dialog button:hover{background:#edf6f6}
+.service-dialog button:disabled{opacity:.45;cursor:default}
+#lanOn{background:#08766e;color:white}
+#lanOff{color:#a93431}
+.service-actions{justify-content:flex-end}
+#fleetRows,#lanInfo{user-select:text;overflow-wrap:anywhere;margin:16px 0;color:#08695e;white-space:pre-line}
+.svc-row,#lanInfo{padding:14px;background:#f3f8fa;border-radius:10px;margin:10px 0}
+.svc-row small{width:100%;color:#4d667b;font-size:13px}
+</style></head>
+<body>
+<div class="shell">
+  <aside class="shell-side" id="workbenchSidebar">
+    <div class="shell-brand"><div class="brand-mark">WB</div><div class="brand-copy"><b>MES 助手工作台</b><span>Operations Console</span></div></div>
+    <nav class="shell-nav" aria-label="助手导航">
+      <button type="button" class="module-link active" data-module="home" aria-current="page">总览</button>
+      <details class="shell-nav-group" data-group="0" name="workbench-navigation">
+        <summary>生产过站</summary>
+        <div class="nav-items">
+          <button type="button" class="module-link" data-module="report">完工报工</button>
+          <button type="button" class="module-link" data-module="molding">成型过站</button>
+          <button type="button" class="module-link" data-module="transfer">移转接收</button>
+          <button type="button" class="module-link" data-module="legacyTransfer">旧系统自助拨交</button>
+        </div>
+      </details>
+      <details class="shell-nav-group" data-group="1" name="workbench-navigation">
+        <summary>质检与返工</summary>
+        <div class="nav-items">
+          <button type="button" class="module-link" data-module="ipqc">IPQC 过站</button>
+          <button type="button" class="module-link" data-module="ncr">返工助手</button>
+        </div>
+      </details>
+      <details class="shell-nav-group" data-group="2" name="workbench-navigation">
+        <summary>条码与追溯</summary>
+        <div class="nav-items">
+          <button type="button" class="module-link" data-module="barcodeStatus">条码状态查询</button>
+          <button type="button" class="module-link" data-module="materialTrace">料号与上阶查询</button>
+          <button type="button" class="module-link" data-module="customerLabel">客户码关联</button>
+          <button type="button" class="module-link" data-module="flowCompare">流程卡对比</button>
+          <button type="button" class="module-link" data-module="cleaner">MES 条码修复</button>
+          <div id="cleanerSubnav" class="cleaner-subnav" hidden>
+          <button class="cleaner-view-link active" data-cleaner-view="home">条码概览</button>
+          <button class="cleaner-view-link" data-cleaner-view="repair">条码修复</button>
+          <button class="cleaner-view-link" data-cleaner-view="trace">条码追溯</button>
+          <button class="cleaner-view-link" data-cleaner-view="history">修复与恢复</button>
+          </div>
+          <button type="button" class="module-link" data-module="prefixSeq">流水号调整</button>
+        </div>
+      </details>
+      <details class="shell-nav-group" data-group="3" name="workbench-navigation">
+        <summary>工单与路线</summary>
+        <div class="nav-items">
+          <button type="button" class="module-link" data-module="mesconv">ERP 转 MES</button>
+          <button type="button" class="module-link" data-module="moldLink">模具关联产品</button>
+          <button type="button" class="module-link" data-module="upgrade">上阶工单</button>
+          <button type="button" class="module-link" data-module="wipImport">条码补建工单</button>
+          <button type="button" class="module-link" data-module="routeChange">工单路线变更</button>
+          <button type="button" class="module-link" data-module="route">路线批量保存</button>
+        </div>
+      </details>
+      <details class="shell-nav-group" data-group="4" name="workbench-navigation">
+        <summary>平台管理</summary>
+        <div class="nav-items">
+          <button type="button" class="module-link" data-module="faq" aria-controls="faqSubnav" aria-expanded="false">FAQ 知识库</button>
+          <div class="cleaner-subnav" id="faqSubnav" hidden>
+            <button data-faq-path="/">首页</button>
+            <button data-faq-path="/faq">问题库</button>
+            <button data-faq-path="/recent-changes">最近更新</button>
+            <button data-faq-path="/maintain">知识维护</button>
+            <button data-faq-path="/resources/attachments">附件库</button>
+            <button data-faq-path="/system">系统管理</button>
+          </div>
+          <button type="button" class="module-link" data-module="tasks" id="queueNav">任务队列 <span id="taskCount"></span></button>
+          <button type="button" class="module-link" data-module="settings">系统配置</button>
+          <button type="button" class="module-link" data-module="translations">翻译管理</button>
+          <button type="button" class="module-link" data-module="historyNotes" id="releaseHistory">更新日志</button>
+ <button type="button" class="module-link" data-module="logs">操作日志</button>
+          <button type="button" class="module-link" data-module="updates">在线更新 <span id="updateBadge" hidden>●</span></button>
+        </div>
+      </details>
+    </nav>
+    <div class="session-box">
+      <div class="session-line"><i id="sideDot" class="session-dot"></i><span id="sideState">SMOM 未登录</span></div>
+      <span id="sideDetail" class="session-detail">登录后可使用 SMOM 助手</span>
+      <button id="sideAction" class="session-action">登录 SMOM</button>
+    </div>
+  </aside>
+
+  <button type="button" class="nav-scrim" id="navScrim" aria-label="关闭菜单" tabindex="-1"></button>
+  <section class="workspace">
+    <header class="workspace-head">
+      <button type="button" class="nav-toggle" id="navToggle" aria-controls="workbenchSidebar" aria-expanded="false">菜单</button>
+      <div class="head-copy"><div id="crumb" class="crumb">WORKBENCH / OVERVIEW</div><h1 id="pageTitle">工作台总览</h1><p id="pageSubtitle">统一访问生产辅助工具与运行状态</p></div>
+      <div class="head-right">
+        <button id="operationGuideToggle" class="guide-toggle" type="button" aria-controls="operationGuide" aria-expanded="false" hidden>操作指引</button>
+        <button id="openFAQ" class="guide-toggle" type="button" hidden>独立窗口打开</button>
+        <button id="copyModuleSuccess" class="guide-toggle" type="button" hidden>复制成功条码</button>
+        <button id="exportModuleResult" class="guide-toggle" type="button" hidden>导出结果</button>
+        <div id="workbench-language" class="workbench-language"></div>
+        <button id="fleetButton" class="head-login" hidden>在线服务</button>
+        
+<dialog id="fleetPanel" class="service-dialog" aria-labelledby="fleetTitle">
+<div class="service-head"><h2 id="fleetTitle">在线服务</h2><button id="fleetClose">关闭</button></div>
+<p>每 15 秒刷新 · 显示近两分钟访问账号 · 60 秒未响应的主机自动隐藏</p>
+<div id="fleetRows" aria-live="polite"></div>
+<p>新版存放在「更新文件 / 版本号」目录。保存编辑并等任务结束后，从托盘退出再切换版本。局域网分享需重新开启。</p>
+</dialog>
+<button id="lanButton" class="head-login" hidden>局域网访问</button>
+<dialog id="lanPanel" class="service-dialog" aria-labelledby="lanTitle">
+<div class="service-head"><h2 id="lanTitle">局域网访问</h2><button id="lanClose">关闭</button></div>
+<p>仅在可信内网开启。HTTP 明文传输登录和业务数据，退出工作台后停止分享。</p>
+<label>主机地址 <select id="lanIP"></select></label>
+<div id="lanInfo" aria-live="polite"></div>
+<div class="service-actions"><button id="lanOn">开启分享</button><button id="lanOff">停止分享</button></div>
+</dialog>
+<button id="desktopShortcut" class="head-login" type="button" hidden>创建桌面快捷方式</button>
+        <button id="taskPill" class="task-pill" type="button" hidden><i></i><span></span></button>
+        <span id="headStatus" class="status-pill"><i></i><span>SMOM 未登录</span></span>
+        <button id="headAction" class="head-login" type="button">登录</button>
+      </div>
+    </header>
+    <section id="operationGuide" class="operation-guide" aria-labelledby="operationGuideTitle" hidden>
+      <div class="guide-heading">
+        <h2 id="operationGuideTitle" data-no-i18n></h2>
+        <button id="operationGuideClose" class="guide-toggle" type="button">收起</button>
+      </div>
+      <p id="operationGuidePurpose" data-no-i18n></p>
+      <p><strong>操作前准备</strong><span id="operationGuidePrepare" data-no-i18n></span></p>
+      <ol id="operationGuideSteps" data-no-i18n></ol>
+    </section>
+    <div class="stage" id="stage">
+      <main id="dashboard" class="dashboard">
+        <div class="dash-inner">
+          <section class="overview-band" aria-labelledby="overviewHeading">
+            <header class="home-head">
+              <h2 id="overviewHeading">工作概览</h2>
+              <p>搜索助手，或将常用工具固定到首页。</p>
+            </header>
+            <div class="home-stats">
+              <div class="home-stat"><span>可用助手</span><strong id="assistantCount"></strong></div>
+              <div class="home-stat"><span>已收藏</span><strong id="favoriteCount"></strong></div>
+              <div class="home-stat"><span>登录环境</span><strong id="overviewEnvironment"></strong></div>
+            </div>
+          </section>
+          <div class="home-grid">
+            <section class="tool-library" aria-label="助手目录">
+              <div class="block-head"><h3>常用入口</h3></div>
+              <ul class="hub-grid" id="quickGrid"></ul>
+              <p id="favoritesEmpty" class="library-empty" hidden>点击助手旁的星标，即可固定到常用入口。</p>
+              <div class="block-head directory-head">
+                <h3>全部助手</h3>
+                <span id="resultCount" role="status"></span>
+              </div>
+              <div class="directory-controls">
+                <label class="assistant-search"><span class="search-mark" aria-hidden="true"></span><input id="assistantSearch" type="search" aria-label="搜索助手" placeholder="搜索助手、功能或关键词"></label>
+                <select id="assistantCategory" aria-label="助手分类"><option value="">全部分类</option></select>
+              </div>
+              <ul class="module-list" id="moduleList"></ul>
+              <p id="searchEmpty" class="library-empty" hidden>没有匹配的助手。</p>
+            </section>
+            <aside class="home-side">
+              <section class="side-card">
+                <h3>运行状态</h3>
+                <ul class="side-rows" id="statusRows"></ul>
+              </section>
+              <section class="side-card">
+                <h3>最近使用</h3>
+                <ul class="recent-tools" id="recentTools"></ul>
+                <p id="recentEmpty" class="side-empty" hidden>尚未打开助手。</p>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+      <main id="historyView" class="dashboard" hidden>
+<section style="background:white;border:1px solid #dce6ed;border-radius:12px;padding:18px 24px;max-width:1100px;margin:auto">
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px"><strong>更新日志</strong><span id="noteCount" aria-live="polite"></span>
+<input id="filterNotes" type="search" placeholder="搜索版本号或功能关键词" aria-label="搜索更新日志" style="margin-left:auto;padding:10px;border:1px solid #bdced8;border-radius:8px;width:min(100%,320px)"></div>
+<div id="noteList" style="user-select:text;overflow-wrap:anywhere"></div></section></main>
+<main id="updatesView" class="dashboard" hidden>
+        <section class="update-panel">
+          <h2>工作台版本</h2>
+          <p><span>当前版本</span> <strong id="installedVersion">—</strong></p>
+          <p id="availableLine" hidden><span>可用版本</span> <strong id="availableVersion"></strong></p>
+          <p id="updateState" role="status"></p>
+          <progress id="updateProgress" hidden></progress>
+          <div class="update-actions">
+            <button type="button" class="head-login" id="installUpdate" hidden>安装并重启</button>
+            <button type="button" class="session-action" id="checkUpdate">检查更新</button>
+          </div>
+        </section>
+      </main>
+      <div id="frameHost" hidden></div>
+      <!-- CLEANER_WORKSPACE -->
+      <div id="frameLoading" class="frame-loading"><div><div class="spinner"></div>正在载入助手…</div></div>
+    </div>
+  </section>
+</div>
+
+<div id="loginModal" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form id="wbLoginForm" class="login-card" novalidate>
+    <div class="login-head"><div><h2 id="loginTitle">登录 SMOM</h2><p>登录一次，退出前持续有效，程序重启后自动恢复</p></div><button id="closeModal" class="close-modal" type="button" aria-label="关闭">×</button></div>
+    <div class="login-body"><div class="lf-grid">
+      <label class="lf-field full"><span>服务地址</span><select id="wbBase"><!-- SMOM_TARGETS --></select></label>
+      <label class="lf-field full"><span>环境 / 租户</span><select id="wbTenant"><option value="1" selected>正式库 1</option><option value="11">测试库 11</option></select></label>
+      <p id="loginHint" class="login-hint" hidden></p>
+      <label class="lf-field" id="userField"><span>账号</span><input id="wbUsername" autocomplete="username" maxlength="64" placeholder="SMOM 账号"></label>
+      <label class="lf-field" id="pwdField"><span>密码</span><input id="wbPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="登录密码"></label>
+      <details class="lf-token" id="tokenDetail"><summary>已有 Bearer 令牌？改用令牌登录</summary><label class="lf-field"><span>Bearer 令牌</span><input id="wbToken" type="password" autocomplete="off" placeholder="填写后不使用账号密码"></label></details>
+    </div></div>
+    <div class="login-foot"><span id="loginMessage" class="login-message"></span><button id="cancelLogin" class="secondary" type="button">取消</button><button id="submitLogin" type="submit">登录并进入</button></div>
+  </form>
+</div>
+
+<script src="/assets/operation-guides.js"></script>
+<script src="/assets/result-export.js"></script>
+<script src="/assets/queues.js"></script>
+<script>
+/* 模块元数据是导航、首页列表、面包屑的唯一来源，新增模块只改这里。 */
+const modules={
+  home:{title:'工作台总览',subtitle:'统一访问生产辅助工具与运行状态',crumb:'WORKBENCH / OVERVIEW'},
+  tasks:{title:'任务队列',subtitle:'查看各助手批次，返回原助手核对与确认',crumb:'WORKBENCH / QUEUE',auth:true},
+  moldLink:{title:'模具关联产品',subtitle:'选择模具，批量关联产品料号',desc:'按料号建立模具关联并回查结果',tag:'SMOM API',crumb:'WORKBENCH / MOLD / PRODUCT',url:'/mold-link/',auth:true,biz:true},
+  upgrade:{title:'上阶工单',subtitle:'按条码或料号创建、下达并核验上阶工单',desc:'解析上阶 BOM，合并创建工单并核验工序任务',tag:'SMOM API',crumb:'WORKBENCH / PRODUCTION / UPGRADE',url:'/upgrade/',auth:true,biz:true},
+  routeChange:{title:'工单路线变更',subtitle:'同步工单、任务及条码的工艺路线',desc:'选择目标路线并预览单张工单',tag:'MES',crumb:'WORKBENCH / PRODUCTION / ROUTE CHANGE',url:'/route/change',auth:true,biz:true},
+  route:{title:'路线批量保存',subtitle:'按工艺路线预览并批量保存工单路线',desc:'先预览影响范围，再批量保存工单路线',tag:'SMOM API',crumb:'WORKBENCH / PRODUCTION / ROUTE',url:'/route/',auth:true,biz:true},
+  molding:{title:'成型过站',subtitle:'批量匹配空闲资源，逐条报工、解绑并记录结果',desc:'批量匹配空闲资源，报工后自动解绑',tag:'SMOM API',crumb:'WORKBENCH / PRODUCTION / MOLDING',cleanerView:'molding',auth:true,biz:true},
+  transfer:{title:'移转接收',subtitle:'选择当前账号可用工序，连续扫码执行移转或接收',desc:'按可用工序连续扫码移转或接收',tag:'SMOM API',crumb:'WORKBENCH / PRODUCTION / TRANSFER',url:'/transfer/',auth:true,biz:true},
+  legacyTransfer:{title:'旧系统自助拨交',subtitle:'按固定制程链批量执行旧系统拨交或接收',desc:'F001–F007 固定制程链批量拨交',tag:'旧系统 API',crumb:'WORKBENCH / PRODUCTION / LEGACY TRANSFER',url:'/legacy-transfer/',auth:true,biz:true},
+  report:{title:'完工报工',subtitle:'按当前账号可用工序，批量条码逐条完成报工',desc:'批量条码按工序逐条完工',tag:'SMOM V2 API',crumb:'WORKBENCH / PRODUCTION / REPORT',url:'/report/',auth:true,biz:true},
+  ipqc:{title:'IPQC 过站',subtitle:'加载检验必填项，填写后批量执行制程检验过站',desc:'加载检验必填项后批量提交',tag:'SMOM IPQC',crumb:'WORKBENCH / QUALITY / IPQC',url:'/ipqc/',auth:true,biz:true},
+  ncr:{title:'返工助手',subtitle:'批量查询条码状态，登记不良品并提交返工处置',desc:'条码状态查询与批量返工处置',tag:'SMOM NCR',crumb:'WORKBENCH / QUALITY / NCR',url:'/ncr/',auth:true,biz:true},
+  mesconv:{title:'ERP 转 MES',subtitle:'将鼎新 ERP 文件转换为 MES 导入模板',desc:'转换物料档案、订单、工单和 BOM',tag:'Cloakwidget',crumb:'WORKBENCH / ERP / CONVERSION',url:'/mesconv/',auth:true,biz:true},
+  barcodeStatus:{title:'条码状态查询',subtitle:'查看流程卡、下一站与只读核验结果',desc:'Fast19 流程卡与下一站验证',tag:'SMOM 查询',crumb:'WORKBENCH / TRACEABILITY / STATUS',url:'/ncr/status',auth:true,biz:true},
+  materialTrace:{title:'料号与上阶查询',subtitle:'按条码或型号和架高查找物料',desc:'查看上阶分支、工单和下达状态',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / MATERIAL',url:'/material-trace/',auth:true,biz:true},
+  customerLabel:{title:'客户码关联',subtitle:'批量预检和关联厂内码与客户码',desc:'粘贴两列条码，预检后逐条提交',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / CUSTOMER LABEL',url:'/customer-label/',auth:true,biz:true},
+  flowCompare:{title:'流程卡对比',subtitle:'一次查询 SMOM 与旧流程卡，快速核对当前工段和履历',desc:'两套系统并排核对工段与履历',tag:'双源只读',crumb:'WORKBENCH / TRACEABILITY / COMPARE',url:'/flow-compare/',auth:true,biz:true},
+  wipImport:{title:'条码补建工单',subtitle:'给料号与条码，自动建单、下达并写入其他在制入库',desc:'自动建单下达，再批量导入 WIP',tag:'SMOM 建单+导入',crumb:'WORKBENCH / PRODUCTION / WIP ENTRY',url:'/wip-import/',auth:true,biz:true},
+  cleaner:{title:'MES 条码修复',subtitle:'条码修复、追溯与恢复',desc:'修复、追溯与恢复，含预检与事务保护',tag:'POSTGRESQL',crumb:'WORKBENCH / MAINTENANCE / BARCODE',cleanerView:'home',auth:true,biz:true},
+  prefixSeq:{title:'流水号调整',subtitle:'按条码前缀查询规则和调整流水号',desc:'核对规则、号段和现值，备份后调整计数器',tag:'POSTGRESQL',crumb:'WORKBENCH / MAINTENANCE / SEQUENCE',cleanerView:'prefixSeq',auth:true,biz:true},
+  faq:{title:'FAQ 知识库',subtitle:'管理多语言问答、附件和历史版本',crumb:'WORKBENCH / PLATFORM / FAQ',url:'/faq/',auth:true},
+  settings:{title:'系统配置',subtitle:'统一管理共享环境、数据库连接、运行参数和安全边界',crumb:'WORKBENCH / PLATFORM / SETTINGS',cleanerView:'settings',auth:true},
+  historyNotes:{title:'更新日志',subtitle:'查看各版本的新增功能和修复内容',crumb:'WORKBENCH / PLATFORM / HISTORY',auth:true},
+  updates:{title:'在线更新',subtitle:'检查新版本并管理工作台重启',crumb:'WORKBENCH / PLATFORM / UPDATES',auth:true},
+  translations:{title:'翻译管理',subtitle:'查找词条、调整译文和管理语言配置',crumb:'WORKBENCH / PLATFORM / TRANSLATIONS',url:'/assets/translation-management.html',auth:true},
+  logs:{title:'操作日志',subtitle:'查看所有助手与平台请求的统一运行记录',crumb:'WORKBENCH / PLATFORM / LOGS',cleanerView:'log',auth:true}
+};
+const cleanerBusinessMeta={home:{title:'MES 条码修复',subtitle:'条码修复、追溯与恢复'},repair:{title:'条码修复',subtitle:'识别条码差异，预览并安全修复'},molding:{title:'成型过账',subtitle:'批量预检、报工、自动解绑与历史明细'},trace:{title:'条码追溯',subtitle:'查询条码在 MES 业务表中的归属与残留'},history:{title:'修复与恢复',subtitle:'查看备份、撤销执行或选择性恢复'}};
+const DEFAULT_QUICK=['customerLabel','barcodeStatus','ipqc','flowCompare'];
+const FAVORITES_KEY='wb-favorites';
+const RECENT_KEY='wb-recent',LOGIN_KEY='mes-workbench-platform';
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),frameHost=$('frameHost'),dashboard=$('dashboard'),cleanerView=$('cleanerWorkspace'),loading=$('frameLoading');
+const frames=new Map();
+let session={authenticated:false},current='home',pending='',cleanerReady=false,pendingCleanerView='home',task=null,taskTimer=null,loginOpener=null;
+
+async function api(path,body){
+  const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const response=await fetch(path,options);
+  let data={};
+  try{data=await response.json()}catch{throw Error('服务未返回有效数据（HTTP '+response.status+'）')}
+  if(!response.ok)throw Error(data.error||'请求失败');
+  return data;
+}
+
+/* ---------- 本地记忆 ---------- */
+function readJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v??fallback}catch{return fallback}}
+function recents(){const list=readJSON(RECENT_KEY,[]);return Array.isArray(list)?list.filter(n=>modules[n]&&modules[n].biz):[]}
+function rememberRecent(name){if(!modules[name]||!modules[name].biz)return;const list=[name,...recents().filter(n=>n!==name)].slice(0,4);localStorage.setItem(RECENT_KEY,JSON.stringify(list))}
+
+function loadLoginDefaults(){
+  const saved=readJSON(LOGIN_KEY,{});
+  if(saved.baseUrl&&[...$('wbBase').options].some(o=>o.value===saved.baseUrl))$('wbBase').value=saved.baseUrl;
+  if(saved.tenantId&&[...$('wbTenant').options].some(o=>o.value===saved.tenantId))$('wbTenant').value=saved.tenantId;
+  applyTargetPolicy();
+}
+function saveLoginDefaults(){
+  if(!$('wbBase')||!$('wbTenant'))return;
+  localStorage.setItem(LOGIN_KEY,JSON.stringify({baseUrl:$('wbBase').value,tenantId:$('wbTenant').value}));
+}
+
+/* ---------- 登录地址策略 ---------- */
+function targetAllowsPassword(){
+  const opt=$('wbBase').selectedOptions[0];
+  return !opt||opt.dataset.allowPassword==='1';
+}
+function applyTargetPolicy(){
+  const allow=targetAllowsPassword();
+  $('wbUsername').disabled=!allow;$('wbPassword').disabled=!allow;
+  $('userField').hidden=!allow;$('pwdField').hidden=!allow;
+  $('loginHint').hidden=allow;
+  if(!allow){
+    $('loginHint').textContent='该地址是外网入口，只接受粘贴 Bearer 令牌登录；账号密码仅限内网正式环境。';
+    $('tokenDetail').open=true;
+  }
+}
+
+/* ---------- 会话状态 ---------- */
+function setSession(next){
+  session=next||{authenticated:false};
+  const on=!!session.authenticated;
+  window.workQueues?.sessionChanged(session);
+  $('fleetButton').hidden=$('desktopShortcut').hidden=$('lanButton').hidden=!on||location.port==='18880';
+  const label=on?(session.tenantId==='11'?'SMOM 测试库':'SMOM 正式库'):'SMOM 未登录';
+  $('sideDot').classList.toggle('ok',on);
+  $('sideState').textContent=label;
+  $('sideDetail').textContent=on?(session.account||session.baseUrl||''):'登录后可使用 SMOM 助手';
+  $('sideAction').textContent=on?'退出登录':'登录 SMOM';
+  $('headStatus').classList.toggle('ok',on);
+  $('headStatus').querySelector('span').textContent=label;
+  $('headAction').textContent=on?'退出':'登录';
+  if($('wbBase')){$('wbBase').disabled=on;if(on&&session.baseUrl)$('wbBase').value=session.baseUrl}
+  if($('wbTenant')){$('wbTenant').disabled=on;if(on&&session.tenantId)$('wbTenant').value=session.tenantId}
+  if($('cfgBase')){$('cfgBase').disabled=on;if(on&&session.baseUrl)$('cfgBase').value=session.baseUrl}
+  if($('cfgTenant')){$('cfgTenant').disabled=on;if(on&&session.tenantId)$('cfgTenant').value=session.tenantId}
+  if($('platformSessionState'))$('platformSessionState').textContent=label;
+  if($('platformSessionDetail'))$('platformSessionDetail').textContent=on?(session.baseUrl||''):'当前没有共享登录会话';
+  if($('btnPlatformSession'))$('btnPlatformSession').textContent=on?'退出共享登录':'登录 SMOM';
+  document.body.classList.toggle('signed-in',on);
+  renderHome();
+}
+
+/* ---------- 登录框 ---------- */
+function openLogin(target=''){
+  if(session.authenticated)return;
+  pending=target||'';loginOpener=(document.activeElement&&document.activeElement!==document.body)?document.activeElement:$('headAction');
+  $('loginMessage').textContent='';
+  applyTargetPolicy();
+  $('loginModal').classList.add('show');
+  setTimeout(()=>{(targetAllowsPassword()?$('wbUsername'):$('wbToken')).focus()},40);
+}
+function closeLogin(){
+  pending='';$('wbPassword').value='';$('wbToken').value='';$('loginMessage').textContent='';
+  $('loginModal').classList.remove('show');
+  if(loginOpener&&loginOpener.focus){try{loginOpener.focus()}catch{}}
+  loginOpener=null;
+}
+function trapFocus(event){
+  if(!$('loginModal').classList.contains('show'))return;
+  if(event.key==='Escape'){event.preventDefault();closeLogin();return}
+  if(event.key!=='Tab')return;
+  const fields=[...$('wbLoginForm').querySelectorAll('input,select,button,summary')].filter(el=>!el.disabled&&el.offsetParent!==null);
+  if(!fields.length)return;
+  const first=fields[0],last=fields[fields.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+}
+
+/* ---------- 模块切换 ---------- */
+function moduleFrame(name){
+  if(frames.has(name))return frames.get(name);
+  const item=modules[name],frame=document.createElement('iframe');
+  frame.className='module-frame';frame.title=item.title;frame.hidden=true;
+  frame.dataset.module=name;
+  if(name==='faq')frame.allow='clipboard-write *';
+  frame.addEventListener('load',()=>{frame.dataset.loaded='1';window.workQueues?.attach(name,frame);if(current===name)loading.classList.remove('show')});
+  frame.src=item.url;
+  frames.set(name,frame);frameHost.appendChild(frame);
+  return frame;
+}
+function hideFrames(){frames.forEach(frame=>{frame.hidden=true})}
+function resetFrames(){faqOrigin=pendingFAQ="";frames.forEach(frame=>frame.remove());frames.clear();loading.classList.remove('show')}
+
+function setModuleChrome(name,updateHash=true){
+  const item=modules[name]||modules.home;
+  if(current!==name)setGuideOpen(false);
+  current=name;
+  $('openFAQ').hidden=name!=='faq';
+  $('exportModuleResult').hidden=!item.biz||name==='mesconv';
+  $('copyModuleSuccess').hidden=!item.biz||name==='mesconv';
+  $('copyModuleSuccess').textContent=({moldLink:'复制成功料号',route:'复制成功工单号',routeChange:'复制成功工单号',prefixSeq:'复制成功前缀',customerLabel:'复制成功厂内码'})[name]||'复制成功条码';
+  renderGuide(name);
+  document.querySelectorAll('.module-link').forEach(link=>{
+    const active=link.dataset.module===name;
+    link.classList.toggle('active',active);
+    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+  });
+  const group=document.querySelector('.module-link.active')?.closest('.shell-nav-group');
+  if(group)group.open=true;
+  $('cleanerSubnav').hidden=name!=='cleaner';
+  $('faqSubnav').hidden=name!=='faq';
+  document.querySelector('[data-module="faq"]').setAttribute('aria-expanded',String(name==='faq'));
+  $('pageTitle').textContent=item.title;
+  $('pageSubtitle').textContent=item.subtitle;
+  $('crumb').textContent=item.crumb;
+  if(updateHash)history.replaceState(null,'','#'+name);
+  renderHome();
+}
+function setGuideOpen(open){
+  $('operationGuide').hidden=!open;
+  $('operationGuideToggle').setAttribute('aria-expanded',String(open));
+}
+function renderGuide(name){
+  const guide=typeof workbenchGuides==='object'?workbenchGuides[name]:null;
+  $('operationGuideToggle').hidden=!guide;
+  if(!guide){setGuideOpen(false);return}
+  const translate=window.workbenchLocalization?.translate||((value)=>value);
+  $('operationGuideTitle').textContent=translate(modules[name].title)+' · '+translate('操作指引');
+  $('operationGuidePurpose').textContent=translate(guide.purpose);
+  $('operationGuidePrepare').textContent=translate(guide.prepare);
+  $('operationGuideSteps').replaceChildren(...guide.steps.map(step=>{
+    const node=document.createElement('li');
+    node.textContent=translate(step);
+    return node;
+  }));
+}
+window.addEventListener('workbench-localization-updated',()=>renderGuide(current));
+let beforeTranslations='home';
+window.addEventListener('workbench-translations-back',()=>selectModule(beforeTranslations));
+function selectModule(name,updateHash=true){
+  const item=modules[name]||modules.home;
+  if(item.auth&&!session.authenticated){openLogin(name==='home'?'':name);return}
+  if(name==='translations'&&current!=='translations')beforeTranslations=current;
+  rememberRecent(name);
+  setModuleChrome(name,updateHash);
+  loading.classList.remove('show');
+  frameHost.hidden=!item.url;
+  $('updatesView').hidden=name!=='updates';
+  $('historyView').hidden=name!=='historyNotes';
+  window.workQueues?.page(name)
+  if(name==='tasks'){hideFrames();cleanerView.hidden=dashboard.hidden=true;return}
+  if(name==='historyNotes'){hideFrames();cleanerView.hidden=dashboard.hidden=true;window.loadHistoryNotes();return}
+  if(name==='updates'){
+    hideFrames();
+    cleanerView.hidden=true;
+    dashboard.hidden=true;
+    refreshUpdate();
+    return;
+  }
+  if(name==='home'){hideFrames();cleanerView.hidden=true;dashboard.hidden=false;return}
+  dashboard.hidden=true;
+  if(item.cleanerView){hideFrames();cleanerView.hidden=false;navigateCleaner(item.cleanerView);return}
+  cleanerView.hidden=true;
+  const frame=moduleFrame(name);
+  hideFrames();
+  frame.hidden=false;
+  if(name==='translations'&&frame.dataset.loaded)frame.contentWindow.dispatchEvent(new Event('workbench-translations-open'));
+  if(frame.dataset.loaded)loading.classList.remove('show');else loading.classList.add('show');
+}
+function navigateCleaner(view){
+  pendingCleanerView=view;
+  if(!cleanerReady)return;
+  const target=document.querySelector(`#cleanerWorkspace .nav-item[data-view="${view}"]`);
+  if(target)target.click();else window.dispatchEvent(new CustomEvent('workbench-cleaner-navigate',{detail:view}));
+}
+
+/* ---------- 首页 ---------- */
+const groups = Array.from(document.querySelectorAll('.shell-nav > details.shell-nav-group'), group => ({
+  id: group.dataset.group,
+  name: group.querySelector('summary').textContent.trim(),
+  tools: Array.from(group.querySelectorAll('.module-link'), link => link.dataset.module).filter(name => modules[name].biz)
+})).filter(group => group.tools.length);
+const catalog = groups.flatMap(group => group.tools.map(name => ({name, group:group.name, groupId:group.id})));
+for(const group of groups)$('assistantCategory').add(new Option(group.name,group.id));
+
+function favorites(){
+  const saved=readJSON(FAVORITES_KEY,DEFAULT_QUICK);
+  return Array.isArray(saved)?[...new Set(saved.filter(name=>modules[name]?.biz))]:DEFAULT_QUICK;
+}
+function toolCard(tool,pinned){
+  const item=modules[tool.name];
+  const saved=pinned.includes(tool.name);
+  return `<li class="tool-card" data-tool="${tool.name}" data-category="${tool.groupId}">
+    <button class="tool-open" type="button" data-open="${tool.name}">
+      <span class="tool-category">${tool.group}</span>
+      <b>${item.title}</b><span class="tool-description">${item.desc}</span>
+    </button>
+    <button class="favorite-toggle" type="button" data-favorite="${tool.name}" aria-pressed="${saved}" aria-label="收藏 ${item.title}" title="${saved?'取消收藏':'收藏助手'}">${saved?'★':'☆'}</button>
+  </li>`;
+}
+function filterTools(){
+  const query=$('assistantSearch').value.trim().toLocaleLowerCase();
+  const group=$('assistantCategory').value;
+  let shown=0;
+  for(const [index,tool] of catalog.entries()){
+    const item=modules[tool.name];
+    const fields=[item.title,item.desc,item.tag,tool.group];
+    const matches=!query||fields.some(value=>value&&(value.toLocaleLowerCase().includes(query)||
+      window.workbenchLocalization?.translate(value).toLocaleLowerCase().includes(query)));
+    const visible=matches&&(!group||tool.groupId===group);
+    $('moduleList').children[index].hidden=!visible;
+    if(visible)shown++;
+  }
+  $('resultCount').textContent=`${shown} 个助手`;
+  $('searchEmpty').hidden=shown>0;
+}
+function renderHome(){
+  const pinned=favorites();
+  $('quickGrid').innerHTML=pinned.map(name=>toolCard(catalog.find(tool=>tool.name===name),pinned)).join('');
+  $('favoritesEmpty').hidden=pinned.length>0;
+  $('moduleList').innerHTML=catalog.map(tool=>toolCard(tool,pinned)).join('');
+  $('assistantCount').textContent=catalog.length;
+  $('favoriteCount').textContent=pinned.length;
+  filterTools();
+  renderStatus();
+}
+function renderStatus(){
+  const environment=session.authenticated?(session.tenantId==='11'?'测试库 11':'正式库 1'):'未登录';
+  $('overviewEnvironment').textContent=environment;
+  const rows=[
+    ['当前地址',session.authenticated?(session.baseUrl||'—'):'—'],
+    ['后台任务',task?(task.text||'运行中'):'无']
+  ];
+  $('statusRows').replaceChildren(...rows.map(([label,value])=>{
+    const row=document.createElement('li'),key=document.createElement('span'),val=document.createElement('b');
+    key.textContent=label;val.textContent=value;row.append(key,val);return row;
+  }));
+  const used=recents();
+  $('recentTools').innerHTML=used.map(name=>`<li><button type="button" data-open="${name}">${modules[name].title}</button></li>`).join('');
+  $('recentEmpty').hidden=used.length>0;
+}
+$('assistantSearch').oninput=filterTools;
+$('assistantCategory').onchange=filterTools;
+for(const id of ['quickGrid','moduleList']){
+  $(id).addEventListener('click',event=>{
+    const control=event.target.closest('[data-favorite]');
+    if(!control)return;
+    const name=control.dataset.favorite,list=favorites();
+    localStorage.setItem(FAVORITES_KEY,JSON.stringify(list.includes(name)?list.filter(item=>item!==name):[name,...list]));
+    renderHome();
+    ($(id).querySelector(`[data-favorite="${name}"]`)||$('moduleList').querySelector(`[data-favorite="${name}"]`)||$('assistantSearch')).focus();
+  });
+}
+
+/* ---------- 全局任务指示 ---------- */
+function setTask(next){
+  task=next;
+  const pill=$('taskPill');
+  if(!task){pill.hidden=true;pill.classList.remove('done');renderStatus();return}
+  pill.hidden=false;
+  pill.classList.toggle('done',task.state!=='running');
+  pill.querySelector('span').textContent=task.text||'后台任务运行中';
+  pill.title=task.state==='running'?'点击查看该助手进度':'点击回到该助手';
+  renderStatus();
+  clearTimeout(taskTimer);
+  if(task.state!=='running')taskTimer=setTimeout(()=>{task=null;setTask(null)},12000);
+}
+window.addEventListener('message',event=>{
+  if(event.origin!==location.origin)return;
+  const data=event.data;
+  if(!data||data.source!=='wb-module'||!modules[data.module])return;
+  setTask({module:data.module,state:data.state||'running',text:data.text||'后台任务运行中'});
+});
+
+/* ---------- 事件绑定 ---------- */
+function setNavigationOpen(open, restoreFocus=false){
+  document.querySelector('.shell').classList.toggle('navigation-open',open);
+  $('navToggle').setAttribute('aria-expanded',String(open));
+  if(open){
+    const active=document.querySelector('.shell-nav .module-link.active');
+    const group=active?.closest('.shell-nav-group');
+    if(group)group.open=true;
+    (active||document.querySelector('.shell-nav .module-link'))?.focus();
+  }
+  if(restoreFocus)$('navToggle').focus();
+}
+$('navToggle').onclick=()=>setNavigationOpen($('navToggle').getAttribute('aria-expanded')!=='true');
+$('navScrim').onclick=()=>setNavigationOpen(false,true);
+window.matchMedia('(max-width: 700px)').addEventListener('change',()=>setNavigationOpen(false));
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('navToggle').getAttribute('aria-expanded')==='true')setNavigationOpen(false,true);
+});
+
+$('taskPill').onclick=()=>{if(task)selectModule(task.module)};
+$('operationGuideToggle').onclick=()=>setGuideOpen($('operationGuide').hidden);
+$('operationGuideClose').onclick=()=>{setGuideOpen(false);$('operationGuideToggle').focus()};
+let faqOrigin='', pendingFAQ=''
+function sendFAQ(){
+  const target=frames.get('faq')?.contentWindow
+  if(!target||!faqOrigin||!pendingFAQ)return
+  target.postMessage({type:'faq-navigate',path:pendingFAQ},faqOrigin)
+  pendingFAQ=''
+}
+window.addEventListener('message',e=>{
+  if(e.source!==frames.get('faq')?.contentWindow||e.data?.type!=='faq-active'||(e.origin==='null'||new URL(e.origin).hostname!==location.hostname||new URL(e.origin).protocol!==location.protocol))return
+  faqOrigin=e.origin
+  for(const button of $('faqSubnav').querySelectorAll('button')){
+    const active=button.dataset.faqPath===e.data.path
+    button.classList.toggle('active',active)
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')
+  }
+  sendFAQ()
+})
+$('faqSubnav').onclick=e=>{
+  const button=e.target.closest('[data-faq-path]')
+  if(!button)return
+  pendingFAQ=button.dataset.faqPath
+  sendFAQ()
+  setNavigationOpen(false,false)
+}
+$('openFAQ').onclick=()=>window.open('/faq/','_blank','noopener');
+$('copyModuleSuccess').onclick=async()=>{
+  const item=modules[current];
+  if(!item?.biz)return;
+  const source=item.url?frames.get(current)?.contentWindow:window;
+  const button=$('copyModuleSuccess');
+  button.disabled=true;
+  try {
+    const count=await workbenchResultExport.copySuccess(source,current);
+    showCopyNotice(count?'已复制 '+count+' 条成功记录':'当前没有可确认成功的记录');
+  } catch {
+    showCopyNotice('复制失败，请检查剪贴板权限');
+  } finally {button.disabled=false}
+};
+function showCopyNotice(text){
+  $('copyNotice')?.remove();
+  const tip=document.createElement('div');
+  tip.id='copyNotice';
+  tip.setAttribute('role','status');
+  tip.textContent=text;
+  document.body.append(tip);
+  setTimeout(()=>tip.remove(),3000);
+}
+$('exportModuleResult').onclick=()=>{
+  const item=modules[current];
+  if(!item?.biz)return;
+  const doc=item.url?frames.get(current)?.contentDocument:document;
+  if(!doc||!workbenchResultExport.exportFile(doc,current,item.title))window.alert('当前没有可导出的结果，请先查询或执行。');
+};
+document.addEventListener('click',event=>{
+  const opener=event.target.closest('[data-open]');
+  if(opener){selectModule(opener.dataset.open);return}
+  const link=event.target.closest('.module-link');
+  if(link){
+    const mobileOpen=$('navToggle').getAttribute('aria-expanded')==='true';
+    setNavigationOpen(false,mobileOpen);
+    selectModule(link.dataset.module);return
+  }
+  const cleanerViewLink=event.target.closest('[data-cleaner-view]');
+  if(cleanerViewLink)navigateCleaner(cleanerViewLink.dataset.cleanerView);
+});
+window.addEventListener('cleaner-ready',()=>{cleanerReady=true;if(current!=='home')navigateCleaner(pendingCleanerView)});
+window.addEventListener('cleaner-view-change',event=>{
+  if(cleanerView.hidden)return;
+  const view=event.detail,key={molding:'molding',settings:'settings',log:'logs',prefixSeq:'prefixSeq'}[view]||'cleaner';
+  document.querySelectorAll('[data-cleaner-view]').forEach(button=>button.classList.toggle('active',button.dataset.cleanerView===view));
+  if(current!==key)setModuleChrome(key);
+  if(key==='cleaner'&&cleanerBusinessMeta[view]){
+    $('pageTitle').textContent=cleanerBusinessMeta[view].title;
+    $('pageSubtitle').textContent=cleanerBusinessMeta[view].subtitle;
+    $('crumb').textContent='WORKBENCH / MAINTENANCE / '+view.toUpperCase();
+  }
+});
+async function toggleSession(){
+  if(session.authenticated){
+    try{await api('/api/session/logout',{})}catch{}
+    window.dispatchEvent(new Event('workbench-session-reset'));
+    resetFrames();setSession({authenticated:false});loadLoginDefaults();
+    if(modules[current].auth)selectModule('home');
+    return;
+  }
+  openLogin();
+}
+for(const id of ['sideAction','headAction'])$(id).onclick=toggleSession;
+window.addEventListener('platform-session-action',toggleSession);
+
+$('wbLoginForm').onsubmit=async event=>{
+  event.preventDefault();
+  const token=$('wbToken').value.trim(),allow=targetAllowsPassword();
+  if(!allow&&!token){$('loginMessage').textContent='外网入口请粘贴 Bearer 令牌后再登录。';$('wbToken').focus();return}
+  if(allow&&!token&&(!$('wbUsername').value.trim()||!$('wbPassword').value)){$('loginMessage').textContent='请填写账号和密码，或改用令牌登录。';return}
+  try{
+    $('submitLogin').disabled=true;$('loginMessage').textContent='正在登录…';
+    const data=await api('/api/session/login',{baseUrl:$('wbBase').value,tenantId:$('wbTenant').value,username:(allow?$('wbUsername').value:'').trim(),password:allow?$('wbPassword').value:'',token});
+    $('wbPassword').value='';$('wbToken').value='';$('wbUsername').value='';
+    saveLoginDefaults();
+    setSession({...data,authenticated:true});
+    const target=pending;closeLogin();
+    if(target&&modules[target])selectModule(target);
+  }catch(error){
+    $('loginMessage').textContent=error.message;
+  }finally{
+    $('wbPassword').value='';$('submitLogin').disabled=false;
+  }
+};
+$('closeModal').onclick=$('cancelLogin').onclick=closeLogin;
+$('loginModal').onclick=event=>{if(event.target===$('loginModal'))closeLogin()};
+$('loginModal').addEventListener('keydown',trapFocus);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('loginModal').classList.contains('show'))closeLogin()});
+$('wbBase').onchange=()=>{applyTargetPolicy();saveLoginDefaults()};
+$('wbTenant').onchange=saveLoginDefaults;
+
+async function lanControl(action){
+ try{
+ const d=await api('/api/lan',{action,ip:$('lanIP').value})
+ $('lanIP').replaceChildren(...(d.ips||[]).map(ip=>new Option(ip,ip)))
+ $('lanOn').disabled=!!d.url||!d.ips?.length
+ $('lanOff').disabled=!d.url
+ $('lanIP').disabled=!!d.url
+ if(d.url)$('lanIP').value=new URL(d.url).hostname
+ $('lanInfo').textContent=d.url?['● 分享中','工作台地址',d.url,'FAQ 地址',d.faq].join('\n'):d.ips?.length?'未开启':'未检测到可用的内网 IPv4 地址'
+ }catch(e){$('lanInfo').textContent=e.message}
+}
+let checkingFleet=false
+async function refreshFleet(){
+ if(document.hidden||checkingFleet||$('lanButton').hidden&&location.port!=='18880')return
+ checkingFleet=true
+ try{
+ const detail=$('fleetPanel').open
+ const data=await api('/api/fleet'+(detail?'?detail=1':''))
+ const rows=data.Services||[]
+ if(detail&&!rows.length&&!data.Warning){$('fleetRows').textContent='正在读取在线服务，最多等待 15 秒…';return}
+  const list=$('fleetRows')
+ const counts=new Map()
+ const target=data.New||rows[0]?.Version||''
+ const pending=x=>String(x.Version).localeCompare(target,'en',{numeric:true})<0
+ for(const x of rows)counts.set(x.Version,(counts.get(x.Version)||0)+1)
+ const waiting=rows.filter(pending).length
+ list.textContent=[data.Warning,target?'目标版本 v'+target:'',rows.length+' 个在线实例 · '+waiting+' 个待更新',[...counts].map(([v,n])=>'v'+v+' × '+n).join('   ')].filter(Boolean).join('\n')
+ if(rows.length){
+ const bar=document.createElement('progress')
+ bar.style.cssText='width:100%;accent-color:#08766e'
+ bar.max=rows.length
+ bar.value=rows.length-waiting
+ bar.setAttribute('aria-label','已达到目标版本的在线服务')
+ list.append(bar)
+ }
+ rows.sort((a,b)=>Number(pending(b))-Number(pending(a)))
+ for(const x of rows){
+ const row=document.createElement('div')
+ row.className='svc-row'
+ for(const [tag,value] of [['strong',x.User+' @ '+x.Host],['span','v'+x.Version+(pending(x)?' · 待更新':' · 已达到目标')],['small','启动于 '+new Date(x.Started).toLocaleString()+'   ·   近期访问 '+((x.Accounts||[]).join('、')||'暂无')]]){
+ const cell=document.createElement(tag);cell.textContent=value;row.append(cell)}
+ list.append(row)
+ }
+ $('fleetButton').textContent=data.New?'新版 v'+data.New+' 可用':'在线服务'
+ }catch{$('fleetRows').textContent='暂时无法读取服务状态'}
+ finally{checkingFleet=false}
+}
+$('fleetButton').onclick=()=>{$('fleetPanel').showModal();refreshFleet()}
+$('fleetClose').onclick=()=>$('fleetPanel').close()
+setInterval(refreshFleet,15000)
+$('lanButton').onclick=()=>{$('lanPanel').showModal();lanControl('status')}
+$('lanClose').onclick=()=>$('lanPanel').close()
+$('lanOn').onclick=()=>lanControl('start')
+$('lanOff').onclick=()=>lanControl('stop')
+if(location.port==='18880'){
+ for(const key of ['settings','updates','logs','cleaner','prefixSeq','molding','mesconv','routeChange']){
+ document.querySelector('.module-link[data-module="'+key+'"]')?.setAttribute('hidden','')
+ if(modules[key])modules[key].biz=false
+ }
+}
+$('desktopShortcut').onclick=async()=>{
+  const button=$('desktopShortcut');
+  button.disabled=true;
+  try {
+    const response=await fetch('/api/platform/desktop-shortcut',{method:'POST'});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||'创建桌面快捷方式失败');
+    alert('已在桌面创建 SMOM Workbench 快捷方式。');
+  }catch(error){alert(error.message||'创建桌面快捷方式失败')}
+  finally{button.disabled=false}
+};
+
+const updateMessages={
+  shared:'共享盘版本由管理员统一发布，请从共享目录打开新版。',
+  idle:'当前已是最新版本',
+  offline:'更新目录暂时不可用',
+  checking:'正在检查更新…',
+  downloading:'正在下载并校验新版…',
+  ready:'新版已就绪。请先保存未提交的内容，安装后工作台将自动重启。',
+  failed:'未检测到新版启动，请查看操作日志。',
+  stageFailed:'下载或校验失败，请检查共享目录、更新包和安装目录写入权限。',
+  installFailed:'安装程序启动失败，请查看操作日志。',
+  conflict:'安装目录已有同名文件，内容与更新包不一致。请先移走同名文件，再检查更新。',
+  installing:'正在安装并重启…'
+};
+let updateTimer,updateRevision=0;
+async function refreshUpdate(){
+  const revision=++updateRevision;
+  clearTimeout(updateTimer);
+  let delay=30000;
+  try{
+    const response=await fetch('/api/update',{signal:AbortSignal.timeout(4000)});
+    if(!response.ok)throw Error();
+    const info=await response.json();
+    if(revision!==updateRevision)return;
+    const busy=['checking','downloading','installing'].includes(info.state);
+    $('installedVersion').textContent='v'+info.current;
+    $('availableLine').hidden=!info.version;
+    $('availableVersion').textContent='v'+info.version;
+    $('updateState').textContent=updateMessages[info.state]||'';
+    $('updateProgress').hidden=!busy;
+    $('installUpdate').hidden=info.state!=='ready';
+    $('installUpdate').dataset.version=info.version;
+    $('installUpdate').dataset.mode=info.mode||'local';
+    $('installUpdate').textContent=info.mode==='network'?'切换新版并重启':'安装并重启';
+    if(info.mode==='network'&&info.state==='ready')$('updateState').textContent='共享新版签名已验证。请保存编辑、结束队列并确认局域网用户已完成操作。仅重启当前主机。';
+    $('updateBadge').hidden=info.state!=='ready';
+    $('checkUpdate').disabled=busy;
+    if(busy)delay=1500;
+  }catch{
+    if(revision!==updateRevision)return;
+    $('updateState').textContent=updateMessages.offline;
+    $('installUpdate').hidden=true;
+    $('updateProgress').hidden=true;
+    $('checkUpdate').disabled=false;
+  }finally{
+    if(revision===updateRevision)updateTimer=setTimeout(refreshUpdate,delay);
+  }
+}
+$('checkUpdate').onclick=async()=>{
+  $('checkUpdate').disabled=true;
+  try{await fetch('/api/update/check',{method:'POST'})}finally{refreshUpdate()}
+};
+$('installUpdate').onclick=async()=>{
+  const button=$('installUpdate');
+  const version=button.dataset.version;
+  const busy='有任务正在运行，请完成后再安装。';
+  if(task?.state==='running'){$('updateState').textContent=busy;return}
+  if(!confirm(button.dataset.mode==='network'?'当前主机将重启并直接运行共享目录中的新版。请确认已保存内容、结束队列，且局域网用户已完成操作。继续吗？':'工作台将自动替换程序并重启。确认已保存未提交的内容？'))return;
+  ++updateRevision;
+  clearTimeout(updateTimer);
+  button.disabled=true;
+  $('checkUpdate').disabled=true;
+  $('updateState').textContent=updateMessages.installing;
+  try{
+    const response=await fetch('/api/update/install?version='+encodeURIComponent(version),{method:'POST'});
+    if(response.status===409){$('updateState').textContent=busy;return}
+    if(!response.ok){
+      const error=await response.json();
+      $('updateState').textContent=updateMessages[error.state]||error.error||updateMessages.failed;
+      return;
+    }
+    for(let i=0;i<45;i++){
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      try{
+        const status=await fetch('/api/update',{signal:AbortSignal.timeout(1500)});
+        const info=await status.json();
+        if(info.current===version){location.reload();return}
+      }catch{}
+    }
+    throw Error();
+  }catch{
+    $('updateState').textContent=updateMessages.failed;
+  }finally{
+    button.disabled=false;
+    $('checkUpdate').disabled=false;
+    updateTimer=setTimeout(refreshUpdate,8000);
+  }
+};
+refreshUpdate();
+
+/* ---------- 启动 ---------- */
+(async()=>{
+  loadLoginDefaults();
+  renderHome();
+  try{setSession(await api('/api/session'))}catch{setSession({authenticated:false})}
+  selectModule(location.hash==='#translations'?'translations':'home',false);
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id)
+let versions=[]
+function showNotes(){
+ const list=$('noteList'),term=$('filterNotes').value.trim().toLowerCase()
+ list.replaceChildren()
+ let hits=0
+ for(const entry of versions){
+ if(!entry.toLowerCase().includes(term))continue
+ const [heading,...body]=entry.split('\n')
+ const card=document.createElement('details'),title=document.createElement('summary'),content=document.createElement('div')
+ title.textContent=heading
+ title.style.cssText='cursor:pointer;color:#08695e;font-weight:600;padding:12px 0'
+ content.style.cssText='white-space:pre-wrap;line-height:1.8;padding-bottom:14px'
+ content.textContent=body.join('\n').trim()
+ card.open=hits++===0||!!term
+ card.style.borderBottom='1px solid #dde7eb'
+ card.append(title,content)
+ list.append(card)
+ }
+ $('noteCount').textContent=hits?'共 '+hits+' 个版本':'未找到匹配版本'
+ document.getElementById('historyView').scrollTop=0
+}
+$('filterNotes').oninput=showNotes
+window.loadHistoryNotes=async()=>{
+ $('noteCount').textContent='加载中…'
+ try{
+ if(!versions.length){
+ const res=await fetch('/api/platform/changelog',{cache:'no-store'})
+ if(!res.ok)throw Error()
+ let raw=await res.text()
+ try{const obj=JSON.parse(raw);raw=typeof obj==='string'?obj:Object.values(obj).find(v=>typeof v==='string'&&v.includes('## '))||raw}catch{}
+ versions=raw.replace(/\r/g,'').split(/^##\s+(?=v?\d+\.)/m).slice(1).map(v=>v.trim())
+ if(!versions.length)versions=[raw]
+ }
+ showNotes()
+ }catch{$('noteCount').textContent='读取更新日志失败，请重新打开。'}
+}
+})()
+</script>
+</body>
+</html>
