@@ -49,3 +49,21 @@ func TestCommitResolved(t *testing.T) {
 		t.Fatal(calls)
 	}
 }
+
+func TestNestedTaskRef(t *testing.T) {
+	for _, tc := range []struct {
+		body string
+		want int64
+	}{
+		{`{"serial":{"serialNo":"SN1"},"selectedTask":{"id":71,"taskNo":"T1"}}`, 71},
+		{`{"serial":{"serialNo":"SN1","processTaskId":"72"}}`, 72},
+		{`{"serial":{"serialNo":"OTHER","taskId":72}}`, 0},
+		{`{"id":204,"processId":204}`, 0},
+		{`{"taskId":71,"selectedTask":{"id":72,"taskNo":"T2"}}`, 0},
+	} {
+		id, _, err := resolveTaskRef(json.RawMessage(tc.body), "SN1", "")
+		if id != tc.want || (err == nil) != (tc.want > 0) {
+			t.Fatal(tc, id, err)
+		}
+	}
+}
