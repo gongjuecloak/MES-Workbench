@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"net"
 	"net/http"
@@ -150,4 +151,25 @@ func (l *lanManager) start(ip string, mux http.Handler, auth *smomauth.Store, fa
 		go s.Serve(ln)
 	}
 	return nil
+}
+
+func (l *lanManager) startDefault(mux http.Handler, auth *smomauth.Store, faq *faqHost, updates *updateManager) error {
+	ips := lanIPs()
+	if len(ips) == 0 || faq == nil || faq.business == nil {
+		return fmt.Errorf("没有可用的内网地址或 FAQ 服务")
+	}
+	ip := ips[0]
+	if c, e := net.Dial("udp4", "192.0.2.1:9"); e == nil {
+		preferred := c.LocalAddr().(*net.UDPAddr).IP.String()
+		c.Close()
+		if slices.Contains(ips, preferred) {
+			ip = preferred
+		}
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.address != "" {
+		return nil
+	}
+	return l.start(ip, mux, auth, faq, updates)
 }

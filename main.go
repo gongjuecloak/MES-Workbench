@@ -140,6 +140,9 @@ func main() {
 	mux.Handle("POST /api/easytier", auth.RequireVerified(http.HandlerFunc(mesh.control)))
 	lan := &lanManager{}
 	defer lan.stop()
+	if err := lan.startDefault(mux, auth, faq, updates); err != nil {
+		appLog.Printf("WARN LAN startup: %v", err)
+	}
 	mux.Handle("POST /api/lan", auth.Require(http.HandlerFunc(lan.control(mux, auth, faq, updates))))
 	appLog.Printf("INFO workbench_started address=%s", listener.Addr())
 	server := &http.Server{

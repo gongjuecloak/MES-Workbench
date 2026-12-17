@@ -228,7 +228,7 @@ func (s *server) measure25(ctx context.Context, token string, row *barcodeStatus
 		if _, err = rand.Read(req[:]); err != nil {
 			return
 		}
-		path = "/mes/production-report/v2/scan"
+		path = "/mes/serial-no/resolve-operation-scan"
 		body = obj25{"requestId": fmt.Sprintf("%x", req), "scanCode": row.Barcode, "processId": id, "workstationCode": row.stationCode}
 	case "recv", "move", "mold":
 		emp, e := s.currentEmployee(ctx, token)

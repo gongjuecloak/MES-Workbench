@@ -413,7 +413,7 @@ func (s *server) scan(ctx context.Context, config smomauth.Config, input scanInp
 	if input.SelectedTaskNo != "" {
 		body["selectedTaskNo"] = input.SelectedTaskNo
 	}
-	raw, err := s.mes(ctx, config, http.MethodPost, "/mes/production-report/v2/scan", body)
+	raw, err := s.mes(ctx, config, http.MethodPost, "/mes/serial-no/resolve-operation-scan", body)
 	if err != nil {
 		return scanResult{}, err
 	}
@@ -430,7 +430,7 @@ func responseFor(result scanResult, barcode string) executeResponse {
 		response.TaskID, response.TaskNo, response.WoNo, response.MaterialCode = result.Serial.TaskID, result.Serial.TaskNo, result.Serial.WoNo, result.Serial.MaterialCode
 	}
 	for _, item := range result.SuccessfulSerials {
-		if item.SerialNo == barcode || response.ReportID == 0 {
+		if item.SerialNo == barcode && item.ReportID > 0 {
 			response.Status, response.Message = "success", resultMessage(result, "完工报工完成")
 			response.TaskID, response.TaskNo, response.WoNo, response.MaterialCode = item.TaskID, item.TaskNo, item.WoNo, item.MaterialCode
 			response.ReportID, response.ReportDetailIDs = item.ReportID, item.ReportDetailIDs
@@ -444,7 +444,7 @@ func responseFor(result scanResult, barcode string) executeResponse {
 
 func optionsFor(result scanResult, barcode string) []reportTask {
 	for _, match := range result.Matches {
-		if match.SerialNo == barcode || len(result.Matches) == 1 {
+		if match.SerialNo == barcode {
 			return match.Candidates
 		}
 	}

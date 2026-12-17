@@ -160,13 +160,23 @@ func (m *meshManager) control(w http.ResponseWriter, r *http.Request) {
 	}
 	info := ""
 	if m.cmd != nil && cli != "" && in.Action == "status" {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
 		defer cancel()
 		c := exec.CommandContext(ctx, cli, "-p", "127.0.0.1:15840", "peer")
 		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+		c.Dir = filepath.Dir(cli)
 		if out, e := c.Output(); e == nil {
-			info = string(out)
+			info = strings.TrimSpace(string(out))
+			if info == "" || len(strings.Split(info, "\n")) <= 2 {
+				info = "核心已响应，暂无节点记录"
+			}
+		} else if ctx.Err() != nil {
+			info = "节点查询超时，将自动重试"
+		} else {
+			info = "节点查询失败，请检查核心状态和本机端口 15840，将自动重试"
 		}
+	} else if m.cmd != nil && cli == "" {
+		info = "未找到 easytier-cli.exe，请检查组件目录"
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, 200, map[string]any{"running": m.cmd != nil, "state": m.state, "configured": configured, "updated": updated, "core": core != "", "cli": cli != "", "peers": info})

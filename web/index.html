@@ -129,7 +129,7 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
 <button id="lanButton" class="head-login" hidden>局域网访问</button>
 <dialog id="lanPanel" class="service-dialog" aria-labelledby="lanTitle">
 <div class="service-head"><h2 id="lanTitle">局域网访问</h2><button id="lanClose">关闭</button></div>
-<p>仅在可信内网开启。HTTP 明文传输登录和业务数据，退出工作台后停止分享。</p>
+<p>启动时默认开启，可停止分享后切换地址。请仅在可信内网使用。HTTP 明文传输登录和业务数据，退出工作台后停止分享。</p>
 <label>主机地址 <select id="lanIP"></select></label>
 <div id="lanInfo" aria-live="polite"></div>
 <div class="service-actions"><button id="lanOn">开启分享</button><button id="lanOff">停止分享</button></div>
@@ -720,20 +720,27 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('loginMod
 $('wbBase').onchange=()=>{applyTargetPolicy();saveLoginDefaults()};
 $('wbTenant').onchange=saveLoginDefaults;
 
+let meshTimer,meshRevision=0
 async function meshAction(action,config=''){
+ clearTimeout(meshTimer)
+ const revision=++meshRevision
  if(location.port==='18880')return
  try{
  const d=await api('/api/easytier',{action,config})
+ if(revision!==meshRevision)return
  $('meshState').textContent=d.state||'未连接'
  $('meshImport').textContent=d.configured?'导入更新配置':'导入 TOML 配置'
  $('meshTip').textContent=(d.configured?'已加载配置 · '+d.updated+'。':'请导入配置。')+(d.core?'核心已就绪。':'请将 easytier-core.exe、easytier-cli.exe 和配套文件放入工作台 _data 或 _data/EasyTier 目录，然后点击刷新。')+(d.core&&!d.cli?' 请在核心程序同目录补齐 easytier-cli.exe 以查看节点。':'')
  $('meshStart').disabled=!d.configured||!d.core||d.running
  $('meshStop').disabled=!d.running
  $('meshImport').disabled=d.running
- $('meshPeers').textContent=d.peers||(d.running?'等待节点信息':'尚未连接')
- if(action==='start'||action==='stop')setTimeout(()=>meshAction('status'),1200)
- }catch(e){$('meshTip').textContent=e.message}
+ $('meshPeers').textContent=d.peers||(d.running?'正在查询节点…':'尚未连接')
+ }catch(e){if(revision===meshRevision){$('meshTip').textContent=e.message;$('meshPeers').textContent='节点查询失败，将自动重试'}}
+ finally{
+ if(revision===meshRevision)meshTimer=setTimeout(()=>{if(!document.hidden&&!$('meshView').hidden)meshAction('status')},action==='status'?5000:1200)
+ }
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('meshView').hidden)meshAction('status')})
 $('meshMenu').hidden=location.port==='18880'
 $('meshImport').onclick=()=>$('meshFile').click()
 $('meshFile').onchange=async e=>{

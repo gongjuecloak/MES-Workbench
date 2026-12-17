@@ -24,7 +24,7 @@ type QuickResult struct {
 	Status string
 }
 
-// QuickReport 直接执行一次 /mes/production-report/v2/scan。
+// QuickReport 直接执行一次 /mes/serial-no/resolve-operation-scan。
 // 匹配到唯一任务时自动选中（原因在于无人值守没人点选），匹配到多个任务则报错交给上层记错。
 func QuickReport(ctx context.Context, client *http.Client, appLog *log.Logger, config smomauth.Config, p QuickParams) (QuickResult, error) {
 	s := &server{client: client, log: appLog}
@@ -56,7 +56,7 @@ func QuickReport(ctx context.Context, client *http.Client, appLog *log.Logger, c
 	}
 	switch result.Status {
 	case "COMPLETED":
-		if len(result.SuccessfulSerials) == 0 {
+		if responseFor(result, barcode).Status != "success" {
 			return QuickResult{}, errors.New(firstNonEmpty(result.Message, "报工未返回成功明细"))
 		}
 	case "NEEDS_SELECTION":
@@ -73,7 +73,7 @@ func QuickReport(ctx context.Context, client *http.Client, appLog *log.Logger, c
 	}
 	out := QuickResult{Status: result.Status}
 	for _, item := range result.SuccessfulSerials {
-		if item.SerialNo == barcode || out.TaskNo == "" {
+		if item.SerialNo == barcode && item.ReportID > 0 {
 			out.TaskNo, out.WoNo = item.TaskNo, item.WoNo
 		}
 	}

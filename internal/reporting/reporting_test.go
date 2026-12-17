@@ -59,10 +59,10 @@ func TestProcessesUseSharedLoginAndAccountContext(t *testing.T) {
 	}
 }
 
-func TestExecuteUsesOfficialV2ScanAndReturnsReportIDs(t *testing.T) {
+func TestExecuteResolveOperationScanAndReturnsReportIDs(t *testing.T) {
 	const requestID = "01234567-89ab-4cde-8fab-0123456789ab"
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/mes/production-report/v2/scan" || r.Method != http.MethodPost {
+		if r.URL.Path != "/mes/serial-no/resolve-operation-scan" || r.Method != http.MethodPost {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
 		var body map[string]any
