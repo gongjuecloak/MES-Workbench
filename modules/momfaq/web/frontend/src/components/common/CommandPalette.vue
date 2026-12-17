@@ -56,15 +56,20 @@ const filteredCmds = computed(() => {
 })
 
 const rows = computed(() => {
-  const out: { key: string; label: string; sub: string; subHtml?: string; section: string; icon: unknown; run: () => void }[] = []
+  const out: { key: string; label: string; sub: string; subHtml?: string; badge?: string; section: string; icon: unknown; run: () => void }[] = []
   for (const it of localItemHits.value) out.push({
     key: 'item:' + it.id, label: wb.titleOf(it), sub: it.category, section: '知识条目', icon: Search,
     run: () => { wb.visit(it.id); router.push(`/faq/${it.id}`) },
   })
   for (const s of serverHits.value) {
     if (out.some(r => r.key === 'item:' + s.itemId)) continue
-    out.push({ key: 'srv:' + s.itemId, label: s.title || '（未命名）', sub: '', subHtml: safeSnippet(s.snippet), section: '全文检索', icon: Search,
-      run: () => { wb.visit(s.itemId); router.push(`/faq/${s.itemId}`) } })
+    const crossLang = s.lang && s.lang !== wb.master
+    out.push({ key: 'srv:' + s.itemId, label: s.title || '（未命名）', sub: '', subHtml: safeSnippet(s.snippet),
+      badge: crossLang ? wb.langName(s.lang) : undefined, section: '全文检索', icon: Search,
+      run: () => {
+        wb.visit(s.itemId)
+        router.push({ path: `/faq/${s.itemId}`, query: crossLang ? { lang: s.lang } : {} })
+      } })
   }
   for (const c of filteredCmds.value) out.push({ key: c.id, label: c.label, sub: c.hint, section: c.section, icon: c.icon, run: c.run })
   return out
@@ -128,6 +133,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <button class="cmdk-row" :class="{ active: idx === activeIdx }" @mouseenter="activeIdx = idx" @click="r.run(); ui.closeCmdk()">
               <component :is="r.icon" :size="16" />
               <span class="cmdk-label">{{ r.label }}</span>
+              <span v-if="r.badge" class="cmdk-badge">{{ r.badge }}</span>
               <span v-if="r.subHtml" class="cmdk-sub cmdk-snippet" v-html="r.subHtml"></span>
               <span v-else class="cmdk-sub">{{ r.sub }}</span>
               <CornerDownLeft v-if="idx === activeIdx" :size="14" />
@@ -157,6 +163,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 .cmdk-row.active { background: var(--accent-soft); color: var(--accent); }
 .cmdk-row.active svg { color: var(--accent); }
 .cmdk-label { font-weight: 500; }
+.cmdk-badge { flex: none; font-size: 10px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-tertiary); }
+.cmdk-row.active .cmdk-badge { border-color: var(--accent); color: var(--accent); }
 .cmdk-sub { color: var(--text-tertiary); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-row.active .cmdk-sub { color: var(--accent); }
 .cmdk-snippet :deep(mark) { background: var(--warning-soft); color: var(--text); padding: 0 2px; border-radius: 2px; }
