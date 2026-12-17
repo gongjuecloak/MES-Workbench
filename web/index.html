@@ -406,7 +406,7 @@ function setModuleChrome(name,updateHash=true){
   $('openFAQ').hidden=name!=='faq';
   $('exportModuleResult').hidden=!item.biz||name==='mesconv';
   $('copyModuleSuccess').hidden=!item.biz||name==='mesconv';
-  $('copyModuleSuccess').textContent=({moldLink:'复制成功料号',route:'复制成功工单号',routeChange:'复制成功工单号',prefixSeq:'复制成功前缀',customerLabel:'复制成功厂内码'})[name]||'复制成功条码';
+  $('copyModuleSuccess').textContent=({barcodeStatus:'复制实测通过',moldLink:'复制成功料号',route:'复制成功工单号',routeChange:'复制成功工单号',prefixSeq:'复制成功前缀',customerLabel:'复制成功厂内码'})[name]||'复制成功条码';
   renderGuide(name);
   document.querySelectorAll('.module-link').forEach(link=>{
     const active=link.dataset.module===name;

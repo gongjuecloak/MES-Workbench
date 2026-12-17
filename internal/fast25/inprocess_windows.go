@@ -119,17 +119,19 @@ func (PageLogin) End(profile string) {
 }
 
 type Input struct {
-	Action      string         `json:"action,omitempty"`
-	Account     string         `json:"account,omitempty"`
-	Password    string         `json:"password,omitempty"`
-	Barcodes    string         `json:"barcodes"`
-	Probe       bool           `json:"probe"`
-	Batch       string         `json:"batch"`
-	Parallelism int            `json:"parallelism"`
-	Origin      string         `json:"origin"`
-	Profile     string         `json:"profile"`
-	Output      windows.Handle `json:"output"`
-	Cancel      windows.Handle `json:"cancel"`
+	OperatorID   string         `json:"operatorId,omitempty"`
+	OperatorName string         `json:"operatorName,omitempty"`
+	Action       string         `json:"action,omitempty"`
+	Account      string         `json:"account,omitempty"`
+	Password     string         `json:"password,omitempty"`
+	Barcodes     string         `json:"barcodes"`
+	Probe        bool           `json:"probe"`
+	Batch        string         `json:"batch"`
+	Parallelism  int            `json:"parallelism"`
+	Origin       string         `json:"origin"`
+	Profile      string         `json:"profile"`
+	Output       windows.Handle `json:"output"`
+	Cancel       windows.Handle `json:"cancel"`
 }
 
 func invoke(req Input) error {

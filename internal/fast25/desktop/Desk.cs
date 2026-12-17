@@ -27,7 +27,7 @@ internal partial class Desk : Form {
     DataGridView grid=new ResultGrid();
     Button excel=new Button();
     System.Web.Script.Serialization.JavaScriptSerializer json=new System.Web.Script.Serialization.JavaScriptSerializer();
-    readonly Settings config;
+    Settings config;
     readonly string host;
     bool busy,stop,ready,broken;
     string[] headers={

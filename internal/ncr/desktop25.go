@@ -13,12 +13,14 @@ import (
 )
 
 type desktop25 struct {
-	auth    *smomauth.Store
-	profile string
-	mu      sync.Mutex
-	owner   [32]byte
-	batch   string
-	until   time.Time
+	policyFile string
+	assigned   probeGrant
+	auth       *smomauth.Store
+	profile    string
+	mu         sync.Mutex
+	owner      [32]byte
+	batch      string
+	until      time.Time
 }
 type request25 struct {
 	Barcodes    string `json:"barcodes"`
@@ -55,6 +57,11 @@ func (d *desktop25) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer release()
 	owner := owner25(cfg)
+	grant, allowed := d.grant(r)
+	if req.Probe && (!allowed || grant != d.assigned) {
+		writeError(w, 403, fmt.Errorf("实测权限或责任人员已变化，请重新查询"))
+		return
+	}
 	if req.Probe && (d.profile != profile || time.Now().After(d.until) || d.owner != owner || d.batch == "" || req.Batch != d.batch) {
 		writeError(w, 409, fmt.Errorf("批次已失效，请重新查询后勾选实测"))
 		return
@@ -67,9 +74,18 @@ func (d *desktop25) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		opts.Origin = fast25.LANPage
 	}
 	opts.Profile = profile
+	opts.OperatorID = grant.EmployeeID
+	opts.OperatorName = grant.EmployeeName
+	d.assigned = grant
 	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	var next string
+	if !req.Probe {
+		json.NewEncoder(w).Encode(map[string]any{"total": strings.Count(req.Barcodes, "\n") + 1, "note": "正在准备流程卡页面", "probePolicy": probeAccess(grant, allowed)})
+		if flusher, ok := w.(http.Flusher); ok {
+			flusher.Flush()
+		}
+	}
 	if err := d.auth.WaitPage(r, ctx); err != nil {
 		json.NewEncoder(w).Encode(map[string]string{"fatal": "条码页准备已中止，请确认当前登录状态"})
 		return

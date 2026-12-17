@@ -115,7 +115,8 @@ internal partial class Desk : Form {
             page.CoreWebView2.Reload();
         }
         else page.CoreWebView2.Navigate(host+path);
-        for(int j=0;j<480;j++){
+        var pageClock=System.Diagnostics.Stopwatch.StartNew();
+        while(pageClock.ElapsedMilliseconds<14000){
             await Task.Delay(45);
             if(aborted)throw new OperationCanceledException();
             if(broken)break;
@@ -128,7 +129,7 @@ internal partial class Desk : Form {
             string selector=path.EndsWith("bom-tree")?"input[placeholder*=请选择BOM]":path.StartsWith("/project/")||path.StartsWith("/mdm/")||path.StartsWith("/pmc/")?"th[colid]":path.EndsWith("processTaskList")?"input[placeholder*=工序名称]":path==mold||path==rep||path==rel||path==trans?"button":path==card?"input[placeholder*=批次号码查询]":".el-select.template-select";
             if(await page.ExecuteScriptAsync("!window.__oldDoc&&location.pathname==='"+path+"'&&!!document.querySelector('"+selector+"')")=="true")return;
         }
-        throw new Exception("MES 页面未就绪，请检查网络与权限");
+        throw new Exception("MES 页面未就绪 · "+(path==card?"流程卡":path==rel?"模具关系":path==mold?"入模成型":"工序或路线页面")+"加载超时，请检查网络与权限");
     }
 
     async Task<string[]> Query(string mode,string sn,string current="",WebView2 reader=null){
@@ -155,7 +156,7 @@ internal partial class Desk : Form {
                 !Stations.IsRead(mode)&&activeWork&&page==web ? (Func<bool>)(()=>activeWork&&busy&&probeActive&&!stop&&!aborted&&!broken&&signedIn&&!loginRequired&&activeCodes.Contains(sn)) : null);
         }
         catch(TimeoutException){
-            if(!Stations.IsRead(mode)||page==web)stop=true;
+            if(!Stations.IsRead(mode)||page==web){stop=true;broken=true;batchId=null;}
             throw;
         }
     }

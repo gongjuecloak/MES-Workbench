@@ -230,6 +230,31 @@ td:nth-child(6){font-size:13px}
  #query.short{padding:8px;gap:6px}.short .entry{gap:7px}.short #submit{padding:0 8px}
  #toggleBatch{padding:0 6px}#scanNotice{display:none}
 }
+#bulk37{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 14px;border-top:1px solid #e8eff2;background:#f8fafb}
+#bulk37 button,#resume37,#scope37{height:29px;font-size:12px;padding:0 9px}
+#bulk37 .spacer{flex:1}
+#bulk37 #resetPicks{color:#953d2c}
+#scope37{max-width:127px;color:#174c59}
+#time37{font-size:12px;line-height:1.6;font-variant-numeric:tabular-nums;color:#466573;overflow-wrap:anywhere}
+#time37:empty{display:none}
+#probeConfig{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px;color:#3b5868}
+#probeConfig small{font-size:12px}
+#probeConfig[data-access=ready] #probeText{color:#05665f;font-weight:600}
+#probeConfig[data-access=blocked]{color:#914c0e}
+#probeConfig{min-width:0;overflow-wrap:anywhere}
+.heading:has(#probeConfig:not([hidden])){flex-wrap:wrap;height:auto}
+#rows input[type=checkbox]:disabled{cursor:not-allowed}
+#resume37{background:#006e65;color:white}
+#resume37:disabled{display:none}
+#fast-count{white-space:normal}
+#scanNotice{display:none}
+#queryProgress{flex-wrap:wrap}
+#queryProgress #notice{flex:1;min-width:180px}
+#queryProgress #elapsed{margin-left:0}
+#fast-count.has-hidden{color:#94510c;font-weight:600}
+#results:has(#bulk37:not([hidden])){min-height:320px}
+main.reviewing .results:has(#detailPanel:not([hidden])){min-height:475px}
+@media(max-width:780px){#bulk37{padding:7px 10px}#bulk37 .spacer{display:none}.tools-right{flex-wrap:wrap}#probeConfig{width:100%}}
 </style>
 <script src="/assets/localization.js" defer></script>
 </head>
@@ -238,6 +263,7 @@ td:nth-child(6){font-size:13px}
 <header class="heading">
  <div class="flex"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M3 16v4h4M17 20h4v-4M7 8v8m3-8v8m4-8v8m3-8v8"/></svg></div><h1 id="title"></h1></div>
  <div id="batchActions" hidden><span id="batchSummary"></span><button type="button" id="newBatch"></button></div>
+ <div id="probeConfig" role="status" hidden><span id="probeText"></span><small id="probeReason"></small></div>
  <div class="flex"><span id="operator"></span><select id="language" aria-label="语言"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="vi">Tiếng Việt</option></select></div>
 </header>
 <form id="query">
@@ -256,7 +282,8 @@ td:nth-child(6){font-size:13px}
  <button id="toggleBatch" type="button" hidden></button>
  <div class="flex caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 11v5M12 8h.01"/></svg><p id="guidance"></p></div>
 </form>
-<div class="query-progress" id="queryProgress" hidden><progress id="progress" max="1" value="0" aria-labelledby="notice"></progress><span id="notice" role="status"></span><span id="elapsed"></span></div>
+<div class="query-progress" id="queryProgress" hidden><progress id="progress" max="1" value="0" aria-labelledby="notice"></progress><span id="notice" role="status"></span><span id="elapsed"></span><button id="resume37" type="button" disabled></button></div>
+<div id="time37" role="status"></div>
 <section class="results" id="results" aria-label="查询结果">
  <div class="tabs" id="filters"></div>
  <div class="fast-tools">
@@ -268,9 +295,14 @@ td:nth-child(6){font-size:13px}
   <div class="flex tools-right">
    <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0"/></svg><input type="search" id="findSN"></div>
    <button type="button" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14m6-14v14"/></svg><span></span></button>
-   <button type="button" id="copyList"></button><div class="exports"><button type="button" id="xlsx25"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Excel</button><button type="button" id="exportSN">CSV</button></div>
+   <button type="button" id="copyList"></button><select id="scope37" aria-label="导出范围"></select><div class="exports"><button type="button" id="xlsx25"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Excel</button><button type="button" id="exportSN">CSV</button></div>
   </div>
  </div>
+ <div id="bulk37" hidden>
+ <button id="selectMatches" type="button"></button><button id="resetPicks" type="button"></button>
+ <span class="spacer"></span>
+ <button id="copyQuery" type="button"></button><button id="copyPass" type="button"></button>
+</div>
  <div class="table-top" id="topScroll" hidden><input id="scrollControl" type="range" min="0" max="0" value="0" aria-label="横向滚动结果表格"></div>
  <div class="result-scroll" id="resultScroll"><table>
   <thead><tr id="columns"></tr></thead>
@@ -293,7 +325,7 @@ td:nth-child(6){font-size:13px}
 </main>
 <script src="i18n.js"></script>
 <script>
-window.workbenchSuccessCodes=()=>(lastData||[]).filter(x=>!x.error && (!x.probed || x.status==='ScanAccepted')).map(x=>x.barcode);
+window.workbenchSuccessCodes=()=>passedRows().map(r=>r.barcode);
 const form = document.getElementById('query');
 const barcodes = document.getElementById('barcodes');
 const submit = document.getElementById('submit');
@@ -350,6 +382,47 @@ const tr=(a,b,c)=>lang==='vi'?c:lang==='zh-TW'?b:a
 const detail=el('fast-detail'),panel=el('detailPanel')
 const scanBtn=el('measure'),all=el('checkAll'),search=el('findSN'),stopButton=el('stop')
 const picks=new Set()
+let resumeCodes=[],inputOrder=[],scanMode=null
+const passedRows=()=>lastData.filter(r=>!r.error&&r.probed===true&&r.status==='ScanAccepted')
+const queriedRows=()=>lastData.filter(r=>r.queryOK===true)
+function exportRows(){
+ switch(el('scope37').value){
+ case 'filter':return displayed
+ case 'chosen':return lastData.filter(r=>picks.has(r.barcode))
+ case 'issues':return lastData.filter(r=>['review','bad'].includes(kind(r))||r.interrupted)
+ default:return lastData
+ }
+}
+function policyText(){
+ const config=el('probeConfig')
+ config.hidden=!lastData.length
+ const granted=scanMode?.allowed===true
+ config.dataset.access=granted?'ready':'blocked'
+ el('probeText').textContent=granted?tr('实测人员 ','實測人員 ','Nhân viên ')+(scanMode.employee||worker||''):tr('仅查询','僅查詢','Chỉ tra cứu')
+ el('probeReason').textContent=granted?
+  tr('勾选后点击“实测”开始扫码，可能产生接收或责任记录','勾選後點擊「實測」開始掃碼，可能產生接收或責任記錄','Chọn mã rồi bấm Kiểm tra. Quét có thể tạo bản ghi.') :
+  (scanMode?.reason||tr('未取得本批实测权限，请重新查询','未取得本批實測權限，請重新查詢','Chưa xác nhận quyền, hãy tra cứu lại'))
+}
+function selectionReason(r){
+ if(controller)return tr('请等待本批完成','請等待本批完成','Chờ xử lý xong')
+ if(!batch)return tr('请重新查询后勾选','請重新查詢後勾選','Vui lòng tra cứu lại')
+ if(scanMode?.allowed!==true)return scanMode?.reason||tr('未确认实测权限','未確認實測權限','Chưa xác nhận quyền')
+ if(r.error||r.canMeasure!==true)return r.error||r.message||r.result||tr('暂无可实测工序','暫無可實測工序','Không có công đoạn phù hợp')
+ return ''
+}
+function copyButtons(){
+ el('bulk37').hidden=!lastData.length
+ el('copyQuery').disabled=!!controller||!queriedRows().length
+ el('copyPass').disabled=!!controller||!passedRows().length
+ el('resetPicks').disabled=!!controller||!picks.size
+ el('selectMatches').disabled=!!controller||!displayed.some(eligible)
+ el('resume37').disabled=!!controller||!resumeCodes.length
+ el('resume37').textContent=tr('继续查询','繼續查詢','Tiếp tục')+' ('+resumeCodes.length+')'
+ const disabled=!!controller||!exportRows().length
+ for(const id of ['xlsx25','exportSN'])el(id).disabled=disabled
+ el('scope37').disabled=!!controller
+ policyText()
+}
 let batch='',controller=null,selected='',worker='',headings=[],displayed=[]
 let filter='any',page=0,wide=false,timer=0
 const pageSize=100,groups=['any','ready','good','bad','review','other']
@@ -380,6 +453,14 @@ function arrange(){
  el('scanNotice').textContent=folded?tr('扫码可能产生接收或责任记录','掃碼可能產生接收或責任記錄','Quét có thể tạo bản ghi'):''
 }
 function labels(){
+ el('selectMatches').textContent=tr('全选筛选结果（跨页）','全選篩選結果（跨頁）','Chọn mọi trang đã lọc')
+ el('resetPicks').textContent=tr('清空勾选','清空勾選','Bỏ chọn')
+ el('copyQuery').textContent=tr('复制查询成功','複製查詢成功','Sao chép đã tra cứu')
+ el('copyPass').textContent=tr('复制实测通过','複製實測通過','Sao chép đã đạt')
+ const scope=el('scope37'),prior=scope.value
+ const titles=tr(['导出全部','导出筛选','导出勾选','导出异常'],['匯出全部','匯出篩選','匯出勾選','匯出異常'],['Xuất tất cả','Xuất đã lọc','Xuất đã chọn','Xuất lỗi'])
+ scope.replaceChildren(...['all','filter','chosen','issues'].map((v,i)=>new Option(titles[i],v)))
+ scope.value=prior||'all'
  density()
  el('newBatch').textContent=tr('＋ 新一批','＋ 新一批','＋ Lô mới')
  el('copyList').textContent=tr('复制筛选码','複製篩選碼','Sao chép mã')
@@ -388,7 +469,7 @@ function labels(){
  el('nextItem').setAttribute('aria-label',tr('下一条','下一筆','Tiếp'))
  el('stepHint').textContent=tr('方向键切换 · Esc 关闭','方向鍵切換 · Esc 關閉','↑ ↓ chuyển · Esc đóng')
  el('title').textContent=tr('条码工序查询','條碼工序查詢','Tra cứu công đoạn')
- el('allText').textContent=tr('全选可实测项','全選可實測項','Chọn tất cả')
+ el('allText').textContent=tr('本页','本頁','Trang này')
  el('keys').textContent=tr('回车查询，Shift + 回车换行','Enter 查詢，Shift + Enter 換行','Enter để tra cứu, Shift + Enter để xuống dòng')
  el('lanes').textContent=tr('查询并发','查詢併發','Số luồng')
  el('guidance').textContent=tr('未完成测当前工序，已完成测下道工序。实测只扫码，可能产生接收或责任记录。','未完成測目前工序，已完成測下道工序。實測僅掃碼，可能產生接收或責任記錄。','Kiểm tra công đoạn hiện tại nếu chưa xong, nếu đã xong kiểm tra công đoạn tiếp theo. Quét có thể tạo bản ghi tiếp nhận hoặc trách nhiệm.')
@@ -400,7 +481,7 @@ function labels(){
  el('closeDetail').setAttribute('aria-label',tr('关闭详情','關閉詳情','Đóng'))
  el('prev').setAttribute('aria-label',tr('上一页','上一頁','Trang trước'))
  el('next').setAttribute('aria-label',tr('下一页','下一頁','Trang sau'))
- for(const id of ['exportSN','xlsx25'])el(id).title=tr('导出全部查询结果','匯出全部查詢結果','Xuất tất cả kết quả')
+ for(const id of ['exportSN','xlsx25'])el(id).title=tr('按所选范围导出','依照選擇範圍匯出','Xuất theo phạm vi')
  const names=tr(['全部','待实测','已通过','不可进行','需核对','其他'],['全部','待實測','已通過','不可進行','需核對','其他'],['Tất cả','Chờ kiểm tra','Đạt','Từ chối','Cần xem lại','Khác'])
  el('filters').replaceChildren(...groups.map((k,i)=>{
   const btn=document.createElement('button')
@@ -414,10 +495,11 @@ function labels(){
 }
 const order=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,6]
 function fields(r){
- return [r.barcode,r.process,r.completed==null?'—':t(r.completed?'done':'notDone'),r.nextProcess,r.result||t(r.status),[...new Set([r.message,r.error].filter(Boolean))].join('\n'),r.evidence,r.target,r.source,r.workplace,r.processCode,r.workOrder,r.materialCode,r.upperOrder,r.upperMaterial,r.upperName,r.route].map(x=>x||'—')
+ return [r.barcode,r.process,r.completed==null?'—':t(r.completed?'done':'notDone'),r.nextProcess,r.result||t(r.status),[...new Set([r.message,r.error].filter(Boolean))].join('\n'),[r.evidence,r.elapsedMs!=null?tr('单条耗时 ','單筆耗時 ','Thời gian ')+r.elapsedMs+' ms':''].filter(Boolean).join('\n'),r.target,r.source,r.workplace,r.processCode,r.workOrder,r.materialCode,r.upperOrder,r.upperMaterial,r.upperName,r.route].map(x=>x||'—')
 }
-function eligible(r){return !!batch&&!r.error&&r.canMeasure===true}
+function eligible(r){return scanMode?.allowed===true&&!!batch&&!r.error&&r.canMeasure===true}
 function kind(r){
+ if(r.interrupted||r.result==='需重新查询')return 'review'
  if(r.error)return 'review'
  if(r.status==='ScanAccepted')return 'good'
  if(r.status==='Rejected')return 'bad'
@@ -427,15 +509,19 @@ function kind(r){
 }
 function update(){
  arrange()
- const ready=displayed.filter(eligible).length
+ const eligiblePage=displayed.slice(page*pageSize,(page+1)*pageSize).filter(eligible)
+ const count=eligiblePage.filter(r=>picks.has(r.barcode)).length
+ const elsewhere=picks.size-count
  caption('measure',tr('实测','實測','Kiểm tra')+' ('+picks.size+')')
- scanBtn.disabled=!picks.size||!!controller||!batch
- all.disabled=!!controller||!ready
- all.checked=ready>0&&picks.size===ready
- all.indeterminate=picks.size>0&&!all.checked
- el('operator').textContent=worker
- el('fast-count').textContent=lastData.length?tr('可选 ','可選 ','Có thể chọn ')+ready+(displayed.length>pageSize?tr(' · 跨页选择',' · 跨頁選擇',' · Tất cả trang'):''):''
- for(const id of ['xlsx25','exportSN'])el(id).disabled=!!controller||!lastData.length
+ scanBtn.disabled=!picks.size||!!controller||!batch||scanMode?.allowed!==true
+ scanBtn.title=scanBtn.disabled?(eligiblePage.length?tr('请勾选要实测的条码','請勾選要實測的條碼','Hãy chọn mã'):(displayed.length?selectionReason(displayed[page*pageSize]):tr('请先查询条码','請先查詢條碼','Hãy tra cứu trước'))):''
+ all.disabled=!!controller||!eligiblePage.length
+ all.checked=!!eligiblePage.length&&count===eligiblePage.length
+ all.indeterminate=count>0&&!all.checked
+ el('operator').textContent=''
+ el('fast-count').classList.toggle('has-hidden',elsewhere>0)
+ el('fast-count').textContent=elsewhere?tr('含本页外 ','含本頁外 ','Ngoài trang ')+elsewhere+tr(' 条',' 筆',' mã'):lastData.length?tr('本页可选 ','本頁可選 ','Có thể chọn ')+eligiblePage.length:''
+ copyButtons()
  el('clear').disabled=!!controller||!barcodes.value
  submit.hidden=!!controller
 }
@@ -533,6 +619,10 @@ function paint(){
   const box=document.createElement('input')
   box.type='checkbox';box.checked=picks.has(r.barcode);box.disabled=!eligible(r)||!!controller
   box.setAttribute('aria-label',r.barcode)
+  if(box.disabled){
+   box.title=selectionReason(r)
+   line.cells[0].title=[r.barcode,box.title].filter(Boolean).join(' · ')
+  }
   box.onclick=e=>{e.stopPropagation();if(box.checked)picks.add(r.barcode);else picks.delete(r.barcode);update()}
   line.cells[0].prepend(box)
   line.onclick=()=>selected===r.barcode?hideDetail():showDetail(r,line,true)
@@ -591,12 +681,18 @@ async function copyCodes(button,value){
 }
 el('copyOne').onclick=()=>copyCodes(el('copyOne'),selected)
 el('copyList').onclick=()=>copyCodes(el('copyList'),displayed.map(r=>r.barcode).join('\n'))
-function resetView(){picks.clear();selected='';page=0;resultScroll.scrollTop=0;paint()}
+function resetView(){selected='';page=0;resultScroll.scrollTop=0;paint()}
 all.onchange=()=>{
- picks.clear()
- if(all.checked)displayed.filter(eligible).forEach(r=>picks.add(r.barcode))
+ for(const r of displayed.slice(page*pageSize,(page+1)*pageSize).filter(eligible)){
+  if(all.checked)picks.add(r.barcode);else picks.delete(r.barcode)
+ }
  paint()
 }
+el('selectMatches').onclick=()=>{for(const r of displayed)if(eligible(r))picks.add(r.barcode);paint()}
+el('resetPicks').onclick=()=>{picks.clear();paint()}
+el('scope37').onchange=copyButtons
+el('copyQuery').onclick=()=>copyCodes(el('copyQuery'),queriedRows().map(r=>r.barcode).join('\n'))
+el('copyPass').onclick=()=>copyCodes(el('copyPass'),passedRows().map(r=>r.barcode).join('\n'))
 search.oninput=resetView
 el('expand').onclick=()=>{wide=!wide;resultScroll.scrollLeft=0;paint()}
 function turnPage(n){page+=n;selected='';resultScroll.scrollTop=0;paint()}
@@ -630,13 +726,13 @@ function download(blob,name){
 function note(value){message=null;queryProgress.hidden=false;notice.textContent=value}
 el('xlsx25').onclick=async()=>{
  try{
- const res=await fetch('api/query/export25',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([headings,...lastData.map(fields)])})
+ const res=await fetch('api/query/export25',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([headings,...exportRows().map(fields)])})
  if(!res.ok)throw Error()
  download(await res.blob(),'条码工序查询.xlsx')
  }catch{note(t('failed'))}
 }
 el('exportSN').onclick=()=>{
- const csv=[headings,...lastData.map(fields)].map(line=>line.map(c=>'"'+c.replace(/^(\s*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const csv=[headings,...exportRows().map(fields)].map(line=>line.map(c=>'"'+c.replace(/^(\s*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
  download(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),'条码工序查询.csv')
 }
 // Insert large plain-text pastes in a single edit. Keep native editing for small inputs.
@@ -651,6 +747,7 @@ barcodes.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preven
 barcodes.addEventListener('input',()=>{
  if(controller)return
  folded=false
+ picks.clear();resumeCodes=[];inputOrder=[];el('time37').textContent='';el('scope37').value='all'
  batch='';worker='';lastData=[];filter='any';search.value='';message=null;queryProgress.hidden=true;countInput();resetView()
 })
 stopButton.onclick=()=>controller?.abort()
@@ -658,30 +755,54 @@ window.queueReady=()=>!controller
 window.queueRun=()=>runStatus(false)
 form.addEventListener('submit',e=>{e.preventDefault();runStatus(false)})
 scanBtn.onclick=()=>runStatus(true)
-async function runStatus(scan){
+el('resume37').onclick=()=>runStatus(false,true)
+async function runStatus(scan,resume=false){
  if(controller)return
+ if(scan&&(scanMode?.allowed!==true||!batch))return
  const chosen=scan?lastData.filter(r=>picks.has(r.barcode)&&eligible(r)):[]
- const values=scan?chosen.map(r=>r.barcode):codes()
+ const values=scan?chosen.map(r=>r.barcode):resume?[...resumeCodes]:codes()
  if(!values.length||values.length>10000){queryProgress.dataset.type='error';el('elapsed').textContent='';progress.hidden=true;showMessage('invalid');return {terminal:'stopped',rows:[]}}
- controller=new AbortController()
+ if(!scan&&!resume){inputOrder=values;lastData=[];worker='';el('scope37').value='all'}
+ const wanted=new Set(values),received=new Map(),before=new Map(lastData.map(r=>[r.barcode,r]))
+ if(!scan&&resume)for(const code of wanted)before.delete(code)
+ const oldBatch=batch
  const started=performance.now()
- const tick=()=>{el('elapsed').textContent=((performance.now()-started)/1000).toFixed(1)+' s'}
- tick();timer=setInterval(tick,200)
- queryProgress.dataset.type='running'
+ let lastPaint=started-500,dirty=false,end=null
+ controller=new AbortController()
  const signal=controller.signal
+ const refresh=()=>{
+  lastData=[]
+  for(const code of inputOrder){
+   const r=received.get(code)||before.get(code)
+   if(r)lastData.push(r)
+  }
+  dirty=false;lastPaint=performance.now()
+  paint()
+ }
+ const tick=()=>{
+  const sec=(performance.now()-started)/1000
+  const done=received.size
+  el('elapsed').textContent=sec.toFixed(1)+' s'
+  const rate=done/Math.max(sec,.01)
+  let summary=done+' / '+values.length+tr(' 条',' 筆',' mã')
+  if(done)summary+='  ·  '+rate.toFixed(1)+tr(' 条/秒',' 筆/秒',' mã/s')+'  ·  '+tr('平均 ','平均 ','TB ')+Math.round(sec*1000/done)+' ms'
+  if(controller&&done>0&&done<values.length)summary+='  ·  '+tr('预计剩余 ','預計剩餘 ','Còn ')+Math.ceil((values.length-done)/rate)+' s'
+  el('time37').textContent=summary
+  if(dirty&&performance.now()-lastPaint>280)refresh()
+ }
+ batch='';picks.clear();selected='';search.value='';filter='any';page=0;resultScroll.scrollTop=0
+ if(!scan){resumeCodes=[];scanMode=null}
  submit.disabled=barcodes.disabled=el('parallelism').disabled=search.disabled=true
  stopButton.hidden=progress.hidden=false
+ queryProgress.dataset.type='running'
  progress.max=values.length;progress.value=0
  if(scan)note(tr('正在实测所选条码','正在實測所選條碼','Đang kiểm tra'))
  else showMessage('starting')
- picks.clear();selected=''
- if(!scan){batch='';lastData=[];search.value='';worker='';filter='any';page=0;resultScroll.scrollTop=0;resultScroll.scrollLeft=0}
+ tick();timer=setInterval(tick,200)
  paint()
- const received=new Map()
- let end=null
  try{
   const payload={barcodes:values.join('\n'),probe:scan,parallelism:Number(el('parallelism').value)}
-  if(scan)payload.batch=batch
+  if(scan)payload.batch=oldBatch
   const res=await fetch('api/query/fast25',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(res.status===401)throw Error('工作台登录已失效，请退出后重新登录。')
   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||t('failed'))
@@ -695,37 +816,57 @@ async function runStatus(scan){
    for(const line of lines){
     if(!line.trim())continue
     const r=JSON.parse(line)
+    if(end)throw Error(t('mismatch'))
     if(r.fatal)throw Error(r.fatal)
     if(r.done){end=r;continue}
-    if(r.total){progress.max=r.total;progress.value=r.progress||0;if(r.note)note(r.note);continue}
-    if(r.barcode!==values[received.size])throw Error(t('mismatch'))
-    r.probed=scan;received.set(r.barcode,r)
+    if(r.total){
+     if(!scan&&r.probePolicy)scanMode=r.probePolicy
+     if(r.note)note(r.note)
+     continue
+    }
+    if(!wanted.has(r.barcode)||received.has(r.barcode))throw Error(t('mismatch'))
+    r.probed=scan
+    r.queryOK=scan?before.get(r.barcode)?.queryOK:!r.error
+    received.set(r.barcode,r)
+    progress.value=received.size
+    dirty=true
    }
+   if(dirty&&performance.now()-lastPaint>280)refresh()
   }
   if(!end||received.size!==values.length||pending.trim())throw Error(t('failed'))
   batch=end.halt?'':end.batch||''
   worker=end.employee||''
   queryProgress.dataset.type=end.halt?'error':'done'
-  if(end.note)note(end.note)
-  else showMessage('summary',{n:received.size,errors:[...received.values()].filter(r=>r.error).length,ok:[...received.values()].filter(r=>r.status==='ScanAccepted').length,ng:[...received.values()].filter(r=>r.status==='Rejected').length})
+  note(end.note||tr('已完成','已完成','Hoàn tất'))
  }catch(err){
   controller.abort();batch='';end=null;queryProgress.dataset.type='error'
   if(err.name==='AbortError')showMessage('cancelled')
   else note(err.message)
  }finally{
-  clearInterval(timer);tick()
-  if(scan){
-   filter='any';page=0;search.value='';resultScroll.scrollTop=0
-   const requested=new Set(values)
-   lastData=lastData.map(r=>received.get(r.barcode)||(requested.has(r.barcode)?{...r,probed:true,status:'error',result:'反馈未确认',error:'实测未完成，请核对 MES 记录'}:r))
-  }else{
-   lastData=[...received.values()]
-   lastData.filter(eligible).forEach(r=>picks.add(r.barcode))
-  }
-  folded=!!lastData.length&&!!end&&!end.halt
+  clearInterval(timer)
   controller=null;stopButton.hidden=progress.hidden=true
   submit.disabled=barcodes.disabled=el('parallelism').disabled=search.disabled=false
-  paint()
+  if(scan){
+   for(const sn of values)if(!received.has(sn)){
+    before.set(sn,{...before.get(sn),probed:true,status:'error',result:'反馈未确认',message:'',error:'实测中断，请核对 MES 记录，勿重复扫码',canMeasure:false})
+   }
+  }else{
+   resumeCodes=values.filter(sn=>!received.has(sn)||(end?.halt&&received.get(sn).error&&/已停止|未获取流程卡/.test(received.get(sn).error)))
+   for(const sn of resumeCodes)received.delete(sn)
+   for(const sn of resumeCodes)before.set(sn,{barcode:sn,interrupted:true,queryOK:false,result:'待续查',error:'未收到条码结果，可继续查询'})
+   if(resume){
+    for(const [sn,r] of before)if(!wanted.has(sn)&&r.canMeasure)before.set(sn,{...r,canMeasure:false,result:'需重新查询',message:'上批记录仅供查看，请重新查询后实测'})
+   }
+   if(!batch)for(const r of received.values())if(r.canMeasure){r.canMeasure=false;r.result='需重新查询';r.message='原批次已中断，实测前需重新查询'}
+   if(resumeCodes.length)note(notice.textContent+' · '+tr('已保留 ','已保留 ','Đã giữ ')+(inputOrder.length-resumeCodes.length)+tr(' 条，待续查 ',' 筆，待續查 ',' mã, còn ')+resumeCodes.length)
+  }
+  tick()
+  if(end){
+   const parts=[['cardMs','流程卡'],['routeMs','路线等待'],['scanMs','实测'],['dispatchMs','派工']].filter(([k])=>end[k]>0).map(([k,label])=>label+' '+(end[k]/1000).toFixed(1)+' s')
+   if(parts.length)el('time37').textContent+='  ·  '+parts.join('  ·  ')
+  }
+  folded=!!(before.size||received.size)
+  refresh()
   if(folded){barcodes.scrollTop=0;barcodes.blur()}
  }
  return {terminal:end&&!end.halt?'done':'stopped',rows:lastData.map(x=>({code:x.barcode,status:x.error?'failed':'success',message:x.error,result:x}))}

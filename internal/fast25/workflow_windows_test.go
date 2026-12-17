@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -85,6 +86,8 @@ func TestEmbeddedWorkflow(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
 	defer cancel()
 	opts := Input{Barcodes: "DEMO001\nDEMO002", Origin: server.URL, Parallelism: 2, Profile: fmt.Sprintf("mock-%d", time.Now().UnixNano())}
+	opts.OperatorID = "EMP0001"
+	opts.OperatorName = "离线测试"
 	started := time.Now()
 	if err := openPage(ctx, server.URL, opts.Profile, "demo-user", "local-demo"); err != nil {
 		t.Fatal(err)
@@ -116,9 +119,10 @@ func TestEmbeddedWorkflow(t *testing.T) {
 	if fatal != "" || len(rows) != 2 || batch == "" {
 		t.Fatalf("fatal=%s, returned %d", fatal, len(rows))
 	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i]["barcode"].(string) < rows[j]["barcode"].(string) })
 	for i, target := range []string{"成型水检", "入模成型"} {
 		r := rows[i]
-		if r["target"] != target || r["completed"] != (i == 0) || r["barcode"] != fmt.Sprintf("DEMO00%d", i+1) {
+		if r["canMeasure"] != true || r["elapsedMs"] == nil || r["target"] != target || r["completed"] != (i == 0) || r["barcode"] != fmt.Sprintf("DEMO00%d", i+1) {
 			t.Errorf("unexpected row %v", r)
 		}
 	}

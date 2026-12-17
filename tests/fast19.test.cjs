@@ -13,6 +13,7 @@ test('Fast25 query, selected probe, edits and stop',async t=>{
    await page.addInitScript(lang=>localStorage.setItem('smom-helper-language',lang),language)
    await page.route('**/*',async route=>{
     const u=new URL(route.request().url()).pathname
+
     if(u==='/ncr/status'||u==='/ncr/i18n.js')return route.fulfill({path:path.join(__dirname,'../internal/ncr/web',u.endsWith('status')?'status.html':'i18n.js')})
     if(u!=='/ncr/api/query/fast25')return route.fulfill({body:''})
     const req=route.request().postDataJSON()
@@ -22,6 +23,7 @@ test('Fast25 query, selected probe, edits and stop',async t=>{
      nextProcess:'预型自检',target:i===1?'成型水检':'预型自检',source:'预计下一工序',
      canMeasure:!req.probe&&barcode!=='DEMO03',status:req.probe?'Rejected':'readOnly',
      message:req.probe?'SN已满【82361】':'',evidence:'PROC-227'}))
+    if(!req.probe)data.unshift({total:data.length,probePolicy:{allowed:true,employee:'EMP0001'}})
     await route.fulfill({body:[...data,{done:true,batch:'offline-01',note:'ok'}].map(x=>JSON.stringify(x)).join('\n')+'\n'})
    })
    await page.goto('http://127.0.0.1:8901/ncr/status')
@@ -33,15 +35,15 @@ test('Fast25 query, selected probe, edits and stop',async t=>{
    assert.equal(requests[0].barcodes,'DEMO01\nDEMO02\nDEMO03')
    assert.equal(await page.locator('#rows input').nth(2).isDisabled(),true)
    assert.equal(await page.locator('#rows tr').nth(1).locator('td').nth(6).textContent(),'成型水检')
-   assert.deepEqual(await page.evaluate(()=>window.workbenchSuccessCodes()),['DEMO01','DEMO02','DEMO03'])
-   await page.locator('#rows input').first().uncheck()
+   assert.deepEqual(await page.evaluate(()=>window.workbenchSuccessCodes()),[])
+   await page.locator('#rows input').nth(1).check()
    await page.click('#measure')
    await page.waitForSelector('#rows tr[data-state=Rejected]')
    assert.equal(requests[1].batch,'offline-01')
    assert.equal(requests[1].barcodes,'DEMO02')
    assert.equal(requests[1].probe,true)
    assert.ok((await page.locator('#rows').textContent()).includes('82361'))
-   assert.deepEqual(await page.evaluate(()=>window.workbenchSuccessCodes()),['DEMO01','DEMO03'])
+   assert.deepEqual(await page.evaluate(()=>window.workbenchSuccessCodes()),[])
    await page.fill('#barcodes','STOP01')
    assert.equal(await page.isDisabled('#measure'),true)
    await page.click('#submit')

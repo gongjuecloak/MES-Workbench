@@ -142,6 +142,7 @@ internal partial class Desk : Form {
             if(!stop&&current.Completed!=true)MarkReady(row,current);
             processed++;
             routeCount++;
+            if(!stop)PublishRow(row);
             if(grid.CurrentRow==row)Details();
             UpdateProgress();
             if(routePaint.ElapsedMilliseconds>=160&&!stop&&loaded==grid.Rows.Count){

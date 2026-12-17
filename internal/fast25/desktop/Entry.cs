@@ -108,6 +108,8 @@ public static class Entry {
     }
 }
 internal sealed class WorkRequest {
+    public string operatorId {get;set;}
+    public string operatorName {get;set;}
     public string action {get;set;}
     public string account {get;set;}
     public string password {get;set;}

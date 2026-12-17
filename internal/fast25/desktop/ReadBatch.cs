@@ -65,6 +65,7 @@ internal partial class Desk : Form {
             workerCount++;
             while(!stop&&pending.Count>0){
                 var row=inFlight=pending.Dequeue();
+                BeginRow(row);
                 var sn=(string)row.Cells[0].Value;
                 int previous;
                 attempts.TryGetValue(sn,out previous);
@@ -117,7 +118,7 @@ internal partial class Desk : Form {
                 }
                 inFlight=null;
                 loaded++;
-                if(!data.ContainsKey(sn))processed++;
+                if(!data.ContainsKey(sn)){processed++;PublishRow(row);}
                 else if(!stop)QueueRoute(row,data[sn]);
                 if(!stop&&progressClock.ElapsedMilliseconds-lastPaint>=100)info.Text="流程卡  "+loaded+" / "+grid.Rows.Count+"    "+sn;
                 UpdateProgress();
@@ -147,6 +148,7 @@ internal partial class Desk : Form {
                 row.Cells[5].Value="条码格式不符";
                 loaded++;
                 processed++;
+                PublishRow(row);
             }
             else queue.Enqueue(row);
         }
@@ -181,6 +183,7 @@ internal partial class Desk : Form {
             var sn=(string)row.Cells[0].Value;
             string key=json.Serialize(new[]{data[sn][6],data[sn][7]});
             string[] result;
+            BeginRow(row);
             row.Cells[4].Value="查询派工";
             try{
                 if(!cache.TryGetValue(key,out result)){
@@ -204,6 +207,7 @@ internal partial class Desk : Form {
                 if(broken||!signedIn)stop=true;
             }
             processed++;
+            PublishRow(row);
             UpdateProgress();
         }
         dispatchMs=clock.ElapsedMilliseconds;

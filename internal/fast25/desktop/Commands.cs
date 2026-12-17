@@ -74,10 +74,10 @@ internal partial class Desk {
         row.Cells[4].Value=reason==null?ReadyToTest:"未扫码";
         row.Cells[5].Value=reason??(mode=="dispatch"?"实测时核对同工单派工任务":"");
     }
-    bool Eligible(DataGridViewRow row){
+    bool Eligible(DataGridViewRow row,bool streaming=false){
         var code=Value(row,0);
         string[] card;
-        if(!config.EnableProbe||!currentBatch||!snapshot.TryGetValue(code,out card)||card.Length!=10)return false;
+        if(!config.EnableProbe||(!streaming&&!currentBatch)||!snapshot.TryGetValue(code,out card)||card.Length!=10)return false;
         if(Value(row,4)!=ReadyToTest&&Value(row,4)!=waiting)return false;
         if(card[8]!=code||card[1]!=Value(row,2)||Value(row,1)!=card[0]||Stations.ModeFor(TargetName(row))==null)return false;
         if(card[1]=="否")return Value(row,TargetColumn)==card[0]&&!projected.ContainsKey(code);

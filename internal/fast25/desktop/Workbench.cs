@@ -27,7 +27,7 @@ internal partial class Desk {
                 await ExecuteWorkbench(req);
             }catch(Exception e){issue=e;aborted=true;batchId=null;}
             finally{
-                timer.Dispose();activeWork=false;output=null;
+                timer.Dispose();activeWork=false;output=null;outstanding.Clear();rowStart.Clear();
                 if(aborted||broken)Close();
                 if(issue!=null)completed.TrySetException(issue);else completed.TrySetResult(true);
             }
@@ -48,10 +48,20 @@ internal partial class Desk {
             }finally{req.password=null;signingIn=false;}
             return;
         }
+        if(!req.probe){
+            config=new Mes.Fast19.Settings{
+                Origin=host,Parallelism=req.parallelism,
+                EmployeeId=req.operatorId,EmployeeName=req.operatorName,
+                EnableProbe=!String.IsNullOrEmpty(req.operatorId)&&!String.IsNullOrEmpty(req.operatorName)
+            }.ValidatedCopy();
+        }else if(config.EnableProbe&&(config.EmployeeId!=req.operatorId||config.EmployeeName!=req.operatorName)){
+            batchId=null;throw new InvalidOperationException("责任人变化，请重新查询");
+        }
         if(loginRequired&&req.probe){batchId=null;SendWorkbench(new{fatal=expiredMessage});return;}
         var codes=ParseCodes(req.barcodes);
         if(codes.Length==0||codes.Length>10000||codes.Length!=req.barcodes.Split('\n').Length)
             throw new InvalidOperationException("条码数量或格式不符");
+        outstanding.Clear();outstanding.UnionWith(codes);rowStart.Clear();
         if(!req.probe){
             batchId=null;
             SendWorkbench(new{total=codes.Length,note="正在读取流程卡"});
@@ -91,24 +101,34 @@ internal partial class Desk {
         }
         if(aborted)throw new OperationCanceledException();
         if(loginRequired){batchId=null;stop=true;info.Text=expiredMessage;}
-        var wanted=new System.Collections.Generic.HashSet<string>(codes);
-        foreach(DataGridViewRow row in grid.Rows){
-            var sn=Value(row,0);
-            if(!wanted.Contains(sn))continue;
-            string[] record;
-            bool found=snapshot.TryGetValue(sn,out record);
-            string result=Value(row,4),done=Value(row,2),msg=Value(row,5);
-            SendWorkbench(new{
-                barcode=sn,process=Value(row,1),completed=done=="是"?(bool?)true:done=="否"?(bool?)false:null,
-                nextProcess=Value(row,3),result=result,message=msg,workplace=Value(row,6),source=Value(row,7),
-                upperMaterial=Value(row,8),upperName=Value(row,9),upperOrder=Value(row,10),
-                route=Value(row,11),processCode=Value(row,12),target=Value(row,13),
-                evidence=Convert.ToString(row.Tag),canMeasure=!loginRequired&&Eligible(row),
-                workOrder=found?record[6]:"",materialCode=found?record[4]:"",
-                error=found?"":(msg.Length>0?msg:"未获取流程卡"),
-                status=result.StartsWith("✓")?"ScanAccepted":result.StartsWith("✗")?"Rejected":"readOnly"
-            });
-        }
-        SendWorkbench(new{done=true,batch=batchId,note=info.Text,halt=stop||broken||!signedIn,employee=config.EmployeeId});
+        foreach(DataGridViewRow row in grid.Rows)PublishRow(row);
+        SendWorkbench(new{done=true,batch=batchId,note=info.Text,halt=stop||broken||!signedIn,employee=config.EmployeeId,
+            cardMs,routeMs,scanMs,dispatchMs,retries});
+    }
+    readonly System.Collections.Generic.HashSet<string> outstanding=new System.Collections.Generic.HashSet<string>();
+    readonly System.Collections.Generic.Dictionary<string,long> rowStart=new System.Collections.Generic.Dictionary<string,long>();
+    void BeginRow(DataGridViewRow row){
+        var sn=Value(row,0);
+        if(!rowStart.ContainsKey(sn))rowStart[sn]=progressClock.ElapsedMilliseconds;
+    }
+    void PublishRow(DataGridViewRow row){
+        if(output==null||aborted||!activeWork)return;
+        var sn=Value(row,0);
+        if(!outstanding.Remove(sn))return;
+        long at;
+        long elapsedMs=rowStart.TryGetValue(sn,out at)?progressClock.ElapsedMilliseconds-at:0;
+        string[] record;
+        bool found=snapshot.TryGetValue(sn,out record);
+        string result=Value(row,4),done=Value(row,2),msg=Value(row,5);
+        SendWorkbench(new{
+            barcode=sn,process=Value(row,1),completed=done=="是"?(bool?)true:done=="否"?(bool?)false:null,
+            nextProcess=Value(row,3),result=result,message=msg,workplace=Value(row,6),source=Value(row,7),
+            upperMaterial=Value(row,8),upperName=Value(row,9),upperOrder=Value(row,10),
+            route=Value(row,11),processCode=Value(row,12),target=Value(row,13),
+            evidence=Convert.ToString(row.Tag),elapsedMs,canMeasure=!loginRequired&&!stop&&Eligible(row,true),
+            workOrder=found?record[6]:"",materialCode=found?record[4]:"",
+            error=found?"":(msg.Length>0?msg:"未获取流程卡"),
+            status=result.StartsWith("✓")?"ScanAccepted":result.StartsWith("✗")?"Rejected":"readOnly"
+        });
     }
 }

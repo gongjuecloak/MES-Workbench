@@ -74,6 +74,7 @@ internal partial class Desk : Form {
                 bool fresh=true;
                 foreach(var r in testRows.Where(x=>TargetName(x)=="入模成型")){
                     if(stop)break;
+                    BeginRow(r);
                     var sn=(string)r.Cells[0].Value;
                     try{
                         var ar=data[sn];
@@ -82,6 +83,7 @@ internal partial class Desk : Form {
                             r.Cells[4].Value="无模具关系";
                             r.Cells[5].Value=empty;
                             r.Tag+="\n同批次、同物料的 MES 筛选结果为 0 条";
+                            PublishRow(r);
                             continue;
                         }
                         string key=ar[4]+"|"+ar[5];
@@ -104,6 +106,7 @@ internal partial class Desk : Form {
                         fresh=!empty;
                         r.Cells[4].Value=empty?"无模具关系":"模具核对受阻";
                         r.Cells[5].Value=e.Message;
+                        PublishRow(r);
                         if(broken||web.Source.AbsolutePath.Contains("login"))throw;
                     }
                 }
@@ -118,15 +121,18 @@ internal partial class Desk : Form {
                         if(stop)break;
                         string sn=(string)row.Cells[0].Value;
                         info.Text=(mode=="dispatch"?"查询派工 ":"实测 ")+target+"  "+(++n)+" / "+testRows.Count+"    "+sn;
+                        BeginRow(row);
                         if(stationError!=null){
                             row.Cells[4].Value=waiting;
                             row.Cells[5].Value="同站暂停，未扫码 · "+stationError;
                             processed++;
+                            if(!stop)PublishRow(row);
                             UpdateProgress();
                             continue;
                         }
                         if(mode=="mold"&&!molds.ContainsKey(sn)){
                             processed++;
+                            if(!stop)PublishRow(row);
                             UpdateProgress();
                             continue;
                         }
@@ -179,6 +185,7 @@ internal partial class Desk : Form {
                         }
                         finally{
                             processed++;
+                            if(!stop)PublishRow(row);
                             UpdateProgress();
                         }
                     }

@@ -103,6 +103,30 @@ namespace Mes.Fast19
             }catch(OperationCanceledException){}catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
         }
 
+        // Outer deadlines cover the entire page operation, including missing web messages.
+        static int Deadline(string mode){
+            switch(mode){
+                case "card":return 18000;
+                case "lookup":case "dispatch":return 22000;
+                case "mold":case "inspect":return 38000;
+                case "recv":case "move":return 35000;
+                default:return 30000;
+            }
+        }
+        static string Stage(string mode){
+            switch(mode){
+                case "card":return "流程卡";
+                case "lookup":return "模具关系";
+                case "dispatch":return "派工核对";
+                case "mold":return "入模成型";
+                case "inspect":return "工序检验";
+                case "recv":return "接收";
+                case "move":return "移转";
+                case "report":return "报工";
+                default:return "工艺路线反查";
+            }
+        }
+
         private bool OnPage(string path)
         {
             Uri uri;
@@ -172,10 +196,15 @@ namespace Mes.Fast19
                         throw new InvalidOperationException("无法启动页面操作");
                     using (var timer = new CancellationTokenSource())
                     {
-                        if (await Task.WhenAny(done.Task, Task.Delay(82000, timer.Token)) != done.Task)
+                        if (await Task.WhenAny(done.Task, Task.Delay(Deadline(mode), timer.Token)) != done.Task)
                         {
                             gate.TimedOut = true;
-                            throw new TimeoutException("页面未返回结果，请核对 MES，重建浏览器控件后再继续。");
+                            if(managed){
+                                try{await view.ExecuteScriptAsync("window.dispatchEvent(new Event('"+id+"'))");}
+                                catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
+                            }
+                            throw new TimeoutException(Stage(mode)+" · "+(Deadline(mode)/1000)+" 秒未返回结果。"+
+                                (Stations.IsRead(mode)?"读取超时":"请先核对 MES 记录，勿重复扫码"));
                         }
                         timer.Cancel();
                     }
