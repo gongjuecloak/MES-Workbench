@@ -29,7 +29,11 @@ function writeProof(r,which,target,res){
 }
 async function probe(row,which,site,emp,moldCode,stop){
     const mold=location.pathname===molding,sn=row[0];
-    const guard=()=>assert(!stop()&&station()===site&&!document.hidden,'已停止或站点发生变化');
+    const guard=()=>{
+        assert(!stop(),'实测已停止');
+        assert(station()===site,'站点发生变化，已停止');
+        assert(!document.hidden||typeof workbenchActive==='function'&&workbenchActive(),'页面不可见或本批已停止，已拦截扫码')
+    };
     const area=()=>mold?assert(one('[role=dialog]'),'未找到成型台对话框'):document.body;
     const read=()=>textOf(area());
     const find=ph=>one('input[placeholder="'+ph+'"]',area());
@@ -58,7 +62,10 @@ async function probe(row,which,site,emp,moldCode,stop){
             if(v.includes('检验数据已提交'))throw Error('页面提示已提交，请立刻核对');
             let d=v.split(mold?'确认扫码 【F9 / +】':'缺陷选择').at(-1).split('详情 / 最近')[0];
             if(!v.includes('扫描中')&&d!==before&&/成功|失败|已识别|NG【/.test(d))return v
-        },20000)
+        },20000).catch(e=>{
+            const step=!mold?'检验扫码':val===emp?'责任人扫码':val===moldCode?'模具扫码':'产品扫码';
+            throw Error(step+' · '+e.message)
+        })
     };
     guard();assert(empty(),'检测到未清空的任务，未操作');
     assert(/^[A-Z0-9][A-Z0-9._-]{5,60}$/.test(sn)&&/\d/.test(sn)&&!/^EMP/i.test(sn),'产品条码格式待核对');

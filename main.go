@@ -22,6 +22,7 @@ import (
 	"smom-helper-workbench/internal/cleaner/logx"
 	"smom-helper-workbench/internal/cleaner/molding"
 	"smom-helper-workbench/internal/customerlabel"
+	"smom-helper-workbench/internal/fast25"
 	"smom-helper-workbench/internal/flowcompare"
 	"smom-helper-workbench/internal/ipqc"
 	"smom-helper-workbench/internal/legacytransfer"
@@ -89,6 +90,7 @@ func main() {
 	}
 	client := platform.NewHTTPClient()
 	auth := smomauth.NewStore(client)
+	auth.SetPageLogin(fast25.PageLogin{})
 	legacyTransfer := legacytransfer.New(appLog, client)
 	upgradeRunner := upgrade.NewServer(auth, appLog, client)
 	routeRunner := route.NewServer(auth, appLog, client)

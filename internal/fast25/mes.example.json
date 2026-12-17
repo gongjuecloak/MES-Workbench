@@ -1,0 +1,7 @@
+{
+  "Origin": "https://mes.example.invalid",
+  "EnableProbe": false,
+  "EmployeeId": "",
+  "EmployeeName": "",
+  "Parallelism": 4
+}

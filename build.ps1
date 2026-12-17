@@ -27,7 +27,7 @@ try {
     $signer = [Security.Cryptography.RSACryptoServiceProvider]::new(2048, $params)
     $modulus = [Convert]::ToBase64String($signer.ExportParameters($false).Modulus)
     $flags += " -X 'main.updateModulus=$modulus'"
-    & (Join-Path $project "internal/fast19/build.ps1")
+    & (Join-Path $project "internal/fast25/build.ps1") -Test
     go test momfaq/...
     if ($LASTEXITCODE -ne 0) { throw "FAQ 测试未通过" }
     go vet momfaq/...

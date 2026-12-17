@@ -3,6 +3,7 @@ package smomauth
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -55,14 +56,22 @@ func Validate(config Config) (Config, error) {
 	return config, nil
 }
 
+type PageLogin interface {
+	Start(context.Context, string, string, string) error
+	End(string)
+}
+
 type Store struct {
-	verifying   map[string]chan struct{}
-	remote      map[string]time.Time
-	client      *http.Client
-	sessionFile string
-	mu          sync.RWMutex
-	sessions    map[string]Config
-	verified    map[string]time.Time
+	pageLogin    PageLogin
+	pageContexts map[string]context.CancelFunc
+	pageStarts   map[string]*pageStart
+	verifying    map[string]chan struct{}
+	remote       map[string]time.Time
+	client       *http.Client
+	sessionFile  string
+	mu           sync.RWMutex
+	sessions     map[string]Config
+	verified     map[string]time.Time
 }
 
 func NewStore(client *http.Client) *Store {
@@ -77,6 +86,111 @@ func newStore(client *http.Client, sessionFile string) *Store {
 		}
 	}
 	return store
+}
+
+// Register the optional local WebView before serving any requests.
+func (s *Store) SetPageLogin(login PageLogin) { s.pageLogin = login }
+
+// The profile is scoped to a single workbench login, including after a restart.
+// Never pass the workbench cookie or the API credential into browser storage.
+func pageProfile(id string) string {
+	sum := sha256.Sum256([]byte("workbench-page-v1:" + id))
+	return hex.EncodeToString(sum[:16])
+}
+
+func (s *Store) PageContext(r *http.Request) (string, context.Context, func(), bool) {
+	c, err := r.Cookie(cookieName)
+	if err != nil || IsLAN(r) {
+		return "", nil, nil, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.sessions[c.Value]; !ok {
+		return "", nil, nil, false
+	}
+	if s.pageContexts == nil {
+		s.pageContexts = make(map[string]context.CancelFunc)
+	}
+	if s.pageContexts[c.Value] != nil {
+		return "", nil, nil, false
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	s.pageContexts[c.Value] = cancel
+	return pageProfile(c.Value), ctx, func() {
+		cancel()
+		s.mu.Lock()
+		delete(s.pageContexts, c.Value)
+		s.mu.Unlock()
+	}, true
+}
+
+type pageStart struct {
+	done   chan struct{}
+	cancel context.CancelFunc
+}
+
+// The account has already been verified. Only barcode work needs the embedded page.
+// The password is passed once to the normal login form and is never stored on Store.
+func (s *Store) preparePage(id, account, password string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	start := &pageStart{done: make(chan struct{}), cancel: cancel}
+	s.mu.Lock()
+	if s.pageStarts == nil {
+		s.pageStarts = make(map[string]*pageStart)
+	}
+	s.pageStarts[id] = start
+	s.mu.Unlock()
+	go func() {
+		defer cancel()
+		defer close(start.done)
+		if ctx.Err() == nil {
+			_ = s.pageLogin.Start(ctx, pageProfile(id), account, password)
+		}
+		password = ""
+		s.mu.Lock()
+		if s.pageStarts[id] == start {
+			delete(s.pageStarts, id)
+		}
+		s.mu.Unlock()
+	}()
+}
+
+func (s *Store) WaitPage(r *http.Request, ctx context.Context) error {
+	cookie, err := r.Cookie(cookieName)
+	if err != nil {
+		return err
+	}
+	s.mu.RLock()
+	start := s.pageStarts[cookie.Value]
+	s.mu.RUnlock()
+	if start != nil {
+		select {
+		case <-start.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return ctx.Err()
+}
+
+func (s *Store) revokePage(id string) {
+	s.mu.Lock()
+	cancel := s.pageContexts[id]
+	start := s.pageStarts[id]
+	s.mu.Unlock()
+	if start != nil {
+		start.cancel()
+	}
+	if cancel != nil {
+		cancel()
+	}
+	if s.pageLogin != nil {
+		if start != nil {
+			go func() { <-start.done; s.pageLogin.End(pageProfile(id)) }()
+			return
+		}
+		s.pageLogin.End(pageProfile(id))
+	}
 }
 
 func (s *Store) Register(mux *http.ServeMux) {
@@ -312,8 +426,28 @@ func (s *Store) login(w http.ResponseWriter, r *http.Request) {
 	if fn, ok := r.Context().Value(loginObserver{}).(func(string)); ok {
 		fn(config.Account)
 	}
+	result := publicConfig(config)
+	if !IsLAN(r) && s.pageLogin != nil {
+		if prior, err := r.Cookie(cookieName); err == nil && prior.Value != id {
+			s.mu.Lock()
+			_, known := s.sessions[prior.Value]
+			_, remote := s.remote[prior.Value]
+			if known && !remote {
+				delete(s.sessions, prior.Value)
+				delete(s.verified, prior.Value)
+			}
+			s.mu.Unlock()
+			if known && !remote {
+				s.revokePage(prior.Value)
+			}
+		}
+		if !tokenLogin && config.TenantID == "1" && config.BaseURL == appconfig.DefaultSMOMBaseURL {
+			s.preparePage(id, config.Account, input.Password)
+			input.Password = ""
+		}
+	}
 	http.SetCookie(w, cookie)
-	writeJSON(w, http.StatusOK, publicConfig(config))
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Store) passwordLogin(ctx context.Context, config Config, username, password string) (string, error) {
@@ -378,6 +512,9 @@ func (s *Store) logout(w http.ResponseWriter, r *http.Request) {
 			delete(s.verified, cookie.Value)
 		}
 		s.mu.Unlock()
+		if !IsLAN(r) {
+			s.revokePage(cookie.Value)
+		}
 	}
 	if !IsLAN(r) {
 		_ = os.Remove(s.sessionFile)

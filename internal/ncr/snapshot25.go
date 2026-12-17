@@ -59,7 +59,7 @@ func takeSnapshot(key, code string, cfg smomauth.Config) (snapshot25, bool) {
 }
 func export25(w http.ResponseWriter, r *http.Request) {
 	var data [][]string
-	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&data) != nil || len(data) < 2 || len(data) > 201 {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<20)).Decode(&data) != nil || len(data) < 2 || len(data) > 10001 {
 		http.Error(w, "invalid rows", 400)
 		return
 	}

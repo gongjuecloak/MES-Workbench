@@ -6,89 +6,289 @@
 <title>条码状态查询</title>
 <link rel="stylesheet" href="/assets/tokens.css">
 <style>
-body{margin:0;background:var(--wb-bg);color:var(--wb-ink);font:14px/1.6 var(--wb-sans)}
-main{max-width:1750px;margin:auto;padding:20px;display:grid;gap:14px}
-form,.results{padding:16px;background:white;border:1px solid var(--wb-line);border-radius:8px}
-label{display:block;font-weight:600;margin-bottom:8px}
-textarea{box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid var(--wb-line);border-radius:5px;resize:vertical}
-.actions{display:flex;align-items:center;gap:12px;margin-top:8px}
-button{font:inherit;background:var(--wb-brand);color:white;border:0;border-radius:5px;padding:8px 14px;cursor:pointer}
-button:disabled{opacity:.55;cursor:default}
-.results{min-width:0}
-main{grid-template-columns:minmax(0,1fr)}
-.query-progress{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--wb-line);border-radius:8px;background:var(--wb-surface,#fff)}
-.query-progress progress{width:min(230px,40%);accent-color:var(--wb-brand)}
-.table-top{position:sticky;top:45px;z-index:2;display:flex;align-items:center;min-height:32px;padding:0 12px;background:var(--wb-surface-2,#f2f8f7);border:1px solid var(--wb-line);border-radius:8px;margin-bottom:8px}
-.table-top input{appearance:none;width:100%;margin:0;background:transparent;cursor:grab}
-.table-top input:active{cursor:grabbing}
-.table-top input::-webkit-slider-runnable-track{height:6px;border-radius:20px;background:var(--wb-line,#d4e4e1)}
-.table-top input::-webkit-slider-thumb{appearance:none;width:56px;height:16px;margin-top:-5px;border-radius:20px;background:var(--wb-brand,#16786f);border:2px solid white;box-shadow:0 0 0 1px var(--wb-brand,#16786f)}
-.table-top input::-moz-range-track{height:6px;border-radius:20px;background:var(--wb-line,#d4e4e1)}
-.table-top input::-moz-range-thumb{width:52px;height:14px;border:2px solid white;border-radius:20px;background:var(--wb-brand,#16786f)}
-.table-top input:focus-visible{outline:2px solid var(--wb-brand);outline-offset:4px}
-.result-scroll{overflow:auto;max-height:68vh;scrollbar-color:#77aaa4 #eaf3f2}
-.result-scroll::-webkit-scrollbar{width:12px;height:14px}
-.result-scroll::-webkit-scrollbar-track,.result-scroll::-webkit-scrollbar-corner{background:#eaf3f2}
-.result-scroll::-webkit-scrollbar-thumb{background:#77aaa4;border:2px solid #eaf3f2;border-radius:20px}
-.result-scroll::-webkit-scrollbar-thumb:hover{background:#377c74}
-.result-scroll th{position:sticky;top:0;z-index:1}
-td:nth-child(8){white-space:normal;min-width:160px;max-width:320px}
+:root{--ink:#162e3c;--secondary:#587080;--edge:#dce5e9;--accent:#08766e;--mint:#e8f6f2;--paper:#fff;--muted:#f5f8fa;--mono:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
 [hidden]{display:none!important}
-table{width:100%;border-collapse:collapse;text-align:left}
-th,td{padding:9px;white-space:nowrap;border-bottom:1px solid var(--wb-line-soft)}
-th{background:var(--wb-surface-2)}
-td:last-child{white-space:normal;min-width:120px;color:#8f2f25}
-
-.actions{flex-wrap:wrap}.actions label{margin:0}.actions select{margin-left:auto}
-.hint{color:#46615f;margin:6px 0 12px}.probe{font-weight:500;cursor:pointer}
-#stop{background:#fff;color:#8e3422;border:1px solid #e5bcb4}
-td:nth-child(6),td:nth-child(7){min-width:215px;max-width:370px;white-space:pre-wrap;overflow-wrap:anywhere}
-td:nth-child(8){min-width:110px}td:last-child{white-space:nowrap;color:inherit}
-td:first-child,th:first-child{position:sticky;left:0;background:white;z-index:1}
-th:first-child{z-index:2;background:var(--wb-surface-2)}
-tr[data-state=ScanAccepted] td:nth-child(5){color:#087562;font-weight:bold}
-tr[data-state=Rejected] td:nth-child(5),tr[data-state=error] td:nth-child(5){color:#ac321f;font-weight:bold}
-
-main{padding:clamp(10px,2vw,24px);gap:12px}
-form,.results{border-radius:13px;box-shadow:0 3px 12px #173c5606}
-textarea{background:#f8fafc;min-height:92px;border-radius:8px;font:14px/1.65 Consolas,monospace}
-textarea:focus{outline:2px solid #00877b;outline-offset:2px}
-#submit{background:#215dce;font-weight:600}
-.fast-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
-.fast-tools button{background:#eaf2f8;color:#254962}
-.fast-tools #measure{background:#047561;color:white}
-.fast-tools label{margin:0}
-.fast-tools input[type=search]{min-width:0;max-width:100%;padding:9px;border:1px solid #cbd9e5;border-radius:7px}
-#fast-detail{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f0f7fb;border-radius:8px;margin:10px 0}
-#rows tr{cursor:pointer}
-#rows tr:hover td,#rows tr.active td{background:#eaf7f4}
-#rows td:first-child{font-weight:600;color:#17395b}
-#rows td{vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;min-width:90px;max-width:200px;padding:11px 10px}
-#rows td:first-child{min-width:160px;max-width:260px}
-#rows td:nth-child(6),#rows td:nth-child(7){min-width:clamp(205px,19vw,340px);max-width:380px;overflow:visible;text-overflow:clip;white-space:pre-wrap}
-#rows td:nth-child(8),#rows td:nth-child(9){min-width:132px}
-#rows td:nth-child(11),#rows td:nth-child(12){min-width:108px}
-#rows tr:nth-child(even):not(:hover):not(.active) td{background:#f6f9fb}
-.result-scroll thead th:first-child{z-index:3}
-.fast-title{font-size:17px;font-weight:650;color:#193955;margin-bottom:12px}
-.fast-title small{color:#087569;font-size:12px;margin-left:10px}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:clamp(12px,1.5vw,24px);max-width:2100px;margin:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input[type=checkbox],summary{cursor:pointer}
+button,select,input[type=search],input[type=number]{height:35px;background:white;border:1px solid #d4dfe5;border-radius:7px;font-size:13px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;font-weight:600;white-space:nowrap;transition:background-color .14s,border-color .14s}
+button:hover:not(:disabled){border-color:#7db5ad;color:#00685e;background:#f2fbf9}
+button:disabled,input:disabled{cursor:default;opacity:.54}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,tr:focus-visible{outline:2px solid #079b91;outline-offset:2px}
+svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,p{margin:0}
+.flex,.heading,.actions,.fast-tools,.foot,.query-progress,.tabs,.stats,.details-head,.row-left{display:flex;align-items:center;gap:10px}
+.heading,.foot,.details-head,.fast-tools{justify-content:space-between;flex-wrap:wrap}
+.heading{min-height:36px}
+.heading h1{font-size:20px;line-height:1.4;letter-spacing:.02em;font-weight:680}
+.brand{display:grid;place-items:center;background:#d6efe9;color:#036d65;width:35px;height:35px;border-radius:10px}
+.brand svg{width:23px;height:23px}
+.heading select{color:#416073;font-size:12px;background:transparent;height:30px;border-color:transparent;padding:0 4px}
+#operator{font:600 13px var(--mono);color:var(--accent)}
+#query,.results{background:var(--paper);border:1px solid var(--edge);border-radius:12px;box-shadow:0 2px 5px rgba(23,54,72,.035);min-width:0}
+#query{padding:15px 18px 13px}
+.actions{justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.actions label{font-weight:650}
+.count{display:inline-flex;color:#0c6b63;background:var(--mint);font-size:12px;font-weight:600;padding:2px 9px;border-radius:6px;font-variant-numeric:tabular-nums}
+.hint,.caption,.foot,.desc{color:var(--secondary);font-size:12px}
+#clear,#closeDetail{border:none;color:var(--secondary);padding:0 6px;height:26px;font-weight:500}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px}
+textarea{display:block;width:100%;resize:vertical;min-height:83px;max-height:32vh;background:#f8fafc;border:1px solid #d2dfe5;border-radius:8px;padding:9px 12px;font:14px/1.5 var(--mono);color:#153847}
+textarea:focus{background:#fff;border-color:#1e9f92;box-shadow:0 0 0 3px #cfede7;outline:0}
+::placeholder{font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color:#718697;opacity:1}
+.actions-right{display:flex;flex-direction:column;justify-content:space-between;gap:9px}
+.lanes{display:flex;align-items:center;justify-content:space-between;color:#466172;gap:6px;font-size:13px}
+#parallelism{width:66px;text-align:center;font-weight:600}
+#submit,#measure{background:#08796e;color:#fff;border:1px solid #08796e;min-height:38px;font-size:14px}
+#measure{background:#193e55;border-color:#193e55;min-height:35px;font-size:13px}
+#measure:disabled{background:#e7edf0;color:#6a7e88;opacity:1;border-color:#e4eaef}
+#submit:hover:not(:disabled){background:#056258}#measure:hover:not(:disabled){background:#105677}
+#stop{color:#ac3e33;background:#fff5f3;border-color:#efbdb6;min-height:38px}
+#query .caption{margin-top:10px;gap:8px;align-items:flex-start}
+.caption svg{width:15px;height:15px;margin-top:2px;color:#65818b}
+.query-progress{border-radius:8px;background:#e9f6f2;color:#09665f;font-size:13px;padding:9px 13px;overflow-wrap:anywhere}
+.query-progress[data-type=error]{background:#fff0eb;color:#a03828}
+.query-progress[data-type=running]{background:#e5effe;color:#215887}
+progress{accent-color:#08776d;width:min(23%,220px);height:10px;flex:none}
+#elapsed{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tabs{gap:20px;overflow:auto;scrollbar-width:thin;padding:0 18px;border-bottom:1px solid var(--edge)}
+.tabs button{position:relative;height:49px;border:0;border-radius:0;padding:0 1px;font-size:14px;color:#536a79;font-weight:500}
+.tabs button:hover:not(:disabled){background:transparent}
+.tabs button[aria-pressed=true]{color:#007268;font-weight:700}
+.tabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:3px 3px 0 0;background:#08796e}
+.tabs b{font:600 12px/20px "Segoe UI",sans-serif;min-width:22px;padding:0 6px;border-radius:6px;background:#edf2f5;color:#496478}
+.tabs [aria-pressed=true] b{background:#d7f0eb;color:#056658}
+.tabs .bad b:not(.zero){background:#fff0ef;color:#a23428}
+.tabs .review b:not(.zero){background:#fff2da;color:#8c5713}
+.tabs .good b:not(.zero){background:var(--mint);color:#04675d}
+.fast-tools{padding:12px 16px;gap:10px}
+.fast-tools .flex{flex-wrap:wrap}
+#checkAll,.result-scroll input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--accent);vertical-align:middle;flex:none}
+.fast-tools label{font-size:13px;cursor:pointer;gap:7px}
+#fast-count{color:var(--secondary);font-size:12px;white-space:nowrap}
+.search{position:relative;flex:1;min-width:150px}
+.search svg{position:absolute;top:9px;left:10px;color:#6b8290}
+#findSN{width:100%;min-width:0;padding:0 8px 0 33px;background:#f9fbfc}
+.tools-right{min-width:0;flex:0 1 504px}
+.tools-right button{padding:0 10px}
+#expand[aria-pressed=true]{background:var(--mint);color:#065e56;border-color:#a1d3cb}
+.exports{display:flex;align-items:center;gap:0}
+.exports button{font-weight:500;color:#345368}
+.exports button:first-child{border-radius:7px 0 0 7px}
+.exports button:last-child{border-radius:0 7px 7px 0;margin-left:-1px}
+.table-top{padding:0 16px;display:flex;margin:0 0 8px}
+.table-top input{width:100%;height:10px;accent-color:#5e9996;cursor:ew-resize}
+.result-scroll{position:relative;overflow:auto;max-height:clamp(240px,calc(100dvh - 466px),78vh);scrollbar-color:#9db5bc #edf3f5;scrollbar-width:thin}
+table{width:100%;min-width:936px;table-layout:fixed;text-align:left;border-spacing:0;font-size:13px}
+table.wide{min-width:2850px}
+th,td{padding:0 12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-bottom:1px solid #e5ecef;vertical-align:middle}
+th{position:sticky;top:0;z-index:2;background:#eff4f7;height:39px;font-weight:600;color:#405764;border-top:1px solid var(--edge)}
+td{height:40px;color:#233e50}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;padding-left:17px;box-shadow:1px 0 #e4ecef}
+th:first-child{z-index:3}
+th:nth-child(1){width:clamp(235px,19vw,290px)}
+th:nth-child(2),th:nth-child(4),th:nth-child(7){width:clamp(115px,10.4vw,185px)}
+th:nth-child(3){width:94px}
+table:not(.wide) th:nth-child(7){width:120px}
+#resultScroll:has(tbody:empty){max-height:42px}
+@media(max-width:1100px){table:not(.wide){min-width:930px}table:not(.wide) th:first-child{width:222px}table:not(.wide) th:nth-child(2),table:not(.wide) th:nth-child(7){width:104px}table:not(.wide) th:nth-child(3){width:86px}}
+th:nth-child(5){width:clamp(138px,11vw,174px)}
+table.wide th{width:153px}table.wide th:first-child{width:252px}table.wide th:nth-child(6){width:370px}table.wide th:last-child{width:440px}
+tr{--row:white}
+tbody tr{cursor:pointer}
+tbody tr:nth-child(even){--row:#f9fbfc}
+tbody tr:hover{--row:#eef7f6}
+tbody tr.active{--row:#e0f4ef}
+td{background:var(--row)}
+.active td:first-child{box-shadow:inset 3px 0 var(--accent),1px 0 #d9e8eb}
+td:first-child{font:600 13.5px var(--mono);color:#173e54}
+td:first-child input[type=checkbox]{margin-right:11px}
+td:nth-child(6){color:#556e7e}
+tr[data-kind=bad] td:nth-child(6){color:#983830}
+tr[data-kind=review] td:nth-child(6){color:#8e5415}
+.badge{display:inline-flex;align-items:center;max-width:100%;border-radius:5px;font-size:12px;line-height:23px;padding:0 8px;vertical-align:middle;font-weight:600;background:#edf1f5;color:#526976}
+.badge span{overflow:hidden;text-overflow:ellipsis}
+.good .badge,.badge.good{background:#dff5ec;color:#08654c}
+.badge.bad{background:#feeae9;color:#ac332c}
+.badge.review{background:#fff1d6;color:#8b550b}
+.badge.ready{background:#e7f0fc;color:#295e9b}
+.done{color:#0d7262}.pending{color:#915518}
+.done:before,.pending:before{display:inline-block;content:"";height:6px;width:6px;border-radius:50%;margin:0 7px 2px 0;background:currentColor}
+.empty{display:grid;justify-items:center;text-align:center;gap:5px;padding:clamp(30px,8vh,90px) 14px;color:var(--secondary);font-size:13px;border-top:1px solid var(--edge)}
+.empty strong{font-size:15px;color:#315063}
+.empty svg{color:#5a918e;width:44px;height:44px;margin-bottom:5px;stroke-width:1.2}
+.foot{padding:9px 16px;font-size:13px}
+.foot button{height:29px;padding:0 7px}
+#pageNo{font-variant-numeric:tabular-nums}
+#detailPanel{padding:14px 17px;border-top:1px solid #b3d9d2;background:#f6fbfa}
+.details-head{margin-bottom:9px}
+#detailTitle{font:600 15px var(--mono);color:#075b55;overflow-wrap:anywhere}
+#fast-detail{max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px 18px;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#fast-detail b{display:block;font-size:12px;color:#56736e;font-weight:500;margin-bottom:2px}
+#fast-detail .full{grid-column:1/-1}
+#copySN{height:29px}
+@media(min-width:1390px){table:not(.wide) th:nth-child(6){width:auto}td,th{font-size:14px}}
+@media(max-width:1100px){.tools-right{flex:1 1 390px}.fast-tools{padding:10px 12px}.tabs{gap:16px}.result-scroll{max-height:clamp(235px,calc(100dvh - 455px),60vh)}}
+@media(max-width:780px){
+ main{padding:10px;gap:10px}#query{padding:12px}.entry{grid-template-columns:1fr;gap:9px}.actions-right{flex-direction:row;align-items:center}.lanes{gap:10px}.actions-right button{flex:1}.heading h1{font-size:18px}.hint{display:none}.tabs{gap:16px;padding:0 12px}.fast-tools .flex{gap:7px}.tools-right{flex-basis:100%}.search{min-width:130px}.tools-right button{padding:0 8px}.foot{padding:9px 12px}.heading .flex{gap:6px}#fast-count{white-space:normal}
+}
+@media(max-width:570px){.search{flex-basis:100%}td:first-child,th:first-child{position:static}.heading select{max-width:98px}.tabs button{font-size:13px}.query-progress{flex-wrap:wrap}.foot{font-size:12px}.row-left{flex-wrap:wrap}}
+/* Desktop review mode */
+main{padding:14px 16px;gap:10px;max-width:none}
+.heading h1{font-size:18px}
+.heading{min-height:31px}
+.brand{width:31px;height:31px;border-radius:8px}
+#query,.results{border-radius:10px}
+#query{padding:13px 15px}
+#batchActions,.stepper,.leftHead{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#batchActions button,#copyOne,#rowDensity,#copyList,#backItem,#nextItem{height:30px;padding:0 10px;font-size:13px}
+#newBatch{background:#e7f6f1;border-color:#b8e1d5;color:#01685a}
+#batchSummary,#detailPos,.stepper small{font-size:12px;color:#536c7b;font-variant-numeric:tabular-nums}
+#batchSummary{margin-right:5px}
+#copyList{color:#066c63}
+#queryProgress{padding:6px 12px;min-width:0;font-size:13px}
+#queryProgress[data-type=done]{padding:0 3px;background:transparent;color:#486373}
+#queryProgress[data-type=done] #notice:before{content:'✓';margin-right:6px;color:#08766e;font-weight:700}
+#queryProgress[data-type=done] #elapsed{color:#03665a;font-weight:600}
+#queryProgress[data-type=error] #notice{max-height:6em;overflow:auto}
+#query.short{padding:9px 12px;display:flex;gap:12px;align-items:center}
+.short .entry{display:flex;flex:1;min-width:0;gap:10px;align-items:center}
+.short .actions-right{flex-direction:row;align-items:center}
+.short #barcodes{height:35px;min-height:35px;resize:none;line-height:21px;padding:6px 10px;overflow-y:auto;min-width:0}
+.short #submit,.short #stop{min-height:35px}
+.short .actions,.short .caption,.short .lanes{display:none}
+#toggleBatch{height:32px;padding:0 11px}
+#query:not(.short) #toggleBatch{margin-top:7px}
+#rowDensity{height:27px;font-size:12px;color:#3c596f}
+#measure{height:33px;min-height:33px}
+#measure:not(:disabled){background:#076f65;border-color:#076f65}
+#measure:not(:disabled):hover{background:#005a51}
+.tabs button{height:43px}
+.tabs{padding:0 15px;gap:22px;flex:none}
+.results{overflow:hidden}
+.fast-tools{padding:9px 14px;gap:8px}
+.tools-right{flex:1 1 460px;max-width:600px}
+.tools-right button,#findSN{height:33px}
+#scanNotice{font-size:12px;color:#546e77}
+th{height:36px;color:#345164}
+td{height:40px;font-size:14px}
+td:first-child{font:500 14px var(--mono)}
+td:nth-child(6){font-size:13px}
+.dense td{height:32px;font-size:13px}
+.dense .badge{line-height:21px}
+.dense td:first-child{font-size:13.5px}
+.dense td,.dense th{padding-inline:10px}
+#rows tr.active td:first-child{color:#075f55}
+#rows tr:focus-visible{outline-offset:-2px}
+#rows tr:focus-visible td:first-child{box-shadow:inset 3px 0 var(--accent)}
+#resultScroll{overscroll-behavior:contain;scrollbar-width:auto}
+#resultScroll::-webkit-scrollbar{height:10px;width:10px}
+#resultScroll::-webkit-scrollbar-thumb{background:#aec3c9;border:2px solid #f4f8f9;border-radius:10px}
+#resultScroll::-webkit-scrollbar-track{background:#f4f8f9}
+.foot{padding:7px 14px;font-size:12px;border-top:1px solid var(--edge)}
+#detailPanel{padding:10px 14px;background:#f8fbfc;border-top:2px solid #88bbb3;min-width:0}
+#detailTitle{font-size:15px}
+#backItem,#nextItem{width:28px;padding:0;font-size:16px}
+#fast-detail{max-height:clamp(95px,17vh,216px);gap:10px 16px;overscroll-behavior:contain;scrollbar-gutter:stable}
+#fast-detail .feedback{padding:8px 11px;background:#eaf2f7;border-left:3px solid #859fb4;border-radius:3px;line-height:1.6;font-size:14px}
+#detailPanel[data-kind=bad] .feedback{background:#fff0ed;color:#952e24;border-color:#d26b5a}
+#detailPanel[data-kind=review] .feedback{background:#fff4df;color:#7d4e0c;border-color:#d6a04d}
+#detailPanel[data-kind=good] .feedback{background:#e4f5ee;color:#075e4c;border-color:#46a88e}
+#fast-detail .feedback b{color:inherit;font-weight:600}
+#detailPanel .details-head{margin-bottom:8px}
+#copyOne,#copySN{font-weight:500}
+#empty{padding:clamp(18px,5vh,65px) 12px}
+@media(min-width:900px) and (min-height:610px){
+ main.reviewing{height:100dvh;display:flex;flex-direction:column;gap:9px}
+ main.reviewing>:not(.results){flex:none}
+ main.reviewing .results{flex:1;min-height:270px;display:flex;flex-direction:column}
+ main.reviewing .results>:not(#resultScroll){flex:none}
+ main.reviewing #resultScroll{flex:1;min-height:114px;max-height:none}
+ main.reviewing .results:has(#empty:not([hidden])) #resultScroll{flex:none;min-height:0}
+ main.reviewing .results:has(#empty:not([hidden])) #empty{flex:1;align-content:center}
+ main.reviewing .results:has(#detailPanel:not([hidden])){min-height:420px}
+}
+@media(max-height:740px) and (min-width:900px){
+ main{padding-block:8px}.tabs button{height:37px}.fast-tools{padding-block:7px}
+ #detailPanel{padding-block:7px}#fast-detail{max-height:102px}
+ .foot{padding-block:5px}
+}
+@media(max-width:1250px){#scanNotice,.stepper small{display:none}.tools-right{max-width:none;flex:1 1 405px}.fast-tools .flex{gap:6px}.tabs{gap:16px}}
+@media(max-width:1060px){main{padding:10px}.heading h1{font-size:16px}.tools-right .search{min-width:125px}.fast-tools{padding:8px 10px}.tools-right button{padding:0 7px}}
+@media(max-width:899px),(max-height:609px){
+ main.reviewing #resultScroll{max-height:54vh}
+ main.reviewing:has(#detailPanel:not([hidden])) #resultScroll{max-height:35vh}
+ #detailPanel .details-head{gap:5px}#fast-detail{max-height:155px}
+ #detailTitle{font-size:13px}#operator{display:none}
+}
+@media(max-width:680px){
+ #batchActions{order:3;width:100%;justify-content:flex-end}#batchSummary{margin-right:auto}
+ .foot{padding:7px 10px}.tools-right .search{flex-basis:100%}.fast-tools .flex{gap:6px}
+ #query.short{padding:8px;gap:6px}.short .entry{gap:7px}.short #submit{padding:0 8px}
+ #toggleBatch{padding:0 6px}#scanNotice{display:none}
+}
 </style>
 <script src="/assets/localization.js" defer></script>
 </head>
 <body>
 <main>
-<div class="query-progress" id="queryProgress" hidden><progress id="progress" max="1" value="0" aria-labelledby="notice"></progress><span id="notice" role="status"></span></div>
+<header class="heading">
+ <div class="flex"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M3 16v4h4M17 20h4v-4M7 8v8m3-8v8m4-8v8m3-8v8"/></svg></div><h1 id="title"></h1></div>
+ <div id="batchActions" hidden><span id="batchSummary"></span><button type="button" id="newBatch"></button></div>
+ <div class="flex"><span id="operator"></span><select id="language" aria-label="语言"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="vi">Tiếng Việt</option></select></div>
+</header>
 <form id="query">
-  <div class="actions"><label for="barcodes" data-barcode-text="batch">批量条码</label><label for="language" data-barcode-text="language">语言</label><select id="language"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="vi">Tiếng Việt</option></select></div>
-  <p class="hint" data-barcode-text="intro"></p><textarea id="barcodes" data-barcode-placeholder="placeholder" rows="6" required placeholder="最多 200 条，支持换行、空格、逗号或分号分隔"></textarea>
-  <div class="actions"><label class="probe"><input type="checkbox" id="probe"><span data-barcode-text="probe"></span></label><button id="submit" data-barcode-text="query" type="submit">查询状态</button><button type="button" id="stop" hidden data-barcode-text="stop"></button></div>
+ <div class="actions">
+  <div class="row-left"><label for="barcodes" data-barcode-text="batch">批量条码</label><span id="inputCount" class="count"></span><span class="hint" id="keys"></span></div>
+  <button type="button" id="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span></span></button>
+ </div>
+ <div class="entry">
+  <textarea id="barcodes" spellcheck="false" data-barcode-placeholder="placeholder" rows="3" required></textarea>
+  <div class="actions-right">
+   <label class="lanes"><span id="lanes"></span><input id="parallelism" type="number" min="1" max="12" value="6" required></label>
+   <button id="submit" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0"/></svg><span></span></button>
+   <button type="button" id="stop" hidden data-barcode-text="stop"></button>
+  </div>
+ </div>
+ <button id="toggleBatch" type="button" hidden></button>
+ <div class="flex caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 11v5M12 8h.01"/></svg><p id="guidance"></p></div>
 </form>
-<section class="results" id="results" aria-label="查询结果" hidden>
-  <div class="table-top" id="topScroll" hidden><input id="scrollControl" type="range" min="0" max="0" value="0" aria-label="横向滚动结果表格"></div>
-  <div class="result-scroll" id="resultScroll"><table>
-    <thead><tr><th data-barcode-text="barcode"></th><th data-barcode-text="current"></th><th data-barcode-text="completion"></th><th data-barcode-text="next"></th><th data-barcode-text="check"></th><th data-barcode-text="reply"></th><th data-barcode-text="basis"></th><th data-barcode-text="workOrder"></th><th data-barcode-text="material"></th><th data-barcode-text="moldTitle"></th><th data-barcode-text="plan"></th><th data-barcode-text="operationTime"></th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table></div>
+<div class="query-progress" id="queryProgress" hidden><progress id="progress" max="1" value="0" aria-labelledby="notice"></progress><span id="notice" role="status"></span><span id="elapsed"></span></div>
+<section class="results" id="results" aria-label="查询结果">
+ <div class="tabs" id="filters"></div>
+ <div class="fast-tools">
+  <div class="flex">
+   <label class="flex"><input type="checkbox" id="checkAll"><span id="allText"></span></label>
+   <button type="button" id="measure" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4m8 0h4v4M4 15v4h4m8 0h4v-4M3 12h18"/></svg><span></span></button>
+   <span id="fast-count"></span><span id="scanNotice"></span>
+  </div>
+  <div class="flex tools-right">
+   <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0"/></svg><input type="search" id="findSN"></div>
+   <button type="button" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14m6-14v14"/></svg><span></span></button>
+   <button type="button" id="copyList"></button><div class="exports"><button type="button" id="xlsx25"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Excel</button><button type="button" id="exportSN">CSV</button></div>
+  </div>
+ </div>
+ <div class="table-top" id="topScroll" hidden><input id="scrollControl" type="range" min="0" max="0" value="0" aria-label="横向滚动结果表格"></div>
+ <div class="result-scroll" id="resultScroll"><table>
+  <thead><tr id="columns"></tr></thead>
+  <tbody id="rows"></tbody>
+ </table></div>
+ <div class="empty" id="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M3 16v4h4M17 20h4v-4M7 8v8m3-8v8m4-8v8m3-8v8"/></svg><strong id="emptyLabel"></strong><span id="emptyNote"></span></div>
+ <div id="detailPanel" hidden>
+  <div class="details-head"><div class="stepper"><div id="detailTitle"></div><button type="button" id="backItem">↑</button><span id="detailPos"></span><button type="button" id="nextItem">↓</button><small id="stepHint"></small></div><div class="flex">
+    <button id="copyOne" type="button"></button>
+    <button id="copySN" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM15 5V3H4v13h1"/></svg><span></span></button>
+    <button id="closeDetail" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div></div>
+  <div id="fast-detail" tabindex="0"></div>
+ </div>
+ <div class="foot" id="foot" hidden>
+  <div class="leftHead"><span id="rangeInfo"></span><button id="rowDensity" type="button"></button></div>
+  <div class="flex"><button id="prev" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button><span id="pageNo"></span><button id="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></button></div>
+ </div>
 </section>
 </main>
 <script src="i18n.js"></script>
@@ -134,7 +334,7 @@ function setLanguage(value) {
   results.setAttribute('aria-label', t('results'));
   scrollControl.setAttribute('aria-label', t('scrollbar'));
   barcodeI18n.apply(lang);
-  if (lastData) renderRows(lastData);
+  if (lastData) {labels();paint()}
   if (message) showMessage(message.key, message.values);
 }
 language.addEventListener('change', () => {
@@ -145,222 +345,390 @@ language.addEventListener('change', () => {
 window.addEventListener('storage', event => {
   if (event.key === barcodeI18n.preference) setLanguage(event.newValue);
 });
-const probe=document.getElementById('probe');
-const stopButton=document.getElementById('stop');
-let controller=null;
-function formatTime(value){
- if(!value)return '';
- return /^\d{13}$/.test(value)?new Date(Number(value)).toLocaleString(lang,{hour12:false}):value;
-}
-function appendRow(row) {
-  const tr=document.createElement('tr');
-  tr.dataset.state=row.status||'error';
-  const state=row.error?'failed':row.status;
-  const completion=row.completed==null?'—':t(row.completed?'done':'notDone');
-  const fields=[row.barcode,row.process,completion,row.nextProcess,t(state),[...new Set([row.error,row.message].filter(Boolean))].join('\n'),
-    row.evidence,row.workOrder,row.materialCode,row.mold,formatTime(row.planDate),formatTime(row.lastOperation)];
-  for(const field of fields){
-    const td=document.createElement('td');
-    td.textContent=field||'—';
-    tr.append(td);
-  }
-  rows.append(tr);
-}
-function renderRows(data){rows.replaceChildren();data.forEach(appendRow)}
-stopButton.onclick=()=>controller?.abort();
-setLanguage(lang);
-window.queueReady=()=>!submit.disabled&&!probe.checked
-window.queueRun=async()=>{
- if(!window.queueReady())throw Error('请关闭试扫并等待当前查询结束')
- return runStatus({preventDefault(){}})
-}
-form.addEventListener('submit',runStatus)
-async function runStatus(event){
-  event.preventDefault();
-  if(submit.disabled)return;
-  const values=[...new Set(barcodes.value.toUpperCase().split(/[\s,;，；、|\\]+/).filter(v=>v&&v!=='条码'&&v!=='产品序列号'))];
-  if(!values.length||values.length>200){showMessage('invalid');return}
-  const scan=probe.checked;
-  submit.disabled=probe.disabled=barcodes.disabled=true;
-  controller=new AbortController();
-  const signal=controller.signal;
-  stopButton.hidden=false;
-  progress.hidden=false;
-  progress.max=values.length;
-  progress.value=0;
-  showMessage('starting');
-  let finished=false,halt=false;
-  try{
-    results.hidden=true;
-    lastData=[];
-    rows.replaceChildren();
-    const res=await fetch('api/query/fast25',{method:'POST',signal,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({barcodes:values.join('\n'),probe:scan,...(scan&&window.fastTickets?{tickets:window.fastTickets}:{})})});
-    if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||t('failed'));
-    const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
-    let pending='';
-    for(;;){
-      const {done,value}=await reader.read();
-      if(done)break;
-      const lines=(pending+value).split('\n');
-      pending=lines.pop();
-      for(const line of lines){
-        if(!line.trim())continue;
-        const row=JSON.parse(line);
-        if(row.fatal)throw new Error(row.fatal);
-        if(row.done){finished=true;continue}
-        if(row.total)continue;
-        if(row.barcode!==values[lastData.length])throw new Error(t('mismatch'));
-        row.probed=scan;
-        lastData.push(row);
-        appendRow(row);
-        results.hidden=false;
-        halt=!!row.halt;
-        progress.value=lastData.length;
-        showMessage('loading',{n:lastData.length,total:values.length});
-      }
-    }
-    if(!finished||!halt&&lastData.length!==values.length)throw new Error(t('failed'));
-    showMessage(halt?'halted':'summary',{n:lastData.length,errors:lastData.filter(r=>r.error).length,
-      ok:lastData.filter(r=>r.status==='ScanAccepted').length,ng:lastData.filter(r=>r.status==='Rejected').length});
-  }catch(err){
-    controller.abort();
-    if(err.name==='AbortError')showMessage('cancelled');
-    else{message=null;notice.textContent=err.message}
-  }finally{
-    controller=null;stopButton.hidden=true;progress.hidden=true;
-    submit.disabled=probe.disabled=barcodes.disabled=false;
-    probe.checked=false;
-    window.fast25Done?.(finished&&!halt);
-  }
-  return {terminal:finished&&!halt?'done':'stopped',rows:lastData.map(x=>({code:x.barcode,status:x.error?'failed':'success',message:x.error,result:x}))}
-}
-</script><script>
-(()=>{
 const el=id=>document.getElementById(id)
-const zh=()=>lang==='vi'?2:lang==='zh-TW'?1:0
-const tr=(a,b,c)=>[a,b,c][zh()]
-const tools=document.createElement('div')
-tools.className='fast-tools'
-tools.innerHTML='<label><input type="checkbox" id="checkAll"> <span></span></label><button type="button" id="measure" disabled></button><input type="search" id="findSN"><button type="button" id="xlsx25">Excel</button><button type="button" id="exportSN">CSV</button><button type="button" id="copySN" disabled></button>'
-const detail=document.createElement('div')
-detail.id='fast-detail'
-detail.hidden=true
-results.prepend(tools,detail)
-const title=document.createElement('div')
-title.className='fast-title'
-form.prepend(title)
-const scanBtn=el('measure'),all=el('checkAll'),search=el('findSN')
-if(!Array.isArray(lastData))lastData=[]
-const picks=new Set(),tested=new Set()
-let scanning=false
-const target=r=>r.completed===true?r.nextProcess:r.completed===false?r.process:''
-function eligible(r){return !r.error&&r.canMeasure&&!tested.has(r.barcode)}
-function update(){
- scanBtn.textContent=tr('实测','實測','Kiểm tra')+' ('+picks.size+')'
- scanBtn.disabled=!picks.size||submit.disabled||scanning
- all.disabled=submit.disabled||scanning||!lastData.some(eligible)
- all.checked=picks.size>0&&picks.size===lastData.filter(eligible).length
- all.indeterminate=picks.size>0&&!all.checked
+const tr=(a,b,c)=>lang==='vi'?c:lang==='zh-TW'?b:a
+const detail=el('fast-detail'),panel=el('detailPanel')
+const scanBtn=el('measure'),all=el('checkAll'),search=el('findSN'),stopButton=el('stop')
+const picks=new Set()
+let batch='',controller=null,selected='',worker='',headings=[],displayed=[]
+let filter='any',page=0,wide=false,timer=0
+const pageSize=100,groups=['any','ready','good','bad','review','other']
+const caption=(id,value)=>{el(id).querySelector('span').textContent=value}
+const codes=()=>[...new Set(barcodes.value.toUpperCase().split(/[\s,;，；、|\\]+/).filter(v=>v&&v!=='条码'&&v!=='产品序列号'))]
+function countInput(){
+ const n=codes().length
+ el('inputCount').textContent=n.toLocaleString()+' / 10,000'
+ el('clear').disabled=!!controller||!barcodes.value
+}
+lastData=[]
+const main=document.querySelector('main')
+let folded=false,compact=localStorage.getItem('mes-status-density')!=='regular'
+function density(){
+ main.classList.toggle('dense',compact)
+ el('rowDensity').textContent=compact?tr('宽松行距','寬鬆行距','Giãn dòng'):tr('紧凑行距','緊湊行距','Thu gọn dòng')
+}
+function arrange(){
+ const populated=!!lastData.length
+ main.classList.toggle('reviewing',populated)
+ form.classList.toggle('short',folded&&populated)
+ el('batchActions').hidden=!populated||!!controller
+ el('toggleBatch').hidden=!populated||!!controller
+ el('toggleBatch').textContent=folded?tr('展开输入','展開輸入','Mở rộng'):tr('收起输入','收起輸入','Thu gọn')
+ el('batchSummary').textContent=tr('本批 ','本批 ','Lô ')+lastData.length+tr(' 条',' 筆',' mã')
+ el('copyList').disabled=!displayed.length||!!controller
+ el('copyList').title=tr('复制筛选后的所有条码，包含其他页','複製篩選後的所有條碼，包含其他頁','Sao chép tất cả các trang đã lọc')
+ el('scanNotice').textContent=folded?tr('扫码可能产生接收或责任记录','掃碼可能產生接收或責任記錄','Quét có thể tạo bản ghi'):''
 }
 function labels(){
- title.textContent=tr('条码工序查询','條碼工序查詢','Tra cứu công đoạn')+' · Fast25'
- tools.querySelector('span').textContent=tr('全选可实测项','全選可實測項','Chọn tất cả')
- search.placeholder=tr('筛选条码、工单、料号','篩選條碼、工單、料號','Lọc mã, lệnh, vật liệu')
- el('copySN').textContent=tr('复制详情','複製詳情','Sao chép')
- const hint=form.querySelector('.hint')
- if(hint)hint.textContent=tr('Enter 查询，Shift + Enter 换行。未过站测当前工序，已过站测下一工序。预计工序须核对上阶工单，扫码可能产生业务记录。','Enter 查詢，Shift + Enter 換行。未過站測目前工序，已過站測下一工序。','Enter để tra cứu. Kiểm tra công đoạn hiện tại hoặc tiếp theo.')
- submit.textContent=tr('查询','查詢','Tra cứu')
- update()
+ density()
+ el('newBatch').textContent=tr('＋ 新一批','＋ 新一批','＋ Lô mới')
+ el('copyList').textContent=tr('复制筛选码','複製篩選碼','Sao chép mã')
+ el('copyOne').textContent=tr('复制本条码','複製本條碼','Sao chép mã')
+ el('backItem').setAttribute('aria-label',tr('上一条','上一筆','Trước'))
+ el('nextItem').setAttribute('aria-label',tr('下一条','下一筆','Tiếp'))
+ el('stepHint').textContent=tr('方向键切换 · Esc 关闭','方向鍵切換 · Esc 關閉','↑ ↓ chuyển · Esc đóng')
+ el('title').textContent=tr('条码工序查询','條碼工序查詢','Tra cứu công đoạn')
+ el('allText').textContent=tr('全选可实测项','全選可實測項','Chọn tất cả')
+ el('keys').textContent=tr('回车查询，Shift + 回车换行','Enter 查詢，Shift + Enter 換行','Enter để tra cứu, Shift + Enter để xuống dòng')
+ el('lanes').textContent=tr('查询并发','查詢併發','Số luồng')
+ el('guidance').textContent=tr('未完成测当前工序，已完成测下道工序。实测只扫码，可能产生接收或责任记录。','未完成測目前工序，已完成測下道工序。實測僅掃碼，可能產生接收或責任記錄。','Kiểm tra công đoạn hiện tại nếu chưa xong, nếu đã xong kiểm tra công đoạn tiếp theo. Quét có thể tạo bản ghi tiếp nhận hoặc trách nhiệm.')
+ search.placeholder=tr('搜索条码、工单或反馈','搜尋條碼、工單或回饋','Tìm mã, lệnh, phản hồi')
+ search.setAttribute('aria-label',search.placeholder)
+ caption('copySN',tr('复制详情','複製詳情','Sao chép'))
+ caption('clear',tr('清空','清空','Xóa'))
+ caption('submit',tr('查询状态','查詢狀態','Tra cứu'))
+ el('closeDetail').setAttribute('aria-label',tr('关闭详情','關閉詳情','Đóng'))
+ el('prev').setAttribute('aria-label',tr('上一页','上一頁','Trang trước'))
+ el('next').setAttribute('aria-label',tr('下一页','下一頁','Trang sau'))
+ for(const id of ['exportSN','xlsx25'])el(id).title=tr('导出全部查询结果','匯出全部查詢結果','Xuất tất cả kết quả')
+ const names=tr(['全部','待实测','已通过','不可进行','需核对','其他'],['全部','待實測','已通過','不可進行','需核對','其他'],['Tất cả','Chờ kiểm tra','Đạt','Từ chối','Cần xem lại','Khác'])
+ el('filters').replaceChildren(...groups.map((k,i)=>{
+  const btn=document.createElement('button')
+  btn.type='button';btn.className=k;btn.append(names[i],document.createElement('b'))
+  btn.onclick=()=>{if(k!==filter){filter=k;resetView()}}
+  return btn
+ }))
+ countInput()
+ headings=tr('产品条码|当前工序|已完成|下道工序|实测结果|完整反馈|核对依据|实测工序|工序来源|下道工位|工序编码|当前工单|当前料号|上阶工单|上阶物料编码|上阶物料名称|工艺路线','產品條碼|目前工序|已完成|下道工序|實測結果|完整回饋|核對依據|實測工序|工序來源|下道工位|工序編碼|目前工單|目前料號|上階工單|上階物料編碼|上階物料名稱|工藝路線','Mã vạch|Công đoạn hiện tại|Đã xong|Tiếp theo|Kết quả|Phản hồi|Căn cứ|Công đoạn kiểm tra|Nguồn|Vị trí|Mã công đoạn|Lệnh|Vật liệu|Lệnh cấp trên|Mã vật liệu cấp trên|Tên vật liệu|Lộ trình').split('|')
+ headings[2]=tr('完成状态','完成狀態','Tiến độ')
 }
-const wrap=probe.closest('label')||probe
-wrap.hidden=true
-probe.checked=false
-labels()
-function decorate(){
- const header=results.querySelector('thead tr')
- if(header&&!header.querySelector('.target25')){
- const th=document.createElement('th')
- th.className='target25'
- header.append(th)
- }
- if(header)header.lastElementChild.textContent=tr('实测工序','實測工序','Công đoạn kiểm tra')
- Array.from(rows.children).forEach((line,i)=>{
- const r=lastData[i]
- if(!r)return
- const box=document.createElement('input')
- box.type='checkbox'
- box.checked=picks.has(r.barcode)
- box.disabled=!eligible(r)||scanning
- box.setAttribute('aria-label',r.barcode)
- box.onclick=e=>{e.stopPropagation();if(box.checked)picks.add(r.barcode);else picks.delete(r.barcode);update()}
- line.cells[0].prepend(box)
- const cell=line.insertCell()
- cell.textContent=(r.source==='预计下一工序'?'◇ ':'')+(target(r)||'—')
- const fields=()=>Array.from(line.cells,(c,j)=>(header?.cells[j]?.textContent||'')+'  '+c.textContent).join('\n')
- line.onclick=()=>{
+const order=[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,6]
+function fields(r){
+ return [r.barcode,r.process,r.completed==null?'—':t(r.completed?'done':'notDone'),r.nextProcess,r.result||t(r.status),[...new Set([r.message,r.error].filter(Boolean))].join('\n'),r.evidence,r.target,r.source,r.workplace,r.processCode,r.workOrder,r.materialCode,r.upperOrder,r.upperMaterial,r.upperName,r.route].map(x=>x||'—')
+}
+function eligible(r){return !!batch&&!r.error&&r.canMeasure===true}
+function kind(r){
+ if(r.error)return 'review'
+ if(r.status==='ScanAccepted')return 'good'
+ if(r.status==='Rejected')return 'bad'
+ if(/受阻|异常|未确认|失败|需选择|待重测|待核|中断|无模具|未匹配/.test(r.result||''))return 'review'
+ if(eligible(r))return 'ready'
+ return 'other'
+}
+function update(){
+ arrange()
+ const ready=displayed.filter(eligible).length
+ caption('measure',tr('实测','實測','Kiểm tra')+' ('+picks.size+')')
+ scanBtn.disabled=!picks.size||!!controller||!batch
+ all.disabled=!!controller||!ready
+ all.checked=ready>0&&picks.size===ready
+ all.indeterminate=picks.size>0&&!all.checked
+ el('operator').textContent=worker
+ el('fast-count').textContent=lastData.length?tr('可选 ','可選 ','Có thể chọn ')+ready+(displayed.length>pageSize?tr(' · 跨页选择',' · 跨頁選擇',' · Tất cả trang'):''):''
+ for(const id of ['xlsx25','exportSN'])el(id).disabled=!!controller||!lastData.length
+ el('clear').disabled=!!controller||!barcodes.value
+ submit.hidden=!!controller
+}
+function hideDetail(){
+ rows.querySelector('.active')?.classList.remove('active')
+ panel.hidden=true
+ el('copySN').disabled=true
+ selected=''
+}
+function positionRow(line){
+ const rect=line.getBoundingClientRect(),bounds=resultScroll.getBoundingClientRect()
+ const top=bounds.top+el('columns').getBoundingClientRect().height
+ if(rect.bottom>bounds.bottom)resultScroll.scrollTop+=rect.bottom-bounds.bottom+3
+ else if(rect.top<top)resultScroll.scrollTop-=top-rect.top
+}
+function showDetail(r,line,reveal=false){
  rows.querySelector('.active')?.classList.remove('active')
  line.classList.add('active')
- detail.hidden=true
- detail.textContent=fields()
- el('copySN').disabled=false
+ selected=r.barcode
+ const data=fields(r)
+ el('detailTitle').textContent=r.barcode
+ const index=displayed.indexOf(r)
+ panel.dataset.kind=kind(r)
+ el('detailPos').textContent=(index+1)+' / '+displayed.length
+ el('backItem').disabled=index<=0
+ el('nextItem').disabled=index>=displayed.length-1
+ if(!controller&&reveal){folded=true;arrange()}
+ detail.replaceChildren()
+ const report=[]
+ for(const i of [0,5,6,1,2,3,7,4,8,9,10,11,12,13,14,15,16]){
+  if(data[i]==='—')continue
+  report.push(headings[i]+'  '+data[i])
+  if(i===0)continue
+  const block=document.createElement('div'),key=document.createElement('b')
+  if(i===5||i===6)block.className='full'
+  if(i===5)block.classList.add('feedback')
+  key.textContent=headings[i]
+  block.append(key,data[i])
+  detail.appendChild(block)
  }
- line.hidden=!line.textContent.toLowerCase().includes(search.value.trim().toLowerCase())
- })
- update()
+ detail.dataset.copy=report.join('\n')
+ panel.hidden=false
+ detail.scrollTop=0
+ el('copySN').disabled=false
+ if(reveal){
+  line.focus({preventScroll:true})
+  positionRow(line)
+  if(innerWidth<900||innerHeight<610)panel.scrollIntoView({block:'nearest'})
+ }
 }
-function paint(){renderRows(lastData||[]);decorate()}
-all.onchange=()=>{picks.clear();if(all.checked)lastData.filter(eligible).forEach(r=>picks.add(r.barcode));paint()}
-search.oninput=paint
-el('copySN').onclick=async()=>{try{await navigator.clipboard.writeText(detail.textContent)}catch{prompt('Ctrl+C',detail.textContent)}}
+function paint(){
+ const term=search.value.trim().toLowerCase()
+ const matches=term?lastData.filter(r=>fields(r).join(' ').toLowerCase().includes(term)):lastData
+ const counts={any:matches.length,ready:0,bad:0,good:0,review:0,other:0}
+ for(const r of matches)counts[kind(r)]++
+ for(const k of groups){
+  const btn=el('filters').querySelector('.'+k),number=btn.querySelector('b')
+  btn.setAttribute('aria-pressed',String(k===filter))
+  btn.hidden=k==='other'&&!counts.other&&filter!==k
+  btn.disabled=!!controller
+  number.textContent=counts[k];number.classList.toggle('zero',!counts[k])
+ }
+ displayed=filter==='any'?matches:matches.filter(r=>kind(r)===filter)
+ const pages=Math.max(1,Math.ceil(displayed.length/pageSize))
+ page=Math.min(Math.max(0,page),pages-1)
+ const start=page*pageSize
+ const columns=wide?order:order.slice(0,7)
+ el('columns').replaceChildren(...columns.map(i=>{
+  const th=document.createElement('th')
+  th.scope='col';th.textContent=headings[i];th.title=headings[i];return th
+ }))
+ resultScroll.querySelector('table').classList.toggle('wide',wide)
+ el('expand').setAttribute('aria-pressed',String(wide))
+ caption('expand',wide?tr('常用列','常用欄','Thu gọn'):tr('全部列','全部欄','Mở rộng'))
+ const frag=document.createDocumentFragment()
+ panel.hidden=true;el('copySN').disabled=true
+ for(const r of displayed.slice(start,start+pageSize)){
+  const line=document.createElement('tr'),data=fields(r),flag=kind(r)
+  line.dataset.state=r.error?'error':r.status
+  line.dataset.kind=flag
+  line.tabIndex=0
+  for(const i of columns){
+   const c=line.insertCell()
+   c.title=data[i]
+   if(i===4){
+    const badge=document.createElement('span'),value=document.createElement('span')
+    badge.className='badge '+flag
+    value.textContent=data[i]
+    badge.append(value);c.append(badge)
+   }else{
+    c.textContent=data[i]
+    if(i===2&&r.completed!=null)c.className=r.completed?'done':'pending'
+   }
+  }
+  const box=document.createElement('input')
+  box.type='checkbox';box.checked=picks.has(r.barcode);box.disabled=!eligible(r)||!!controller
+  box.setAttribute('aria-label',r.barcode)
+  box.onclick=e=>{e.stopPropagation();if(box.checked)picks.add(r.barcode);else picks.delete(r.barcode);update()}
+  line.cells[0].prepend(box)
+  line.onclick=()=>selected===r.barcode?hideDetail():showDetail(r,line,true)
+  line.onkeydown=e=>{if(e.target===line&&e.key==='Enter')line.click()}
+  if(selected===r.barcode)showDetail(r,line)
+  frag.append(line)
+ }
+ rows.replaceChildren(frag)
+ el('empty').hidden=!!displayed.length
+ el('foot').hidden=!displayed.length
+ el('rangeInfo').textContent=(start+1)+'–'+Math.min(start+pageSize,displayed.length)+' / '+displayed.length+tr(' 条 · 点击行查看详情',' 筆 · 點選列查看詳情',' mã · Chọn dòng để xem chi tiết')
+ el('pageNo').textContent=(page+1)+' / '+pages
+ el('prev').disabled=!page;el('next').disabled=page+1>=pages
+ el('emptyLabel').textContent=controller?tr('正在读取流程卡','正在讀取流程卡','Đang tải'):lastData.length?tr('未找到匹配记录','未找到符合的記錄','Không tìm thấy'):tr('等待查询','等待查詢','Chờ tra cứu')
+ el('emptyNote').textContent=controller?'':lastData.length?tr('请更换筛选条件或关键词','請更換篩選條件或關鍵字','Thử bộ lọc khác'):tr('粘贴或扫描条码后，按回车查看工序和完成状态','貼上或掃描條碼後，按 Enter 查看工序和完成狀態','Nhập mã và nhấn Enter để tra cứu')
+ update();syncScroll()
+}
+function moveItem(delta){
+ if(!selected||panel.hidden)return
+ const index=displayed.findIndex(r=>r.barcode===selected)+delta
+ if(index<0||index>=displayed.length)return
+ const destination=Math.floor(index/pageSize)
+ if(destination!==page){page=destination;selected='';paint()}
+ const line=rows.rows[index%pageSize]
+ if(line)showDetail(displayed[index],line,true)
+}
+el('backItem').onclick=()=>moveItem(-1)
+el('nextItem').onclick=()=>moveItem(1)
+el('rowDensity').onclick=()=>{
+ compact=!compact;density()
+ localStorage.setItem('mes-status-density',compact?'compact':'regular')
+ const line=rows.querySelector('tr.active')
+ if(line)positionRow(line)
+}
+el('toggleBatch').onclick=()=>{
+ folded=!folded;hideDetail();arrange()
+ if(!folded)barcodes.focus()
+}
+el('newBatch').onclick=()=>el('clear').click()
+async function copyCodes(button,value){
+ if(!value)return
+ try{
+  await navigator.clipboard.writeText(value)
+  if(!button.dataset.original)button.dataset.original=button.textContent
+  button.textContent=tr('已复制','已複製','Đã sao chép')
+  clearTimeout(button.restore)
+  button.restore=setTimeout(()=>{button.textContent=button.dataset.original;delete button.dataset.original},1200)
+ }catch{
+  const temp=document.createElement('textarea')
+  temp.value=value;temp.style.cssText='position:fixed;left:-9999px;top:0'
+  document.body.append(temp);temp.select()
+  let ok=false
+  try{ok=document.execCommand('copy')}catch{}finally{temp.remove()}
+  note(ok?tr('已复制','已複製','Đã sao chép'):tr('复制失败，请检查剪贴板权限','複製失敗，請檢查剪貼簿權限','Kiểm tra quyền sao chép'))
+ }
+}
+el('copyOne').onclick=()=>copyCodes(el('copyOne'),selected)
+el('copyList').onclick=()=>copyCodes(el('copyList'),displayed.map(r=>r.barcode).join('\n'))
+function resetView(){picks.clear();selected='';page=0;resultScroll.scrollTop=0;paint()}
+all.onchange=()=>{
+ picks.clear()
+ if(all.checked)displayed.filter(eligible).forEach(r=>picks.add(r.barcode))
+ paint()
+}
+search.oninput=resetView
+el('expand').onclick=()=>{wide=!wide;resultScroll.scrollLeft=0;paint()}
+function turnPage(n){page+=n;selected='';resultScroll.scrollTop=0;paint()}
+el('prev').onclick=()=>turnPage(-1)
+el('next').onclick=()=>turnPage(1)
+el('closeDetail').onclick=hideDetail
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='Escape'){hideDetail();return}
+ if(e.target.closest('input,textarea,select,[contenteditable],#fast-detail'))return
+ if(!panel.hidden&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+  e.preventDefault();moveItem(e.key==='ArrowUp'?-1:1)
+ }
+})
+el('clear').onclick=()=>{barcodes.value='';barcodes.dispatchEvent(new Event('input'));barcodes.focus()}
+el('copySN').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(detail.dataset.copy)
+  caption('copySN',tr('已复制','已複製','Đã sao chép'))
+  setTimeout(()=>caption('copySN',tr('复制详情','複製詳情','Sao chép')),1400)
+ }catch{
+  const range=document.createRange();range.selectNodeContents(detail)
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)
+  note(tr('已选中详情，请按 Ctrl+C 复制','已選中詳情，請按 Ctrl+C 複製','Nhấn Ctrl+C để sao chép'))
+ }
+}
+function download(blob,name){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+function note(value){message=null;queryProgress.hidden=false;notice.textContent=value}
 el('xlsx25').onclick=async()=>{
  try{
- const data=Array.from(results.querySelectorAll('tr'),line=>Array.from(line.cells,c=>c.textContent))
- const res=await fetch('api/query/export25',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const res=await fetch('api/query/export25',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([headings,...lastData.map(fields)])})
  if(!res.ok)throw Error()
- const a=document.createElement('a')
- a.href=URL.createObjectURL(await res.blob());a.download='Fast25.xlsx';a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),5000)
- }catch{notice.textContent=t('failed')}
+ download(await res.blob(),'条码工序查询.xlsx')
+ }catch{note(t('failed'))}
 }
 el('exportSN').onclick=()=>{
- const csv=Array.from(results.querySelectorAll('tr'),line=>Array.from(line.cells,c=>'"'+c.textContent.replace(/^([=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
- const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
- link.download='Fast25.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+ const csv=[headings,...lastData.map(fields)].map(line=>line.map(c=>'"'+c.replace(/^(\s*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
+ download(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),'条码工序查询.csv')
 }
+// Insert large plain-text pastes in a single edit. Keep native editing for small inputs.
+barcodes.addEventListener('paste',e=>{
+ const value=e.clipboardData?.getData('text/plain')
+ if(!value||value.length<8192||barcodes.disabled||barcodes.readOnly)return
+ e.preventDefault()
+ barcodes.setRangeText(value.replace(/\r\n?/g,'\n'),barcodes.selectionStart,barcodes.selectionEnd,'end')
+ barcodes.dispatchEvent(new Event('input',{bubbles:true}))
+})
 barcodes.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!submit.disabled)form.requestSubmit()}}
-function reset(){if(scanning)return;picks.clear();tested.clear();detail.hidden=true;el('copySN').disabled=true;results.hidden=true;update()}
-barcodes.addEventListener('input',reset)
-form.addEventListener('submit',reset,true)
-form.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){labels();paint()}})
-window.fast25Done=ok=>{
- if(scanning)return
- reset()
- results.hidden=!lastData.length
- if(ok)lastData.filter(eligible).forEach(r=>picks.add(r.barcode))
- else lastData.forEach(r=>tested.add(r.barcode))
- search.value=''
- labels();paint()
-}
-scanBtn.onclick=async()=>{
- if(submit.disabled||scanBtn.disabled||!confirm(tr('扫码可能产生接收或责任记录。确认实测所选条码？','掃碼可能產生接收或責任記錄。確認實測？','Quét có thể tạo bản ghi tiếp nhận. Tiếp tục?')))return
- const original=lastData,input=barcodes.value,chosen=original.filter(r=>picks.has(r.barcode)&&eligible(r))
- if(!chosen.length)return
- scanning=true
- chosen.forEach(r=>tested.add(r.barcode))
- picks.clear();update();detail.hidden=true;el('copySN').disabled=true
+barcodes.addEventListener('input',()=>{
+ if(controller)return
+ folded=false
+ batch='';worker='';lastData=[];filter='any';search.value='';message=null;queryProgress.hidden=true;countInput();resetView()
+})
+stopButton.onclick=()=>controller?.abort()
+window.queueReady=()=>!controller
+window.queueRun=()=>runStatus(false)
+form.addEventListener('submit',e=>{e.preventDefault();runStatus(false)})
+scanBtn.onclick=()=>runStatus(true)
+async function runStatus(scan){
+ if(controller)return
+ const chosen=scan?lastData.filter(r=>picks.has(r.barcode)&&eligible(r)):[]
+ const values=scan?chosen.map(r=>r.barcode):codes()
+ if(!values.length||values.length>10000){queryProgress.dataset.type='error';el('elapsed').textContent='';progress.hidden=true;showMessage('invalid');return {terminal:'stopped',rows:[]}}
+ controller=new AbortController()
+ const started=performance.now()
+ const tick=()=>{el('elapsed').textContent=((performance.now()-started)/1000).toFixed(1)+' s'}
+ tick();timer=setInterval(tick,200)
+ queryProgress.dataset.type='running'
+ const signal=controller.signal
+ submit.disabled=barcodes.disabled=el('parallelism').disabled=search.disabled=true
+ stopButton.hidden=progress.hidden=false
+ progress.max=values.length;progress.value=0
+ if(scan)note(tr('正在实测所选条码','正在實測所選條碼','Đang kiểm tra'))
+ else showMessage('starting')
+ picks.clear();selected=''
+ if(!scan){batch='';lastData=[];search.value='';worker='';filter='any';page=0;resultScroll.scrollTop=0;resultScroll.scrollLeft=0}
+ paint()
+ const received=new Map()
+ let end=null
  try{
- barcodes.value=chosen.map(r=>r.barcode).join('\n')
- window.fastTickets=Object.fromEntries(chosen.filter(r=>r.ticket).map(r=>[r.barcode,r.ticket]))
- if(!Object.keys(window.fastTickets).length)window.fastTickets=null
- probe.checked=true
- await runStatus({preventDefault(){}})
- const received=new Map(lastData.map(r=>[r.barcode,r]))
- lastData=original.map(r=>received.get(r.barcode)||(chosen.includes(r)?{...r,error:tr('反馈未确认，请核对 MES','回饋未確認，請核對 MES','Kiểm tra lại MES')}:r))
+  const payload={barcodes:values.join('\n'),probe:scan,parallelism:Number(el('parallelism').value)}
+  if(scan)payload.batch=batch
+  const res=await fetch('api/query/fast25',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  if(res.status===401)throw Error('工作台登录已失效，请退出后重新登录。')
+  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||t('failed'))
+  const reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending=''
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   const lines=(pending+value).split('\n')
+   pending=lines.pop()
+   for(const line of lines){
+    if(!line.trim())continue
+    const r=JSON.parse(line)
+    if(r.fatal)throw Error(r.fatal)
+    if(r.done){end=r;continue}
+    if(r.total){progress.max=r.total;progress.value=r.progress||0;if(r.note)note(r.note);continue}
+    if(r.barcode!==values[received.size])throw Error(t('mismatch'))
+    r.probed=scan;received.set(r.barcode,r)
+   }
+  }
+  if(!end||received.size!==values.length||pending.trim())throw Error(t('failed'))
+  batch=end.halt?'':end.batch||''
+  worker=end.employee||''
+  queryProgress.dataset.type=end.halt?'error':'done'
+  if(end.note)note(end.note)
+  else showMessage('summary',{n:received.size,errors:[...received.values()].filter(r=>r.error).length,ok:[...received.values()].filter(r=>r.status==='ScanAccepted').length,ng:[...received.values()].filter(r=>r.status==='Rejected').length})
+ }catch(err){
+  controller.abort();batch='';end=null;queryProgress.dataset.type='error'
+  if(err.name==='AbortError')showMessage('cancelled')
+  else note(err.message)
  }finally{
- window.fastTickets=null;scanning=false;barcodes.value=input;results.hidden=false;paint()
+  clearInterval(timer);tick()
+  if(scan){
+   filter='any';page=0;search.value='';resultScroll.scrollTop=0
+   const requested=new Set(values)
+   lastData=lastData.map(r=>received.get(r.barcode)||(requested.has(r.barcode)?{...r,probed:true,status:'error',result:'反馈未确认',error:'实测未完成，请核对 MES 记录'}:r))
+  }else{
+   lastData=[...received.values()]
+   lastData.filter(eligible).forEach(r=>picks.add(r.barcode))
+  }
+  folded=!!lastData.length&&!!end&&!end.halt
+  controller=null;stopButton.hidden=progress.hidden=true
+  submit.disabled=barcodes.disabled=el('parallelism').disabled=search.disabled=false
+  paint()
+  if(folded){barcodes.scrollTop=0;barcodes.blur()}
  }
+ return {terminal:end&&!end.halt?'done':'stopped',rows:lastData.map(x=>({code:x.barcode,status:x.error?'failed':'success',message:x.error,result:x}))}
 }
-})()
+setLanguage(lang)
 </script></body></html>

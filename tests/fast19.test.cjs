@@ -1,59 +1,55 @@
-const {test}=require('node:test');
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const vm=require('node:vm');
-const read=f=>fs.readFileSync(__dirname+'/../internal/ncr/web/'+f,'utf8');
-const src=read('i18n.js')+'\n'+read('status.html').match(/<script>([\s\S]*?)<\/script>/)[1];
-function setup(language,scan=false) {
-  function element(){return {dataset:{},children:[],append(x){this.children.push(x)},replaceChildren(){this.children=[]},
-    setAttribute(){},addEventListener(key,fn){this[key]=fn},querySelector(){return element()}}}
-  const els={},requests=[],window={addEventListener(){}};
-  const document={documentElement:{},getElementById:id=>els[id]??=element(),createElement:element,querySelectorAll:()=>[]};
-  const fetch=async (url,options)=>{
-    requests.push(url);
-    assert.equal(url,'api/query/fast25');
-    const req=JSON.parse(options.body);
-    assert.equal(req.probe,scan);
-    assert.equal(req.barcodes,'DEMO01\nDEMO02');
-    assert.deepEqual(Object.keys(req).sort(),['barcodes','probe']);
-    return new Response([{total:2},{barcode:'DEMO01',completed:true,status:scan?'ScanAccepted':'readOnly',evidence:'PROC-227'},
-      {barcode:'DEMO02',completed:true,status:scan?'Rejected':'readOnly',message:'SN已满【82361】'},{done:true}].map(x=>JSON.stringify(x)+'\n').join(''));
-  };
-  const ctx={window,document,fetch,AbortController,TextDecoderStream,localStorage:{getItem:()=>language},ResizeObserver:class{observe(){}},confirm:()=>true};
-  vm.runInNewContext(src,ctx);
-  els.barcodes.value='demo01，DEMO01; demo02';
-  els.probe.checked=scan;
-  return {els,requests,ctx,run:()=>els.query.submit({preventDefault(){}})};
-}
-for(const lang of ['zh-CN','zh-TW','vi'])test('Fast19 default and probe '+lang,async()=>{
-  for(const probe of [false,true]){
-    const {els,ctx,run}=setup(lang,probe);
-    await run();
-    assert.equal(els.rows.children.length,2,els.notice.textContent);
-    assert.equal(els.rows.children[1].children[5].textContent,'SN已满【82361】');
-    assert.equal(els.rows.children[0].children[6].textContent,'PROC-227');
-    assert.equal(els.probe.checked,false);
-    assert.deepEqual(Array.from(ctx.window.workbenchSuccessCodes()),probe?['DEMO01']:['DEMO01','DEMO02']);
-    if(lang==='vi') assert.equal(els.rows.children[0].children[2].textContent,'Đã hoàn thành');
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const path=require('node:path')
+test('Fast25 query, selected probe, edits and stop',async t=>{
+ const b=await chromium.launch({channel:'msedge'})
+ try{
+  for(const language of ['zh-CN','zh-TW','vi']){
+   const page=await b.newPage()
+   page.setDefaultTimeout(4500)
+   const requests=[],errors=[]
+   page.on('pageerror',e=>errors.push(e.message))
+   await page.addInitScript(lang=>localStorage.setItem('smom-helper-language',lang),language)
+   await page.route('**/*',async route=>{
+    const u=new URL(route.request().url()).pathname
+    if(u==='/ncr/status'||u==='/ncr/i18n.js')return route.fulfill({path:path.join(__dirname,'../internal/ncr/web',u.endsWith('status')?'status.html':'i18n.js')})
+    if(u!=='/ncr/api/query/fast25')return route.fulfill({body:''})
+    const req=route.request().postDataJSON()
+    requests.push(req)
+    if(req.barcodes==='STOP01')return
+    const data=req.barcodes.split('\n').map((barcode,i)=>({barcode,completed:i!==1,process:'成型水检',
+     nextProcess:'预型自检',target:i===1?'成型水检':'预型自检',source:'预计下一工序',
+     canMeasure:!req.probe&&barcode!=='DEMO03',status:req.probe?'Rejected':'readOnly',
+     message:req.probe?'SN已满【82361】':'',evidence:'PROC-227'}))
+    await route.fulfill({body:[...data,{done:true,batch:'offline-01',note:'ok'}].map(x=>JSON.stringify(x)).join('\n')+'\n'})
+   })
+   await page.goto('http://127.0.0.1:8901/ncr/status')
+   await page.fill('#barcodes','demo01，DEMO01; demo02 DEMO03')
+   await page.press('#barcodes','Enter')
+   await page.waitForSelector('#rows input')
+   assert.equal(requests.length,1)
+   assert.equal(requests[0].probe,false)
+   assert.equal(requests[0].barcodes,'DEMO01\nDEMO02\nDEMO03')
+   assert.equal(await page.locator('#rows input').nth(2).isDisabled(),true)
+   assert.equal(await page.locator('#rows tr').nth(1).locator('td').nth(6).textContent(),'成型水检')
+   assert.deepEqual(await page.evaluate(()=>window.workbenchSuccessCodes()),['DEMO01','DEMO02','DEMO03'])
+   await page.locator('#rows input').first().uncheck()
+   await page.click('#measure')
+   await page.waitForSelector('#rows tr[data-state=Rejected]')
+   assert.equal(requests[1].batch,'offline-01')
+   assert.equal(requests[1].barcodes,'DEMO02')
+   assert.equal(requests[1].probe,true)
+   assert.ok((await page.locator('#rows').textContent()).includes('82361'))
+   assert.deepEqual(await page.evaluate(()=>window.workbenchSuccessCodes()),['DEMO01','DEMO03'])
+   await page.fill('#barcodes','STOP01')
+   assert.equal(await page.isDisabled('#measure'),true)
+   await page.click('#submit')
+   await page.click('#stop')
+   await page.waitForFunction(()=>!document.querySelector('#submit').disabled)
+   assert.equal(await page.isDisabled('#measure'),true)
+   assert.deepEqual(errors,[])
+   await page.close()
   }
-});
-test('query uses only the existing session and no popup',async()=>{
- const {ctx,requests,run}=setup('zh-CN',true);
- ctx.confirm=()=>{throw Error('unexpected popup')};
- await run();
- assert.deepEqual(requests,['api/query/fast25']);
-});
-test('Fast19 preserves received rows on stop',async()=>{
- const {ctx,els,run}=setup('zh-CN');
- ctx.fetch=async(_,opts)=>new Response(new ReadableStream({start(s){
-   s.enqueue(new TextEncoder().encode('{"barcode":"DEMO01","status":"readOnly"}\n'));
-   opts.signal.addEventListener('abort',()=>s.error(opts.signal.reason));
- }}));
- const pending=run();
- await new Promise(resolve=>setImmediate(resolve));
- els.stop.onclick();
- await pending;
- assert.equal(els.rows.children.length,1);
- assert.equal(els.submit.disabled,false);
- assert.equal(els.notice.textContent,'已停止');
-});
+ }finally{await b.close()}
+})

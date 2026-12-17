@@ -267,7 +267,7 @@ const modules={
   ipqc:{title:'IPQC 过站',subtitle:'加载检验必填项，填写后批量执行制程检验过站',desc:'加载检验必填项后批量提交',tag:'SMOM IPQC',crumb:'WORKBENCH / QUALITY / IPQC',url:'/ipqc/',auth:true,biz:true},
   ncr:{title:'返工助手',subtitle:'批量查询条码状态，登记不良品并提交返工处置',desc:'条码状态查询与批量返工处置',tag:'SMOM NCR',crumb:'WORKBENCH / QUALITY / NCR',url:'/ncr/',auth:true,biz:true},
   mesconv:{title:'ERP 转 MES',subtitle:'将鼎新 ERP 文件转换为 MES 导入模板',desc:'转换物料档案、订单、工单和 BOM',tag:'Cloakwidget',crumb:'WORKBENCH / ERP / CONVERSION',url:'/mesconv/',auth:true,biz:true},
-  barcodeStatus:{title:'条码状态查询',subtitle:'查看流程卡、下一站与只读核验结果',desc:'Fast19 流程卡与下一站验证',tag:'SMOM 查询',crumb:'WORKBENCH / TRACEABILITY / STATUS',url:'/ncr/status',auth:true,biz:true},
+  barcodeStatus:{title:'条码状态查询',subtitle:'批量查流程卡与上阶工单，勾选条码后单独实测',desc:'Fast25 工序查询与扫码实测',tag:'FAST25',crumb:'WORKBENCH / TRACEABILITY / STATUS',url:'/ncr/status',auth:true,biz:true},
   materialTrace:{title:'料号与上阶查询',subtitle:'按条码或型号和架高查找物料',desc:'查看上阶分支、工单和下达状态',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / MATERIAL',url:'/material-trace/',auth:true,biz:true},
   customerLabel:{title:'客户码关联',subtitle:'批量预检和关联厂内码与客户码',desc:'粘贴两列条码，预检后逐条提交',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / CUSTOMER LABEL',url:'/customer-label/',auth:true,biz:true},
   flowCompare:{title:'流程卡对比',subtitle:'一次查询 SMOM 与旧流程卡，快速核对当前工段和履历',desc:'两套系统并排核对工段与履历',tag:'双源只读',crumb:'WORKBENCH / TRACEABILITY / COMPARE',url:'/flow-compare/',auth:true,biz:true},
@@ -705,6 +705,8 @@ $('wbLoginForm').onsubmit=async event=>{
     $('wbPassword').value='';$('wbToken').value='';$('wbUsername').value='';
     saveLoginDefaults();
     setSession({...data,authenticated:true});
+    if(data.pageNotice)$('headStatus').title=data.pageNotice
+    else $('headStatus').removeAttribute('title')
     const target=pending;closeLogin();
     if(target&&modules[target])selectModule(target);
   }catch(error){
