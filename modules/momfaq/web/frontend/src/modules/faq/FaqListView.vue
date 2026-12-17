@@ -312,7 +312,10 @@ function pickTag(t: string) {
           </div>
           <div class="empty-actions">
             <button v-if="q || cat || tag || status" class="btn btn-sm" @click="clearAll">清除筛选</button>
-            <RouterLink v-if="auth.canEdit" class="btn btn-sm btn-primary" to="/faq/new">新建问题</RouterLink>
+            <RouterLink v-if="auth.canEdit" class="btn btn-sm btn-primary"
+              :to="{ path: '/faq/new', query: q.trim() ? { q: q.trim() } : {} }">
+              {{ q.trim() ? `把「${q.trim()}」记成问题` : '新建问题' }}
+            </RouterLink>
           </div>
         </div>
 
