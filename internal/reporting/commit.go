@@ -109,15 +109,11 @@ func (s *server) commitResolved(ctx context.Context, cfg smomauth.Config, in sca
 	if e != nil {
 		return scanResult{}, e
 	}
-	var task struct {
-		resolvedTask
-		ID        int64 `json:"id"`
-		ProcessID int64 `json:"processId"`
+	taskNo, checkErr := checkTaskDetail(detail, t, in, code)
+	if checkErr != nil {
+		return fail(checkErr.Error() + "，未提交")
 	}
-	if json.Unmarshal(detail, &task) != nil || !matches(task.resolvedTask) || task.ID != 0 && task.ID != t.TaskID || task.TaskID != 0 && task.TaskID != t.TaskID || task.ProcessID != 0 && task.ProcessID != in.ProcessID || strings.TrimSpace(task.TaskNo) == "" || t.TaskNo != "" && task.TaskNo != t.TaskNo || in.SelectedTaskNo != "" && in.SelectedTaskNo != task.TaskNo {
-		return fail("任务详情与扫码结果不一致，未提交")
-	}
-	collect, e := s.mes(ctx, cfg, http.MethodGet, "/mes/report-collect-config/getReportConfigDataByTaskNo?taskNos="+url.QueryEscape(task.TaskNo), nil)
+	collect, e := s.mes(ctx, cfg, http.MethodGet, "/mes/report-collect-config/getReportConfigDataByTaskNo?taskNos="+url.QueryEscape(taskNo), nil)
 	if e != nil {
 		return scanResult{}, e
 	}
@@ -125,7 +121,7 @@ func (s *server) commitResolved(ctx context.Context, cfg smomauth.Config, in sca
 	if json.Unmarshal(collect, &items) != nil || items == nil || len(items) > 0 {
 		return fail("采集配置非空或无法识别，请在 MES 核对采集项，未提交")
 	}
-	body := map[string]any{"requestId": in.RequestID, "processCode": code, "workstationCode": in.WorkstationCode, "carrierToken": nil, "serialNos": []any{map[string]any{"serialNo": in.ScanCode, "candidateTaskNo": task.TaskNo, "collectData": []any{}}}}
+	body := map[string]any{"requestId": in.RequestID, "processCode": code, "workstationCode": in.WorkstationCode, "carrierToken": nil, "serialNos": []any{map[string]any{"serialNo": in.ScanCode, "candidateTaskNo": taskNo, "collectData": []any{}}}}
 	reply, e := s.mes(ctx, cfg, http.MethodPost, "/mes/production-report-detail/commit-auto", body)
 	if e != nil {
 		return fail("报工提交结果待核对，请先查询 MES 记录，勿重复提交")
@@ -209,4 +205,76 @@ func resolveTaskRef(raw json.RawMessage, barcode, selected string) (int64, strin
 		return id, no, nil
 	}
 	return 0, "", errors.New("扫码响应未识别到任务 ID，请提供 resolve-operation-scan 的响应 data，未提交")
+}
+
+func checkTaskDetail(raw json.RawMessage, t resolvedTask, in scanInput, code string) (string, error) {
+	var data map[string]json.RawMessage
+	if json.Unmarshal(raw, &data) != nil || data == nil {
+		return "", errors.New("任务详情不是有效对象")
+	}
+	var nested map[string]json.RawMessage
+	for _, key := range []string{"processTaskRespVO", "processTask", "taskData", "task"} {
+		v, ok := data[key]
+		if !ok || string(v) == "null" {
+			continue
+		}
+		if nested != nil || json.Unmarshal(v, &nested) != nil || nested == nil {
+			return "", errors.New("任务详情结构不明确")
+		}
+	}
+	if nested == nil {
+		nested = data
+	}
+	var number string
+	for _, m := range []map[string]json.RawMessage{data, nested} {
+		for _, field := range []struct{ k, want, label string }{
+			{"taskId", strconv.FormatInt(t.TaskID, 10), "任务 ID"},
+			{"processId", strconv.FormatInt(in.ProcessID, 10), "工序 ID"},
+			{"processCode", code, "工序编码"},
+			{"workstationCode", in.WorkstationCode, "工位编码"},
+			{"serialNo", in.ScanCode, "条码"},
+			{"carrierToken", "", "载具"},
+			{"taskNo", "", "任务号"},
+			{"processTaskNo", "", "任务号"},
+		} {
+			v, ok := m[field.k]
+			if !ok || string(v) == "null" {
+				continue
+			}
+			val := strings.TrimSpace(string(v))
+			if strings.HasPrefix(val, string(rune(34))) {
+				if json.Unmarshal(v, &val) != nil {
+					return "", errors.New(field.label + "格式错误")
+				}
+			}
+			val = strings.TrimSpace(val)
+			if val == "" {
+				continue
+			}
+			if field.label == "任务号" {
+				if !strings.HasPrefix(string(v), string(rune(34))) {
+					return "", errors.New("任务号格式错误")
+				}
+				if number != "" && number != val {
+					return "", errors.New("详情中有不同任务号")
+				}
+				number = val
+			} else if val != field.want {
+				return "", errors.New(field.label + "与扫码条件不一致")
+			}
+		}
+	}
+	if id, ok := nested["id"]; ok && string(id) != "null" && strings.Trim(string(id), "\"") != strconv.FormatInt(t.TaskID, 10) {
+		return "", errors.New("详情任务 ID 与扫码任务 ID 不一致")
+	}
+	if number == "" {
+		return "", errors.New("任务详情缺少任务号 taskNo")
+	}
+	if t.TaskNo != "" && strings.TrimSpace(t.TaskNo) != number {
+		return "", errors.New("详情任务号与扫码任务号不一致")
+	}
+	if in.SelectedTaskNo != "" && in.SelectedTaskNo != number {
+		return "", errors.New("详情任务号与所选任务号不一致")
+	}
+	return number, nil
 }

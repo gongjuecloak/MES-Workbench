@@ -67,3 +67,22 @@ func TestNestedTaskRef(t *testing.T) {
 		}
 	}
 }
+
+func TestDetailChecks(t *testing.T) {
+	for _, tc := range []struct {
+		raw string
+		ok  bool
+	}{
+		{`{"processTaskRespVO":{"id":"6136","processId":"204","taskNo":"T1"}}`, true},
+		{`{"id":6136,"taskNo":"T1","workstationCode":"WS002"}`, false},
+		{`{"taskId":6137,"taskNo":"T1"}`, false},
+		{`{"taskNo":"T2"}`, false},
+		{`{"processId":205,"taskNo":"T1"}`, false},
+		{`{"id":6136}`, false},
+	} {
+		_, err := checkTaskDetail(json.RawMessage(tc.raw), resolvedTask{TaskID: 6136, TaskNo: "T1"}, scanInput{ProcessID: 204, WorkstationCode: "WS001"}, "PROC-193")
+		if (err == nil) != tc.ok {
+			t.Fatal(tc, err)
+		}
+	}
+}
