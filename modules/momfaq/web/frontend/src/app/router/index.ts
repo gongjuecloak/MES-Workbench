@@ -48,6 +48,7 @@ export const router = createRouter({
         { path: 'content/languages', name: 'languages', component: () => import('@/modules/translation/LanguagesView.vue'), meta: { title: '多语言管理', group: '知识维护' } },
         { path: 'content/review', name: 'review', component: () => import('@/modules/quality/ReviewView.vue'), meta: { title: '待审核问题', group: '知识维护' } },
         { path: 'content/quality', name: 'quality', component: () => import('@/modules/quality/QualityView.vue'), meta: { title: '内容质检', group: '知识维护' } },
+        { path: 'content/queue', name: 'quality-queue', component: () => import('@/modules/quality/QualityQueueView.vue'), meta: { title: '质量待办', group: '知识维护' } },
         { path: 'content/recycle', name: 'recycle', component: () => import('@/modules/quality/ReviewView.vue'), meta: { title: '复核计划', group: '知识维护' } },
         { path: 'content/share', name: 'share', component: () => import('@/modules/share/ShareView.vue'), meta: { title: '在线分享', group: '知识维护' } },
         { path: 'content/import', name: 'import', component: () => import('@/modules/exchange/ImportView.vue'), meta: { title: '批量导入', group: '知识维护' } },
