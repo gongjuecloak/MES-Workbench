@@ -29,7 +29,7 @@ if(window.self!==window.top)document.documentElement.classList.add('embedded')</
     <label class="field"><span>当前账号可用检验工序</span><select id="process"><option value="">正在读取工序…</option></select></label>
     <div class="field"><span>检验工位</span><div id="station" class="context"><b>等待选择工序</b><small>自动使用账号工位</small></div></div>
     <div class="field"><span>检验员 / 工种</span><select id="responsibility" disabled><option value="">等待选择工序</option></select>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><input list="peopleChoices" autocomplete="off" id="personCode" style="min-width:105px;flex:1" placeholder="员工或班组编码" disabled><input list="pieceChoices" autocomplete="off" id="pieceCode" style="min-width:90px;flex:1" placeholder="工种编码" disabled><datalist id="peopleChoices"></datalist><datalist id="pieceChoices"></datalist><button id="setPerson" disabled>设置</button></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><input list="peopleChoices" autocomplete="off" id="personCode" style="min-width:105px;flex:1" placeholder="员工或班组编码" disabled><input list="pieceChoices" autocomplete="off" id="pieceCode" style="min-width:90px;flex:1" placeholder="工种编码" disabled><datalist id="peopleChoices"></datalist><datalist id="pieceChoices"></datalist><button id="setPerson" type="button" disabled>设置</button><button id="reloadPeople" type="button" disabled>刷新名单</button></div><small id="peopleHint" role="status" style="display:block;margin-top:6px;line-height:1.5;color:var(--wb-muted)"></small></div>
   </section>
 
   <section class="card batch">
@@ -68,18 +68,21 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 async function api(path,options={},timeoutMs=60000){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeoutMs);try{const response=await fetch(path,{...options,signal:ctl.signal});let data={};try{data=await response.json()}catch(error){if(error.name==='AbortError')throw error;if(response.ok)throw Error('服务器返回了无法解析的响应，请检查 SMOM 登录状态')}if(!response.ok)throw Error(data.error||`请求失败（HTTP ${response.status}）`);return data}catch(error){if(error.name==='AbortError')throw Error(`请求超过 ${Math.round(timeoutMs/1000)} 秒未返回，已自动跳过；可点该条码的「重试加载」或稍后重新提交`);throw error}finally{clearTimeout(timer)}}
 const post=(path,body,timeoutMs)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},timeoutMs);
 function selectedProcess(){return processes.find(x=>String(x.id)===$('process').value)}
-function selectedResponsibility(){const value=$('responsibility').value;return value===''?null:responsibilities[Number(value)]||null}
+function selectedResponsibility(){
+ const v=$('responsibility').value
+ return /^\d+$/.test(v)?responsibilities[Number(v)]||null:null
+}
 function parseBarcodes(value){return[...new Set(String(value||'').split(/[\s,;，；]+/).map(x=>x.trim()).filter(Boolean))]}
 function hasResponsibility(){const value=selectedResponsibility();return!!value&&!!(value.empId||value.teamId)&&!!value.pieceId}
 function setNotice(state,title,detail){$('notice').dataset.state=state;$('noticeTitle').textContent=title;$('noticeDetail').textContent=detail}
 // 看门狗：loading/submitting 长时间未释放时强制解锁，避免个别异常让整页控件永久禁用。
 // 单条查询后端最长约 40 秒（20 秒 × 2 次），整批可能叠加，所以阈值放宽到 5 分钟。
 setInterval(()=>{const now=Date.now();if(loading&&now-(window.__loadingSince||0)>300000){loading=false;window.__loadingSince=0;updateReady();setNotice('warning','加载已超时解锁','已等待 5 分钟，控件已恢复；请检查下方条码状态或点「重试加载」')}if(submitting&&now-(window.__submittingSince||0)>300000){submitting=false;window.__submittingSince=0;updateReady();setNotice('warning','提交已超时解锁','已等待 5 分钟，控件已恢复；请核对 SMOM 后重试')}},1000)
-function updateReady(){for(const id of ['personCode','pieceCode','setPerson'])$(id).disabled=setting||loading||submitting||!selectedProcess();$('submitGap').disabled=submitting;const ready=!!selectedProcess()&&hasResponsibility()&&!setting&&!loading&&!submitting;$('process').disabled=setting||loading||submitting;$('responsibility').disabled=setting||loading||submitting||!selectedProcess()||!responsibilities.some(x=>x.empId||x.teamId);$('barcodes').disabled=!ready;$('loadBatch').disabled=!ready;$('submitBatch').disabled=setting||loading||submitting||!jobs.some(x=>x.status==='ready'||x.status==='failed_submit');$('copyErrors').disabled=loading||submitting||!jobs.some(x=>x.status==='failed_load'||x.status==='failed_submit'||x.status==='needs_selection');$('copyErrorBarcodes').disabled=$('copyErrors').disabled;$('barcodes').placeholder=ready?'粘贴需要 IPQC 过站的产品条码':'请先选择检验工序、检验员和工种'}
+function updateReady(){for(const id of ['personCode','pieceCode','setPerson','reloadPeople'])$(id).disabled=setting||loading||submitting||!selectedProcess();$('reloadPeople').disabled=$('reloadPeople').disabled||jobs.length>0;$('submitGap').disabled=submitting;const ready=!!selectedProcess()&&hasResponsibility()&&!setting&&!loading&&!submitting;$('process').disabled=setting||loading||submitting;$('responsibility').disabled=setting||loading||submitting||!selectedProcess();$('barcodes').disabled=!ready;$('loadBatch').disabled=!ready;$('submitBatch').disabled=setting||loading||submitting||!jobs.some(x=>x.status==='ready'||x.status==='failed_submit');$('copyErrors').disabled=loading||submitting||!jobs.some(x=>x.status==='failed_load'||x.status==='failed_submit'||x.status==='needs_selection');$('copyErrorBarcodes').disabled=$('copyErrors').disabled;$('barcodes').placeholder=ready?'粘贴需要 IPQC 过站的产品条码':'请先选择检验工序、检验员和工种'}
 async function loadProcesses(){try{processes=await api('api/processes');$('process').innerHTML='<option value="">请选择检验工序</option>'+processes.map(x=>`<option value="${x.id}">${esc(x.processCode)}｜${esc(x.processName)}</option>`).join('');setNotice('idle',`已读取 ${processes.length} 个检验工序`,'选择工序后读取可用工位、检验员和工种。')}catch(error){$('process').innerHTML='<option value="">工序读取失败</option>';setNotice('error','无法读取 IPQC 工序',error.message)}finally{updateReady()}}
 let setting=false
 function renderPeople(items,code,piece,empId){
- responsibilities=items||[]
+ responsibilities=Array.isArray(items)?items.filter(Boolean):[]
  const valid=responsibilities.map((item,index)=>({item,index})).filter(x=>x.item.empId||x.item.teamId)
  const sel=$('responsibility')
  sel.replaceChildren(new Option('请选择检验员 / 工种',''))
@@ -87,6 +90,11 @@ function renderPeople(items,code,piece,empId){
  const matches=valid.filter(({item:x})=>(empId?x.empId===empId:code&&[x.empCode,x.teamCode].includes(code))&&(!piece||x.pieceCode===piece))
  if(matches.length===1)sel.value=String(matches[0].index)
  else if(!empId&&!code&&valid.length===1)sel.value=String(valid[0].index)
+ if(!valid.length){
+   sel.options[0].textContent='本工序暂无可选组合，选择员工后核对工种'
+   sel.add(new Option('手动输入员工或班组编码','manual'))
+ }
+ $('peopleHint').textContent=valid.length?'':'暂无已登记的检验员和工种，可选择员工后设置。'
  return hasResponsibility()
 }
 let personRevision=0, personTimer
@@ -99,7 +107,7 @@ function refreshPieces(){
  clearTimeout(personTimer)
  const rev=++personRevision,code=$('personCode').value.trim()
  $('pieceCode').value=''
- offerPieces(responsibilities)
+ offerPieces(code?responsibilities.filter(x=>[x.empCode,x.teamCode].includes(code)):[])
  if(!code)return
  const known=responsibilities.filter(x=>[x.empCode,x.teamCode].includes(code)&&x.pieceCode&&x.pieceId)
  if(known.length===1){$('pieceCode').value=known[0].pieceCode;return}
@@ -110,23 +118,46 @@ function refreshPieces(){
  if(rev!==personRevision||setting||loading||submitting||$('pieceCode').value)return
  const all=[...responsibilities,...(data.pieces||[])]
  const assigned=(data.assigned||[]).map(x=>x.pieceCode?x:all.find(y=>y.pieceId&&y.pieceId===x.pieceId)).filter(Boolean)
- offerPieces(assigned.length?assigned:all)
- if(assigned.length&&new Set(assigned.map(x=>x.pieceCode)).size===1)$('pieceCode').value=assigned[0].pieceCode
+ offerPieces(assigned.length?assigned:(data.pieces||[]))
+ if(assigned.some(x=>x.pieceCode)&&new Set(assigned.map(x=>x.pieceCode)).size===1)$('pieceCode').value=assigned[0].pieceCode
  else if(data.error&&!$('pieceChoices').options.length)setNotice('warning','工种读取失败',data.error)
  }catch(e){if(rev===personRevision)setNotice('warning','工种读取失败',e.message)}
  },250)
 }
 $('personCode').addEventListener('input',refreshPieces)
 $('pieceCode').addEventListener('input',()=>{personRevision++})
+let rosterEpoch=0
+function hasRoster(){return responsibilities.some(x=>x.empId||x.teamId)}
+function appendCandidates(rows){
+ const sel=$('responsibility')
+ for(const node of Array.from(sel.querySelectorAll('optgroup')))node.remove()
+ const candidates=new Map()
+ for(const x of rows||[])if(x?.employeeCode)candidates.set(x.employeeCode,x.employeeName||'')
+ $('peopleChoices').replaceChildren(...Array.from(candidates,([code,name])=>new Option(code+' '+name,code)))
+ if(hasRoster())return
+ const group=document.createElement('optgroup')
+ group.label='员工候选 · 需核对工种'
+ for(const [code,name] of candidates)group.append(new Option([code,name].filter(Boolean).join(' ｜ '),'candidate:'+code))
+ if(candidates.size)sel.append(group)
+ $('peopleHint').textContent=candidates.size?'未找到已登记的组合。请选择员工，核对工种后点击「设置」登记。':'没有可用员工，请输入员工或班组编码与工种，或刷新名单。'
+}
 async function fillEmployees(){
+ const rev=rosterEpoch
+ const sel=$('responsibility')
+ if(!selectedProcess()||$('peopleChoices').options.length)return
+ if(!hasRoster())$('peopleHint').textContent='正在读取员工候选，也可以手动输入工号。'
  try{
  const rows=await post('/ncr/api/employees',{})
- $('peopleChoices').replaceChildren(...rows.filter(x=>x.employeeCode).map(x=>new Option(x.employeeCode+' '+x.employeeName,x.employeeCode)))
- }catch(e){setNotice('warning','责任人读取失败',e.message)}
+ if(rev!==rosterEpoch)return
+ if(!Array.isArray(rows))throw Error('员工名单未返回')
+ appendCandidates(rows)
+ }catch(e){if(rev===rosterEpoch)$('peopleHint').textContent='员工名单读取失败，仍可手动输入编码。'+e.message}
 }
-$('personCode').addEventListener('focus',fillEmployees,{once:true})
+$('personCode').addEventListener('focus',fillEmployees)
+$('reloadPeople').onclick=()=>{if(!jobs.length&&!loading&&!submitting&&!setting)loadContext()}
 async function loadContext(){
- personRevision++;offerPieces([])
+ rosterEpoch++;personRevision++;clearTimeout(personTimer);offerPieces([])
+ $('peopleChoices').replaceChildren();$('peopleHint').textContent=''
  const process=selectedProcess();responsibilities=[];jobs=[];renderJobs()
  $('personCode').value=$('pieceCode').value=''
  $('responsibility').replaceChildren(new Option('等待选择工序',''))
@@ -140,19 +171,34 @@ async function loadContext(){
  renderPeople(items,op.employeeCode||'','',op.employeeId)
  changeResponsibility()
  if(!selectedResponsibility())refreshPieces()
+ if(!hasRoster()){
+   setNotice('warning','本工序暂无已登记的检验员和工种','请从上方下拉框选择员工或手动输入工号。核对工种后，点击「设置」登记责任人。')
+   void fillEmployees()
+ }
  }catch(e){setNotice('error','责任人读取失败',e.message)}finally{setting=false;updateReady()}
 }
 async function setPerson(){
  if(setting||loading||submitting)return
  personRevision++
  const code=$('personCode').value.trim(),piece=$('pieceCode').value.trim()
- if(!code||setting||loading||submitting||!selectedProcess())return
+ if(setting||loading||submitting||!selectedProcess())return
+ if(!code){setNotice('warning','请先选择员工或输入编码','也可以输入班组编码。');return}
+ if(!piece&&!responsibilities.some(x=>[x.empCode,x.teamCode].includes(code)&&x.pieceId)){
+   setNotice('warning','请先确认工种','在工种编码框选择或输入实际工种，再点设置。');return
+ }
  setting=true;updateReady()
  try{
- if(!renderPeople(responsibilities,code,piece)){
+ const matched=responsibilities.filter(x=>(x.empId||x.teamId)&&x.pieceId&&[x.empCode,x.teamCode].includes(code)&&(!piece||x.pieceCode===piece))
+ if(!piece&&matched.length!==1){setNotice('warning','请明确选择工种','该员工未匹配到唯一工种。');return}
+ if(!matched.length){
  const items=await post('api/set-person',{processID:selectedProcess().id,code,piece})
  renderPeople(items,code,piece)
+ if(!hasResponsibility()){
+   if(!hasRoster())void fillEmployees()
+   setNotice('warning','未确认人员和工种','系统未返回所选组合，请刷新名单核对。')
+   return
  }
+ }else renderPeople(responsibilities,code,piece)
  changeResponsibility()
  }catch(e){setNotice('error','责任人登记失败',e.message)}finally{setting=false;updateReady()}
 }
@@ -190,7 +236,18 @@ function updateJobStatus(job,label){const el=document.querySelector(`[data-job-s
 async function submitBatch(){if(loading||submitting)return;const pending=jobs.filter(x=>x.status==='ready'||x.status==='failed_submit');if(!pending.length)return;const submitGapMs=readSubmitGap();submitting=true;window.__submittingSince=Date.now();updateReady();let success=0,failed=0,selecting=0,done=0,cursor=0;setNotice('busy','正在执行 IPQC 过站',`0 / ${pending.length}`);async function worker(){while(cursor<pending.length){const job=pending[cursor++];job.status='submitting';updateJobStatus(job,'提交中');const started=Date.now(),vals=valuesFor(job);job.savedValues=vals;try{const result=await post('api/submit',{draftId:job.draftId,values:vals,submitGapMs},100000);if(result&&result.status==='needs_selection'){job.status='needs_selection';job.options=result.options||[];job.message=result.message;job.groupKey=result.groupKey||job.groupKey;selecting++}else{job.status='success';success++;history.unshift({...result,time:new Date()});updateJobStatus(job,'已完成')}}catch(error){job.status='failed_submit';job.message=error.message;failed++;history.unshift({barcode:job.barcode,taskNo:job.taskNo,woNo:job.woNo,status:'failed',message:error.message,durationMs:Date.now()-started,time:new Date()});updateJobStatus(job,'提交失败')}done++;setNotice('busy','正在执行 IPQC 过站',`${job.barcode} · ${done} / ${pending.length} · 间隔 ${submitGapMs}ms`);renderHistory();const delay=submitGapMs-(Date.now()-started);if(cursor<pending.length&&delay>0)await sleep(delay)}}try{await Promise.all(Array.from({length:Math.min(submitConcurrency,pending.length)},worker))}finally{submitting=false;updateReady();renderJobs()}setNotice(failed||selecting?'warning':'success','IPQC 批量过站完成',`成功 ${success} · 待选方向 ${selecting} · 失败 ${failed}`);finishQueueBatch()
 $('draftSummary').textContent=`共 ${jobs.length} 条 · 成功 ${jobs.filter(x=>x.status==='success').length} · 待处理 ${jobs.filter(x=>x.status==='ready'||x.status==='failed_submit').length}`}
 function renderHistory(){const success=history.filter(x=>x.status==='success').length,failed=history.length-success;$('historySummary').textContent=`已执行 ${history.length} · 成功 ${success} · 失败 ${failed}`;$('history').innerHTML=history.map(x=>`<tr><td>${x.time.toLocaleTimeString('zh-CN',{hour12:false})}</td><td class="job-code">${esc(x.barcode)}</td><td>${esc(x.taskNo||'—')}<br><small>${esc(x.woNo||'')}</small></td><td>${x.inspectionId!=null?'ID '+esc(x.inspectionId):'—'}</td><td class="${x.status==='success'?'result-ok':'result-bad'}">${x.status==='success'?esc(x.inspectionResult||'成功'):esc(x.message||'失败')}</td><td>${esc(x.durationMs||0)} ms</td></tr>`).join('')}
-function changeResponsibility(){personRevision++;offerPieces(responsibilities);jobs=[];renderJobs();const selected=selectedResponsibility();if(selected){$('personCode').value=selected.empCode||selected.teamCode||'';$('pieceCode').value=selected.pieceCode||'';if(!selected.pieceId){refreshPieces();setNotice('warning','请选择检验员和工种',selected.empName||selected.teamName||'');updateReady();return}}setNotice(selected?'success':'warning',selected?'检验员已设置':'请选择检验员和工种',selected?`${selected.empName||selected.teamName} · ${selected.pieceName}`:'加载条码前必须选择本次检验人员。');updateReady()}
+function changeResponsibility(){
+ const value=$('responsibility').value
+ if(value==='manual'||value.startsWith('candidate:')){
+    jobs=[];renderJobs()
+    $('personCode').value=value==='manual'?'':value.slice(10)
+    refreshPieces()
+    setNotice('warning','请确认员工和工种','点击「设置」会向 SMOM 登记责任人。')
+    updateReady()
+    if(value==='manual')$('personCode').focus()
+    return
+ }
+ personRevision++;offerPieces(responsibilities);jobs=[];renderJobs();const selected=selectedResponsibility();if(selected){$('personCode').value=selected.empCode||selected.teamCode||'';$('pieceCode').value=selected.pieceCode||'';if(!selected.pieceId){refreshPieces();setNotice('warning','请选择检验员和工种',selected.empName||selected.teamName||'');updateReady();return}}setNotice(selected?'success':'warning',selected?'检验员已设置':'请选择检验员和工种',selected?`${selected.empName||selected.teamName} · ${selected.pieceName}`:'加载条码前必须选择本次检验人员。');updateReady()}
 $('process').onchange=loadContext;$('responsibility').onchange=changeResponsibility;$('loadBatch').onclick=loadBatch;$('submitBatch').onclick=submitBatch;$('copyErrors').onclick=()=>copyErrors(true);$('copyErrorBarcodes').onclick=copyBarcodes;$('jobList').onclick=event=>{const load=event.target.closest('[data-task-load]'),retry=event.target.closest('[data-task-retry]'),reload=event.target.closest('[data-reload]'),copy=event.target.closest('[data-copy]'),copyErr=event.target.closest('[data-copy-error]'),copyBc=event.target.closest('[data-copy-barcode]');if(load)reloadTask(Number(load.dataset.taskLoad));if(retry)retrySubmit(Number(retry.dataset.taskRetry));if(reload)reloadJob(Number(reload.dataset.reload));if(copy)copyValue(copy.dataset.copy);if(copyBc){const job=jobs[Number(copyBc.dataset.copyBarcode)];if(job)writeClipboard(job.barcode).then(()=>setNotice('success','已复制条码',job.barcode)).catch(e=>setNotice('error','复制失败',e.message))}if(copyErr){const job=jobs[Number(copyErr.dataset.copyError)];if(job)writeClipboard(errorLine(job)).then(()=>setNotice('success','已复制该条码',job.barcode)).catch(e=>setNotice('error','复制失败',e.message))}};$('jobList').oninput=event=>{if(event.target.matches('[data-value]'))rememberValue(event.target)};$('jobList').onchange=$('jobList').oninput;loadProcesses();
 </script>
 <script>
