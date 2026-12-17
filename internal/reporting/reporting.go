@@ -430,9 +430,6 @@ func (s *server) scan(ctx context.Context, config smomauth.Config, input scanInp
 		return scanResult{}, errors.New("缺少工序编码，请刷新工序后重选")
 	}
 	body := map[string]any{"scanCode": input.ScanCode, "operationType": "REPORT", "processCode": code, "workstationCode": input.WorkstationCode}
-	if input.SelectedTaskNo != "" {
-		body["selectedTaskNo"] = input.SelectedTaskNo
-	}
 	raw, err := s.mes(ctx, config, http.MethodPost, "/mes/serial-no/resolve-operation-scan", body)
 	if err != nil {
 		return scanResult{}, err
@@ -441,7 +438,13 @@ func (s *server) scan(ctx context.Context, config smomauth.Config, input scanInp
 	if json.Unmarshal(raw, &result) != nil {
 		return result, errors.New("SMOM 完工扫码响应无法解析")
 	}
-	return result, nil
+	if result.Status != "" && result.Status != "RESOLVED" && result.Status != "SUCCESS" && result.Status != "NEEDS_SELECTION" {
+		return result, nil
+	}
+	if len(result.SuccessfulSerials) > 0 || len(result.FailedSerials) > 0 {
+		return result, nil
+	}
+	return s.commitResolved(ctx, config, input, code, raw, result)
 }
 
 func responseFor(result scanResult, barcode string) executeResponse {

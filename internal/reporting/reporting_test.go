@@ -3,6 +3,7 @@ package reporting
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -88,6 +89,14 @@ func TestExecuteAutoSelectsTheOnlyReportTask(t *testing.T) {
 	const requestID = "11111111-1111-4111-8111-111111111111"
 	var calls int
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/mes/process-task/getTaskDataById" {
+			json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": map[string]any{"taskNo": "T77"}})
+			return
+		}
+		if r.URL.Path == "/mes/report-collect-config/getReportConfigDataByTaskNo" {
+			json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": []any{}})
+			return
+		}
 		calls++
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -95,8 +104,8 @@ func TestExecuteAutoSelectsTheOnlyReportTask(t *testing.T) {
 			writeUpstream(w, map[string]any{"status": "NEEDS_SELECTION", "matches": []map[string]any{{"serialNo": "SN-2", "needsSelection": true, "candidates": []map[string]any{{"id": 77, "taskNo": "T77", "woNo": "WO-2"}}}}})
 			return
 		}
-		if body["selectedTaskNo"] != "T77" || body["requestId"] == requestID {
-			t.Fatalf("single task was not safely retried: %#v", body)
+		if r.URL.Path != "/mes/production-report-detail/commit-auto" || body["requestId"] != requestID || !strings.Contains(fmt.Sprint(body["serialNos"]), "candidateTaskNo:T77") {
+			t.Fatalf("unexpected commit: %v", body)
 		}
 		writeUpstream(w, map[string]any{"status": "COMPLETED", "successfulSerials": []map[string]any{{"serialNo": "SN-2", "taskId": 77, "taskNo": "T77", "reportId": 9002, "reportDetailIds": []int64{9102}}}})
 	}))

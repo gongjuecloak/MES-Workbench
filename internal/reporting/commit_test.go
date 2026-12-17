@@ -1,0 +1,51 @@
+package reporting
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"smom-helper-workbench/internal/smomauth"
+	"testing"
+)
+
+func TestCommitResolved(t *testing.T) {
+	calls := 0
+	serverMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var data any
+		switch r.URL.Path {
+		case "/mes/process-task/getTaskDataById":
+			data = map[string]any{"taskNo": "TASK-X", "id": 12}
+		case "/mes/report-collect-config/getReportConfigDataByTaskNo":
+			data = []any{}
+		case "/mes/production-report-detail/commit-auto":
+			calls++
+			var body struct {
+				Serials []struct {
+					Task string `json:"candidateTaskNo"`
+					SN   string `json:"serialNo"`
+				} `json:"serialNos"`
+			}
+			if json.NewDecoder(r.Body).Decode(&body) != nil || len(body.Serials) != 1 || body.Serials[0].Task != "TASK-X" || body.Serials[0].SN != "TEST001" {
+				t.Error("wrong commit")
+			}
+			data = map[string]any{"successfulSerials": []any{map[string]any{"serialNo": "TEST001", "reportId": 91}}}
+		default:
+			t.Errorf("unexpected %s", r.URL.Path)
+		}
+		json.NewEncoder(w).Encode(map[string]any{"code": 0, "data": data})
+	}))
+	defer serverMock.Close()
+	s := &server{client: serverMock.Client()}
+	cfg := smomauth.Config{BaseURL: serverMock.URL, TenantID: "1", Token: "fixture"}
+	input := scanInput{ScanCode: "TEST001", RequestID: "test-req", WorkstationCode: "WS001"}
+	for _, raw := range []string{`{"serialNo":"OTHER","taskId":12}`, `{"serialNo":"TEST001","taskId":12}`} {
+		_, e := s.commitResolved(context.Background(), cfg, input, "PROC-193", json.RawMessage(raw), scanResult{})
+		if (raw[13] == 'O') != (e != nil) {
+			t.Fatal(e)
+		}
+	}
+	if calls != 1 {
+		t.Fatal(calls)
+	}
+}
