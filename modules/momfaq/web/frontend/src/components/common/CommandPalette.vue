@@ -8,6 +8,7 @@ import { useWorkbenchStore } from '@/stores/workbench'
 import { api } from '@/services/api/client'
 import { navGroups } from '@/app/router/nav'
 import { toast } from '@/components/ui/toast'
+import { trackSearch } from '@/services/faq'
 
 const router = useRouter()
 const ui = useUiStore()
@@ -78,6 +79,8 @@ watch(q, val => {
     try {
       const r = await api.get<{ hits: { itemId: string; title: string; snippet: string; lang: string }[] }>(`/api/search?q=${encodeURIComponent(kw)}`, true)
       serverHits.value = r.hits || []
+      const hasLocal = localItemHits.value.length > 0
+      trackSearch(kw, serverHits.value.length > 0 || hasLocal)
     } catch { /* ignore */ }
   }, 260)
 })

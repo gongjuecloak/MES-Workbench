@@ -11,7 +11,7 @@ import { useWorkbenchStore, type Item } from '@/stores/workbench'
 import { useAuthStore } from '@/stores/auth'
 import StatusTag from '@/components/ui/StatusTag.vue'
 import { api } from '@/services/api/client'
-import { categoryCounts, excerpt, fmtDay, isFresh, topTags, safeSnippet } from '@/services/faq'
+import { categoryCounts, excerpt, fmtDay, isFresh, topTags, safeSnippet, trackSearch } from '@/services/faq'
 
 const route = useRoute()
 const router = useRouter()
@@ -76,10 +76,12 @@ function runSearch() {
       if (seq !== searchSeq) return
       serverHits.value = r.hits || []
       searchState.value = 'done'
+      trackSearch(kw, serverHits.value.length > 0)
     } catch {
       if (seq !== searchSeq) return
       serverHits.value = []
       searchState.value = 'failed'
+      // 网络失败不算「零结果」，不污染缺口统计。
     }
   }, 240)
 }
