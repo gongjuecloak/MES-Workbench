@@ -509,12 +509,24 @@ func HandleMoldingPreview(auth *smomauth.Store, client *http.Client) http.Handle
 		creds.FillCreds(&req.Params)
 		ctx := r.Context()
 		conn, _, _, cleanup, dbErr := dbx.DialAndConnect(req.Params)
-		if cleanup != nil && cfg.Mode == "local-first" {
+		if cleanup != nil {
 			defer cleanup()
+		}
+		var employee moldingResources
+		var warnings, employeeBlocks []string
+		if dbErr != nil || conn == nil {
+			employeeBlocks = []string{"无法连接员工台账，未核实输入的员工编码"}
+		} else if strings.TrimSpace(req.EmpCode) == "" {
+			employeeBlocks = []string{"请输入员工编码"}
+		} else {
+			employee, warnings, employeeBlocks = queryMoldingEmployee(ctx, conn, strings.TrimSpace(req.EmpCode))
+			if employee.EmpID <= 0 && len(employeeBlocks) == 0 {
+				employeeBlocks = []string{"请核对员工编码"}
+			}
 		}
 		targetProcess := cfg.TargetProcess
 		var checks []moldingCheck
-		if dbErr == nil {
+		if dbErr == nil && conn != nil {
 			checks, dbErr = queryMoldingChecks(ctx, conn, serials, targetProcess)
 		}
 		if cleanup != nil && cfg.Mode == "mes-first" {
@@ -531,18 +543,9 @@ func HandleMoldingPreview(auth *smomauth.Store, client *http.Client) http.Handle
 				checks[i] = moldingCheck{InputOrder: i + 1, SerialNo: serial, ExpectedProcess: targetProcess, ErrorCode: "LEDGER_UNAVAILABLE", ErrorMessage: "本地台账不可用"}
 			}
 		}
-		var employee moldingResources
-		var warnings, employeeBlocks []string
-		if cfg.Mode == "mes-first" {
-			employee = moldingResources{EmpID: cfg.EmpID, WorkstationID: cfg.WorkstationID, EquipmentCode: cfg.EquipmentCode}
-			if dbErr != nil {
-				warnings = append(warnings, "本地台账不可用，继续由 MES 核对；本地字段可能为空")
-			}
-			if strings.TrimSpace(req.EmpCode) != "" {
-				warnings = append(warnings, fmt.Sprintf("MES 优先模式使用后台员工编号 %d，输入编码仅作记录", cfg.EmpID))
-			}
-		} else {
-			employee, warnings, employeeBlocks = queryMoldingEmployee(ctx, conn, req.EmpCode)
+
+		if cfg.Mode == "mes-first" && dbErr != nil {
+			warnings = append(warnings, "条码台账不可用，继续由 MES 核对")
 		}
 		if duplicates > 0 {
 			warnings = append(warnings, fmt.Sprintf("已自动忽略 %d 个重复条码", duplicates))

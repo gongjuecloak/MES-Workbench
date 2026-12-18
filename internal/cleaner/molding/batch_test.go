@@ -90,7 +90,7 @@ func TestMoldingBatchKeepsUnknownResultAndBlocksRepeat(t *testing.T) {
 	putMoldingPlan(&moldingPlan{
 		ID: id, BaseURL: base, TenantID: "11", Config: settings,
 		ExpiresAt: time.Now().Add(time.Minute), Fingerprint: moldingFingerprint([]string{serial}, moldingRequest{EmpCode: "EMP01"}),
-		Items: []moldingPlanItem{{Check: moldingCheck{SerialNo: serial}}},
+		Items: []moldingPlanItem{{Resources: moldingResources{EmpID: 42, EmpCode: "EMP01"}, Check: moldingCheck{SerialNo: serial}}},
 	})
 	t.Cleanup(func() { moldingPlanMu.Lock(); delete(moldingPlans, id); moldingPlanMu.Unlock() })
 	body := `{"planId":"` + id + `","serials":"` + serial + `","empCode":"EMP01"}`

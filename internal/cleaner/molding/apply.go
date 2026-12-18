@@ -218,6 +218,12 @@ func confirmMoldingUnbound(ctx context.Context, client *http.Client, config smom
 
 func recheckMoldingItem(ctx context.Context, conn *pgx.Conn, client *http.Client, config smomauth.Config, item moldingPlanItem, employee moldingResources, cfg platform.MoldingConfig) (moldingResources, int, error) {
 	if cfg.Mode == "mes-first" {
+		employee = item.Resources
+	}
+	if employee.EmpID <= 0 || employee.EmpID != item.Resources.EmpID {
+		return moldingResources{}, 0, fmt.Errorf("员工信息已变化，请重新预览")
+	}
+	if cfg.Mode == "mes-first" {
 		return mesFirstResolve(ctx, client, config, cfg, item.Check, employee, item.Resources.MoldCode)
 	}
 	checks, err := queryMoldingChecks(ctx, conn, []string{item.Check.SerialNo}, cfg.TargetProcess)
@@ -416,7 +422,7 @@ func HandleMoldingApply(auth *smomauth.Store, client *http.Client) http.HandlerF
 		ctx := context.WithoutCancel(r.Context())
 		var conn *pgx.Conn
 		cfg := plan.Config
-		employee := moldingResources{EmpID: cfg.EmpID, WorkstationID: cfg.WorkstationID, EquipmentCode: cfg.EquipmentCode, EmpCode: req.EmpCode}
+		var employee moldingResources
 		if cfg.Mode == "local-first" {
 			var cleanup func()
 			var dbErr error
@@ -427,8 +433,8 @@ func HandleMoldingApply(auth *smomauth.Store, client *http.Client) http.HandlerF
 			}
 			defer cleanup()
 			var blocks []string
-			employee, _, blocks = queryMoldingEmployee(ctx, conn, req.EmpCode)
-			if len(blocks) > 0 {
+			employee, _, blocks = queryMoldingEmployee(ctx, conn, strings.TrimSpace(req.EmpCode))
+			if strings.TrimSpace(req.EmpCode) == "" || employee.EmpID <= 0 || len(blocks) > 0 {
 				util.WriteJSON(w, http.StatusConflict, map[string]string{"error": strings.Join(blocks, "；")})
 				return
 			}

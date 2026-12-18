@@ -106,14 +106,14 @@ func TestMesFirstResolveMatchesOneClickScenarios(t *testing.T) {
 			cfg := mesFirstTestConfig()
 			config := smomauth.Config{BaseURL: server.URL, TenantID: "1", Token: "token"}
 			resources, cavity, err := mesFirstResolve(t.Context(), server.Client(), config, cfg,
-				moldingCheck{SerialNo: "MOCK123", ProductCode: "P1"}, moldingResources{}, "SPECIAL-B")
+				moldingCheck{SerialNo: "MOCK123", ProductCode: "P1"}, moldingResources{EmpID: 42, EmpCode: "EMP01"}, "SPECIAL-B")
 			if err != nil {
 				t.Fatal(err)
 			}
 			if resources.MoldCode != tc.wantMold || cavity != tc.wantCavity {
 				t.Fatalf("mold=%q cavity=%d, want %q/%d", resources.MoldCode, cavity, tc.wantMold, tc.wantCavity)
 			}
-			if resources.EmpID != cfg.EmpID || resources.WorkstationID != cfg.WorkstationID || resources.EquipmentCode != cfg.EquipmentCode {
+			if resources.EmpID != 42 || resources.WorkstationID != cfg.WorkstationID || resources.EquipmentCode != cfg.EquipmentCode {
 				t.Fatalf("fixed resources not applied: %#v", resources)
 			}
 			if resources.TaskID <= 0 || resources.TaskNo == "" {
@@ -129,7 +129,7 @@ func TestMesFirstResolveRejectsBusyMoldsAndNoFixedFallback(t *testing.T) {
 	cfg := mesFirstTestConfig()
 	config := smomauth.Config{BaseURL: server.URL, TenantID: "1", Token: "token"}
 	_, _, err := mesFirstResolve(t.Context(), server.Client(), config, cfg,
-		moldingCheck{SerialNo: "MOCK123", ProductCode: "P1", MaterialID: 1}, moldingResources{}, "")
+		moldingCheck{SerialNo: "MOCK123", ProductCode: "P1", MaterialID: 1}, moldingResources{EmpID: 42, EmpCode: "EMP01"}, "")
 	if err == nil || !strings.Contains(err.Error(), "占用") {
 		t.Fatalf("err=%v, want 占用错误", err)
 	}
@@ -150,7 +150,7 @@ func TestMesFirstResolveRejectsWrongProcess(t *testing.T) {
 	}))
 	defer server.Close()
 	_, _, err := mesFirstResolve(t.Context(), server.Client(), smomauth.Config{BaseURL: server.URL},
-		mesFirstTestConfig(), moldingCheck{SerialNo: "MOCK123"}, moldingResources{}, "")
+		mesFirstTestConfig(), moldingCheck{SerialNo: "MOCK123"}, moldingResources{EmpID: 42, EmpCode: "EMP01"}, "")
 	if err == nil || !strings.Contains(err.Error(), "工序") {
 		t.Fatalf("err=%v", err)
 	}
@@ -173,5 +173,12 @@ func TestConfirmMoldingUnboundReportsFailureWhenNeverReleased(t *testing.T) {
 	defer server.Close()
 	if err := confirmMoldingUnbound(t.Context(), server.Client(), smomauth.Config{BaseURL: server.URL}, "1"); err == nil {
 		t.Fatal("解绑未确认时应返回错误")
+	}
+}
+
+func TestNoEmployeeFallback(t *testing.T) {
+	_, _, err := mesFirstResolve(t.Context(), nil, smomauth.Config{}, platform.MoldingConfig{EmpID: 876}, moldingCheck{}, moldingResources{}, "")
+	if err == nil {
+		t.Fatal("missing employee accepted")
 	}
 }

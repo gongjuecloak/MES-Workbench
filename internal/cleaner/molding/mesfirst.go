@@ -4,7 +4,7 @@ package molding
 //
 // 与 local-first 的根本差别：不拿本地库结果决定"能不能报"，只把 MES 官方
 // scan-code 当最终判定。本地库在预检阶段仍取条码/工单展示信息，但任务号、
-// 模具、工位、员工、设备全部以 MES 与后台固定配置为准。
+// 员工由输入编码解析，工位及设备沿用配置。
 
 import (
 	"bytes"
@@ -290,6 +290,11 @@ func mesFirstMoldCandidates(ctx context.Context, client *http.Client, config smo
 // mesFirstResolve 完整复刻 C# Run 的探测顺序：通用码探路 → 取任务 → 取模具关系 →
 // 逐个让 MES 判定 → 返回完整的报工资源。
 func mesFirstResolve(ctx context.Context, client *http.Client, config smomauth.Config, cfg platform.MoldingConfig, check moldingCheck, employee moldingResources, preferred string) (moldingResources, int, error) {
+	if employee.EmpID <= 0 {
+		return moldingResources{}, 0, fmt.Errorf("请核对员工编码")
+	}
+	cfg.EmpID = employee.EmpID
+
 	first, firstErr := mesFirstScan(ctx, client, config, cfg, check.SerialNo, cfg.GenericMold, 1)
 	taskID, taskNo := first.TaskID, first.TaskNo
 	if firstErr != nil {
