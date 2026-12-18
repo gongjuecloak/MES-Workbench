@@ -157,7 +157,9 @@ async function execute(t,b,items){
  if(result.terminal!=='done')t.stop=true
  return match(items,result.rows)
 }
+window.fleetTask=()=>active?.running?active.name+' · '+(active.state.jobs||[]).reduce((n,b)=>n+b.results.length,0)+'/'+(active.state.jobs||[]).reduce((n,b)=>n+b.items.length,0):''
 async function run(t){
+ if(window.maintenanceActive?.()){alert('维护期间暂停启动新队列');return}
  if(t.running||!currentBatch(t)||t.broken)return
  if(active||moldBusy){alert('请先暂停正在执行的队列');return}
  if(!t.ui)return

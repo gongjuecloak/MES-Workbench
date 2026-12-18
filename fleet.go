@@ -4,29 +4,43 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"smom-helper-workbench/internal/cleaner/appdata"
 	"smom-helper-workbench/internal/cleaner/buildinfo"
+	"smom-helper-workbench/internal/platform"
 	"smom-helper-workbench/internal/smomauth"
 	"sort"
 	"strings"
+
 	"sync"
 	"time"
 )
 
 type serviceRecord struct {
+	ID, IP              string
+	Seen                time.Time
+	Jobs                int64
+	Heap, Peak, WriteMS uint64
+	Activity            []string
+
 	User, Host, Version string
 	Started             time.Time
 	Accounts            []string
 }
 type serviceReport struct {
+	Admin  bool
+	Notice fleetNotice
+
 	Services     []serviceRecord
 	New, Warning string
 }
 type fleetMonitor struct {
 	scanUntil time.Time
+	activity  map[string]string
 
 	auth   *smomauth.Store
 	mu     sync.Mutex
@@ -46,28 +60,48 @@ func (f *fleetMonitor) status(w http.ResponseWriter, r *http.Request) {
 	if remote {
 		label = "局域网 "
 	}
+	admin := !remote && isFleetAdmin(cfg)
 	f.mu.Lock()
 	if cfg.Account != "" {
-		f.recent[label+cfg.Account] = time.Now()
+		key := label + cfg.Account
+		f.recent[key] = time.Now()
+		task := r.URL.Query().Get("task")
+		if len(task) <= 160 {
+			f.activity[key] = task
+		}
 	}
 	detail := !remote && r.URL.Query().Get("detail") == "1"
-	if detail {
+	if detail && admin {
 		f.scanUntil = time.Now().Add(35 * time.Second)
 	}
 	report := f.report
+	report.Admin = admin
+	if !admin && len(report.Services) > 0 {
+		own := report.Services[0]
+		own.User = ""
+		own.Accounts = nil
+		own.Activity = nil
+		for key, seen := range f.recent {
+			if key == label+cfg.Account && time.Since(seen) < 2*time.Minute {
+				own.Accounts = append(own.Accounts, key)
+				own.Activity = append(own.Activity, f.activity[key])
+			}
+		}
+		report.Services = []serviceRecord{own}
+	}
 	if !detail {
 		report.Services = nil
 		report.Warning = ""
 	}
 	f.mu.Unlock()
 	if remote {
-		report = serviceReport{}
+		report = serviceReport{Notice: report.Notice}
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, 200, report)
 }
 func startFleet(auth *smomauth.Store) *fleetMonitor {
-	f := &fleetMonitor{auth: auth, recent: map[string]time.Time{}, done: make(chan struct{})}
+	f := &fleetMonitor{activity: map[string]string{}, auth: auth, recent: map[string]time.Time{}, done: make(chan struct{})}
 	go f.run()
 	return f
 }
@@ -80,8 +114,9 @@ func (f *fleetMonitor) run() {
 		return
 	}
 	file := filepath.Join(dir, fmt.Sprintf("%x.json", id))
+	rec.ID = fmt.Sprintf("%x", id)
 	defer os.Remove(file)
-	ticker := time.NewTicker(15 * time.Second)
+	ticker := time.NewTicker(time.Duration(12+id[0]%5) * time.Second)
 	defer ticker.Stop()
 	nextCheck := time.Time{}
 	latest := ""
@@ -90,25 +125,48 @@ func (f *fleetMonitor) run() {
 		f.mu.Lock()
 		scan := time.Now().Before(f.scanUntil)
 		rec.Accounts = nil
+		rec.Activity = nil
 		for key, t := range f.recent {
 			if time.Since(t) > 2*time.Minute {
 				delete(f.recent, key)
+				delete(f.activity, key)
 			} else {
 				rec.Accounts = append(rec.Accounts, key)
 			}
 		}
 		f.mu.Unlock()
 		sort.Strings(rec.Accounts)
-		report := serviceReport{Services: []serviceRecord{rec}}
+		f.mu.Lock()
+		for _, key := range rec.Accounts {
+			rec.Activity = append(rec.Activity, f.activity[key])
+		}
+		f.mu.Unlock()
+		rec.IP = strings.Join(lanIPs(), ", ")
+		rec.Seen = time.Now()
+		rec.Jobs = int64(platform.ActiveJobs.Load())
+		var mem runtime.MemStats
+		runtime.ReadMemStats(&mem)
+		rec.Heap = mem.HeapAlloc >> 20
+		if rec.Heap > rec.Peak {
+			rec.Peak = rec.Heap
+		}
+		report := serviceReport{Notice: readFleetNotice(), Services: []serviceRecord{rec}}
 		if sharedInstance != "" {
+			startWrite := time.Now()
 			raw, _ := json.Marshal(rec)
 			if os.MkdirAll(dir, 0700) != nil || os.WriteFile(file+".tmp", raw, 0600) != nil || os.Rename(file+".tmp", file) != nil {
 				report.Warning = "写入共享状态失败。"
 			}
+			rec.WriteMS = uint64(time.Since(startWrite).Milliseconds())
 			if scan {
 				entries, err := os.ReadDir(dir)
 				if err != nil {
-					report.Warning = "读取共享状态失败。"
+					f.mu.Lock()
+					if len(f.report.Services) > 1 {
+						report.Services = append(report.Services, f.report.Services[1:]...)
+					}
+					f.mu.Unlock()
+					report.Warning = "读取共享状态失败，显示上次快照。"
 				}
 				for _, entry := range entries {
 					path := filepath.Join(dir, entry.Name())
@@ -116,42 +174,26 @@ func (f *fleetMonitor) run() {
 						continue
 					}
 					info, e := entry.Info()
-					if e != nil || info.Size() > 65536 || time.Since(info.ModTime()) > time.Minute || time.Until(info.ModTime()) > time.Minute {
+					if e != nil || info.Size() > 65536 || time.Since(info.ModTime()) > 5*time.Minute || time.Until(info.ModTime()) > time.Minute {
 						continue
 					}
 					var other serviceRecord
 					if data, e := os.ReadFile(path); e == nil && json.Unmarshal(data, &other) == nil && other.Host != "" {
+						other.Seen = info.ModTime()
 						report.Services = append(report.Services, other)
 					}
 				}
-			} else {
-				report.Services = nil
 			}
 			if time.Now().After(nextCheck) {
 				latest = ""
-				files, err := os.ReadDir(currentUpdateDir())
-				if err != nil {
+				var state string
+				latest, state = sharedUpdate(currentUpdateDir(), rec.Version, updateModulus)
+				updateWarning = ""
+				if state == "offline" {
 					updateWarning = "暂时无法访问更新文件夹"
-				} else {
-					updateWarning = ""
-					best, _ := versionParts(rec.Version)
-					for _, item := range files {
-						if !item.IsDir() {
-							continue
-						}
-						version := strings.TrimPrefix(item.Name(), "v")
-						parts, valid := versionParts(version)
-						if !valid || !newerVersion(parts, best) {
-							continue
-						}
-						file := filepath.Join(currentUpdateDir(), item.Name(), "SMOM助手工作台-v"+version+".exe")
-						if _, err := verifyRelease(file, version, updateModulus); err == nil {
-							latest = version
-							best = parts
-						} else {
-							updateWarning = "有新版文件缺失或签名未通过校验"
-						}
-					}
+				}
+				if state == "stageFailed" {
+					updateWarning = "新版文件缺失或签名未通过校验"
 				}
 				nextCheck = time.Now().Add(time.Minute)
 			}
@@ -171,4 +213,81 @@ func (f *fleetMonitor) run() {
 		case <-ticker.C:
 		}
 	}
+}
+
+type fleetNotice struct {
+	Text, By, Target string
+	Pause, Update    bool
+	At, Until        int64
+}
+
+func isFleetAdmin(c smomauth.Config) bool {
+	if c.Account == "" {
+		return false
+	}
+	raw, err := os.ReadFile(filepath.Join(appdata.DirData, "config", "fleet-admins.json"))
+	var admins []string
+	if err != nil || json.Unmarshal(raw, &admins) != nil {
+		return false
+	}
+	key := fmt.Sprintf("%s|%v|%s", c.BaseURL, c.TenantID, c.Account)
+	for _, v := range admins {
+		if v == key {
+			return true
+		}
+	}
+	return false
+}
+func noticePath() string { return filepath.Join(appdata.DirData, "config", "fleet-notice.json") }
+func readFleetNotice() fleetNotice {
+	var n fleetNotice
+	raw, err := os.ReadFile(noticePath())
+	if err != nil || len(raw) > 4096 || json.Unmarshal(raw, &n) != nil || n.Until <= time.Now().Unix() {
+		return fleetNotice{}
+	}
+	return n
+}
+func (f *fleetMonitor) publish(w http.ResponseWriter, r *http.Request) {
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	c, ok := f.auth.Config(r)
+	if r.Method != http.MethodPost || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") || !ok || !net.ParseIP(ip).IsLoopback() || smomauth.IsLAN(r) || !isFleetAdmin(c) {
+		http.Error(w, "仅管理员可发布", 403)
+		return
+	}
+	var n fleetNotice
+	now := time.Now().Unix()
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&n) != nil || len(n.Text) > 900 || n.Until != 0 && (n.Until <= now || n.Until > now+86400 || n.At >= n.Until) {
+		http.Error(w, "invalid", 400)
+		return
+	}
+	if n.Until == 0 {
+		n = fleetNotice{}
+	}
+	n.By = c.Account
+	b, _ := json.Marshal(n)
+	file := noticePath()
+	if os.MkdirAll(filepath.Dir(file), 0700) != nil {
+		http.Error(w, "config", 500)
+		return
+	}
+	tmp, e := os.CreateTemp(filepath.Dir(file), "notice-*")
+	if e == nil {
+		defer os.Remove(tmp.Name())
+		_, e = tmp.Write(b)
+		closeErr := tmp.Close()
+		if e == nil {
+			e = closeErr
+		}
+		if e == nil {
+			e = os.Rename(tmp.Name(), file)
+		}
+	}
+	if e != nil {
+		writeJSON(w, 500, map[string]string{"error": "公告保存失败"})
+		return
+	}
+	f.mu.Lock()
+	f.report.Notice = n
+	f.mu.Unlock()
+	writeJSON(w, 200, n)
 }

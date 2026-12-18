@@ -138,9 +138,12 @@ func main() {
 	fleet := startFleet(auth)
 	defer close(fleet.done)
 	mux.HandleFunc("GET /api/fleet", fleet.status)
+	mux.HandleFunc("POST /api/fleet/notice", fleet.publish)
 	mesh := &meshManager{}
 	defer mesh.stop()
-	mesh.autoStart()
+	meshReady := make(chan struct{})
+	go func() { defer close(meshReady); mesh.autoStart() }()
+	defer func() { <-meshReady }()
 	mux.Handle("POST /api/easytier", auth.RequireVerified(http.HandlerFunc(mesh.control)))
 	lan := &lanManager{}
 	defer lan.stop()

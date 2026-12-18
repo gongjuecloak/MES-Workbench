@@ -27,13 +27,12 @@ func fixedStart() (bool, error) {
 	}
 	root := filepath.Dir(exe)
 	dir := filepath.Join(root, "更新文件")
-	v, state := sharedUpdate(dir, "0.0.0", updateModulus)
+	target, _, state := latestVerified(dir, "0.0.0", func(path, v string) bool {
+		_, err := verifyRelease(path, v, updateModulus)
+		return err == nil
+	})
 	if state != "ready" {
 		return true, errors.New("未找到签名有效的版本，请检查更新文件目录及读取权限")
-	}
-	target := sharedFile(dir, v)
-	if _, e = verifyRelease(target, v, updateModulus); e != nil {
-		return true, e
 	}
 	cmd := exec.Command(target)
 	cmd.Dir = root

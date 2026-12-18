@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"smom-helper-workbench/internal/cleaner/buildinfo"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -41,34 +42,48 @@ func sharedFile(root, v string) string {
 	return ""
 }
 func sharedUpdate(root, current, key string) (string, string) {
-	entries, e := os.ReadDir(root)
-	if e != nil {
-		return "", "offline"
+	_, version, state := latestVerified(root, current, func(path, v string) bool {
+		_, err := verifyRelease(path, v, key)
+		return err == nil
+	})
+	return version, state
+}
+
+func latestVerified(root, current string, verify func(string, string) bool) (string, string, string) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return "", "", "offline"
 	}
-	best, _ := versionParts(current)
-	latest, state := "", "idle"
+	base, ok := versionParts(current)
+	if !ok {
+		return "", "", "idle"
+	}
+	type candidate struct {
+		version, dir string
+		parts        [3]uint64
+	}
+	var versions []candidate
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
 		v := strings.TrimPrefix(entry.Name(), "v")
-		parts, ok := versionParts(v)
-		if !ok || !newerVersion(parts, best) {
-			continue
+		parts, valid := versionParts(v)
+		if valid && newerVersion(parts, base) {
+			versions = append(versions, candidate{v, entry.Name(), parts})
 		}
-		if latest == "" {
-			state = "stageFailed"
-		}
-		path := sharedFile(root, v)
-		if path == "" {
-			continue
-		}
-		if _, err := verifyRelease(path, v, key); err != nil {
-			continue
-		}
-		best, latest, state = parts, v, "ready"
 	}
-	return latest, state
+	sort.SliceStable(versions, func(i, j int) bool { return newerVersion(versions[i].parts, versions[j].parts) })
+	for _, c := range versions {
+		path := filepath.Join(root, c.dir, "SMOM助手工作台-v"+c.version+".exe")
+		if info, e := os.Lstat(path); e == nil && info.Mode().IsRegular() && verify(path, c.version) {
+			return path, c.version, "ready"
+		}
+	}
+	if len(versions) > 0 {
+		return "", "", "stageFailed"
+	}
+	return "", "", "idle"
 }
 func switchShared(v string) error {
 	cur, _ := versionParts(buildinfo.Version)
