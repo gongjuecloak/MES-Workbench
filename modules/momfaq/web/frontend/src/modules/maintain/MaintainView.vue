@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import {
   Plus, UploadCloud, Share2, Trash2, FolderTree, Link2, Image, Paperclip,
   LayoutTemplate, BarChart3, Search, Lightbulb, MessageSquareText, History,
-  ShieldCheck, Languages, ClipboardCheck, CalendarClock, ArrowRight, ChevronRight,
+  ShieldCheck, Languages, ClipboardCheck, CalendarClock, ArrowRight, ChevronRight, ListChecks,
 } from 'lucide-vue-next'
 import { useWorkbenchStore } from '@/stores/workbench'
 import { useAuthStore } from '@/stores/auth'
@@ -44,6 +44,7 @@ const writing = [
 ]
 
 const tools = [
+  { label: '质量待办', hint: '差评、超期、待审核合一张清单', to: '/content/queue', icon: ListChecks },
   { label: '内容质检', hint: '空标题、失效图片、缺步骤', to: '/content/quality', icon: ShieldCheck },
   { label: '多语言管理', hint: '各语种的翻译状态', to: '/content/languages', icon: Languages },
   { label: '历史快照', hint: '按保存批次回看与恢复', to: '/system/history', icon: History },

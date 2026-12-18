@@ -78,6 +78,11 @@ function init() {
     lang.value = wb.master
   }
   ensureDrafts()
+  // 从搜索空态带词过来：预填标题，省去重复输入，形成「搜不到→补一条」闭环。
+  const seededQ = String(route.query.q || '').trim()
+  if (!existing.value && seededQ && drafts[wb.master]) {
+    drafts[wb.master].q = seededQ.slice(0, 200)
+  }
 }
 
 // 数据在壳层已加载完成，setup 阶段就把草稿建好，避免首帧 v-model 落到临时对象上。

@@ -61,7 +61,17 @@ async function feedback(ok: boolean) {
   fb.value = ok ? 'up' : 'down'
   try { localStorage.setItem(fbKey.value, fb.value) } catch { /* ignore */ }
   try { await api.post('/api/share/track', { kind: 'feedback', itemId: id.value, lang: activeLang.value, ok }, true) } catch { /* 埋点失败不影响阅读 */ }
-  toast(ok ? '谢谢反馈，答案已标记为有帮助' : '已记录，维护者会看到这条反馈', 'success')
+  if (ok) {
+    toast('谢谢反馈，答案已标记为有帮助', 'success')
+  } else {
+    toast(auth.canEdit
+      ? '已记录。你可以在下方讨论区说明哪里不对'
+      : '已记录，维护者会看到这条反馈', 'success')
+    // 引导到讨论区：展开并滚动，只读用户也能看到已有讨论。
+    await nextTick()
+    document.getElementById('talk')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (auth.canEdit) talkOpen.value = true
+  }
 }
 
 // ---------- 相关问题 ----------
@@ -378,8 +388,8 @@ watch(() => route.fullPath, () => lightbox.value?.close())
         </div>
       </div>
 
-      <!-- 反馈 -->
-      <section v-if="hasBody && auth.canEdit" class="feedback">
+      <!-- 反馈：只读用户也可评价，帮助维护者定位问题答案 -->
+      <section v-if="hasBody" class="feedback">
         <div class="fb-q">
           <span class="fb-title">这个问题解决了吗？</span>
           <span class="fb-sub">你的反馈会进入维护清单，帮我们优先补齐不准确的答案。</span>
@@ -398,7 +408,7 @@ watch(() => route.fullPath, () => lightbox.value?.close())
       </section>
 
       <!-- 讨论 -->
-      <section class="talk">
+      <section id="talk" class="talk">
         <div class="talk-head">
           <h2 class="section-title"><MessageSquare :size="15" /> 讨论</h2>
           <span class="section-count">{{ talks.filter(t => t.status !== 'resolved').length }} 待处理 / {{ talks.length }}</span>

@@ -244,6 +244,7 @@ func newMux(a *App) http.Handler {
 	mux.HandleFunc("POST /api/users", a.changeAdmin)
 	mux.HandleFunc("POST /api/share/track", a.handleShareTrack)
 	mux.HandleFunc("GET /api/share/stats", a.handleShareStats)
+	mux.HandleFunc("GET /api/quality/queue", a.handleQualityQueue)
 	mux.HandleFunc("GET /api/recent-changes", a.handleRecentChanges)
 	mux.HandleFunc("GET /api/activity/item", a.handleItemActivity)
 	mux.HandleFunc("GET /api/revisions", a.handleRevisions)

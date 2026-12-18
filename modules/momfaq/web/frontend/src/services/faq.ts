@@ -4,6 +4,7 @@
 // 但填写时约定用二级标题分节（问题描述 / 原因分析 / 解决方案 / 操作步骤 / 注意事项）。
 // 详情页据此把长答案拆成带编号的段落，既能扫读，也不破坏 Markdown 作为唯一正文。
 import type { Item } from '@/stores/workbench'
+import { api } from '@/services/api/client'
 
 export type SectionKind = 'desc' | 'cause' | 'solution' | 'steps' | 'note' | 'other'
 
@@ -155,4 +156,27 @@ export function topTags(items: Item[], limit = 14): { tag: string; count: number
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, limit)
+}
+
+/**
+ * 上报一次站内搜索（含零结果）到知识缺口统计。
+ * 只记关键词与是否有命中；失败静默，埋点不能影响搜索体验。
+ */
+export function trackSearch(kw: string, ok: boolean) {
+  const term = (kw || '').trim()
+  if (!term) return
+  void api.post('/api/share/track', { kind: 'search', kw: term, ok }, true).catch(() => { /* 埋点失败不影响用户 */ })
+}
+
+/**
+ * 清洗后端 FTS5 的 snippet：先整体转义，再把高亮标记 <mark> 还原。
+ * snippet 由用户正文拼成，直接 v-html 会注入脚本，必须只放行 mark 这一个标签。
+ */
+export function safeSnippet(s: string): string {
+  const esc = (x: string) => x.replace(/[&<>"']/g, c => (
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]
+  ))
+  return esc(s || '')
+    .replace(/&lt;mark&gt;/g, '<mark>')
+    .replace(/&lt;\/mark&gt;/g, '</mark>')
 }

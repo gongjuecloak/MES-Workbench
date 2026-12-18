@@ -8,6 +8,7 @@ import { useWorkbenchStore } from '@/stores/workbench'
 import { api } from '@/services/api/client'
 import { navGroups } from '@/app/router/nav'
 import { toast } from '@/components/ui/toast'
+import { trackSearch, safeSnippet } from '@/services/faq'
 
 const router = useRouter()
 const ui = useUiStore()
@@ -55,15 +56,20 @@ const filteredCmds = computed(() => {
 })
 
 const rows = computed(() => {
-  const out: { key: string; label: string; sub: string; section: string; icon: unknown; run: () => void }[] = []
+  const out: { key: string; label: string; sub: string; subHtml?: string; badge?: string; section: string; icon: unknown; run: () => void }[] = []
   for (const it of localItemHits.value) out.push({
     key: 'item:' + it.id, label: wb.titleOf(it), sub: it.category, section: '知识条目', icon: Search,
     run: () => { wb.visit(it.id); router.push(`/faq/${it.id}`) },
   })
   for (const s of serverHits.value) {
     if (out.some(r => r.key === 'item:' + s.itemId)) continue
-    out.push({ key: 'srv:' + s.itemId, label: s.title || s.snippet, sub: '全文检索命中', section: '全文检索', icon: Search,
-      run: () => { wb.visit(s.itemId); router.push(`/faq/${s.itemId}`) } })
+    const crossLang = s.lang && s.lang !== wb.master
+    out.push({ key: 'srv:' + s.itemId, label: s.title || '（未命名）', sub: '', subHtml: safeSnippet(s.snippet),
+      badge: crossLang ? wb.langName(s.lang) : undefined, section: '全文检索', icon: Search,
+      run: () => {
+        wb.visit(s.itemId)
+        router.push({ path: `/faq/${s.itemId}`, query: crossLang ? { lang: s.lang } : {} })
+      } })
   }
   for (const c of filteredCmds.value) out.push({ key: c.id, label: c.label, sub: c.hint, section: c.section, icon: c.icon, run: c.run })
   return out
@@ -78,6 +84,8 @@ watch(q, val => {
     try {
       const r = await api.get<{ hits: { itemId: string; title: string; snippet: string; lang: string }[] }>(`/api/search?q=${encodeURIComponent(kw)}`, true)
       serverHits.value = r.hits || []
+      const hasLocal = localItemHits.value.length > 0
+      trackSearch(kw, serverHits.value.length > 0 || hasLocal)
     } catch { /* ignore */ }
   }, 260)
 })
@@ -125,7 +133,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <button class="cmdk-row" :class="{ active: idx === activeIdx }" @mouseenter="activeIdx = idx" @click="r.run(); ui.closeCmdk()">
               <component :is="r.icon" :size="16" />
               <span class="cmdk-label">{{ r.label }}</span>
-              <span class="cmdk-sub">{{ r.sub }}</span>
+              <span v-if="r.badge" class="cmdk-badge">{{ r.badge }}</span>
+              <span v-if="r.subHtml" class="cmdk-sub cmdk-snippet" v-html="r.subHtml"></span>
+              <span v-else class="cmdk-sub">{{ r.sub }}</span>
               <CornerDownLeft v-if="idx === activeIdx" :size="14" />
             </button>
           </template>
@@ -153,8 +163,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 .cmdk-row.active { background: var(--accent-soft); color: var(--accent); }
 .cmdk-row.active svg { color: var(--accent); }
 .cmdk-label { font-weight: 500; }
+.cmdk-badge { flex: none; font-size: 10px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-tertiary); }
+.cmdk-row.active .cmdk-badge { border-color: var(--accent); color: var(--accent); }
 .cmdk-sub { color: var(--text-tertiary); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-row.active .cmdk-sub { color: var(--accent); }
+.cmdk-snippet :deep(mark) { background: var(--warning-soft); color: var(--text); padding: 0 2px; border-radius: 2px; }
 .cmdk-empty { padding: 36px; text-align: center; color: var(--text-tertiary); }
 .cmdk-foot { display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-top: 1px solid var(--border); background: var(--surface-sub); font-size: var(--fs-xs); color: var(--text-tertiary); }
 .cmdk-foot span { display: inline-flex; align-items: center; gap: 4px; }
