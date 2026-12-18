@@ -34,6 +34,7 @@ try {
             "/r:$forms","/resource:$core,Microsoft.Web.WebView2.Core.dll","/resource:$forms,Microsoft.Web.WebView2.WinForms.dll",
             "/resource:$native,WebView2Loader.dll",'sdk\*.cs','desktop\*.cs')
         $app += @('/r:System.IO.Compression.dll','/r:System.Xml.dll')
+        $app += @('/resource:desktop\old-report.js,old-report.js')
         if ($DesktopDefaults) {
             $preset = (Resolve-Path -LiteralPath $DesktopDefaults).Path
             $app += "/resource:$preset,desktop-defaults.json"

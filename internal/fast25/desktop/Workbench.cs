@@ -38,6 +38,7 @@ internal partial class Desk {
     }
     async Task ExecuteWorkbench(WorkRequest req){
         if(req.origin!=host)throw new InvalidOperationException("当前工作台与生产页面的站点不一致");
+        if(req.action!=null&&req.action.StartsWith("glue-",StringComparison.Ordinal)){await ReadGlue(req);return;}
         if(req.action=="login"){
             signingIn=true;
             try{

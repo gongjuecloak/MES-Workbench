@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新旧 MES 收拨比对</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div><h1>收拨比对 <small>新旧 MES</small></h1></div>
+<div class="tools"><label>业务日 <input id="day" type="date" required></label><button class="main" id="run">查询并比对</button><button id="stop" hidden>停止</button><button id="export" disabled>导出 Excel</button></div></header>
+<nav id="stages" aria-label="生产工段"><button data-stage="裁切" aria-pressed="false">裁切 <small>Cắt liệu</small></button><button data-stage="预型" aria-pressed="false">预型 <small>Dự hình</small></button><button data-stage="成型" aria-pressed="false">成型 <small>Thành hình</small></button><button data-stage="胶合" aria-pressed="true">胶合 <small>Ráp keo</small></button><button data-stage="补磨" aria-pressed="false">补磨 <small>Đắp vá</small></button><button data-stage="涂装" aria-pressed="false">涂装 <small>Trang trí</small></button></nav>
+<div id="message"><span id="notice" role="status">选择工段和业务日，查询后优先显示差异条码。</span><span id="progress"></span></div>
+<details id="sourceBox" open><summary>查询来源与校验</summary>
+<section id="sources"><article><strong>旧 MES</strong><small id="oldTitle">胶合移转日报</small><span id="old" role="status">等待查询</span><button id="readOld">单独查询</button></article>
+<article><strong>新 MES</strong><small id="newTitle">胶合收拨直查 · 越南时间 08:00 至次日 08:00</small><span id="new" role="status">等待查询</span><button id="readNew">单独查询</button></article></section>
+</details>
+<section id="summary" hidden aria-label="收拨汇总"></section>
+<section class="panel">
+<nav id="tabs" aria-label="核对视图">
+<button data-key="issues">差异条码</button><button data-key="all">全部条码</button>
+<button data-key="models">全部型号</button><button data-key="rawDiff">报表差异</button><button data-key="barcodeDiff">有单边记录的型号</button></nav>
+<div class="tools filters">
+<input id="search" type="search" placeholder="搜索条码、型号或工单" aria-label="搜索条码、型号或工单" autocomplete="off">
+<select id="dir" aria-label="收拨方向"><option value="">接收和拨交</option><option value="IN">只看接收</option><option value="OUT">只看拨交</option></select>
+<select id="kind" aria-label="差异类型"></select>
+<button id="clear">清除筛选</button><button id="copy">复制条码</button><button id="trace">追溯单边条码</button>
+</div>
+<div id="counts"><strong id="counter"></strong><span id="tip"></span></div>
+<div class="scroll" id="grid"><table><thead id="head"></thead><tbody id="body"></tbody></table>
+<div id="empty">请选择工段和业务日，点击“查询并比对”</div></div>
+<footer><span id="pageinfo"></span><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></footer>
+</section>
+<aside id="detail" hidden aria-label="条码核对详情"><div class="tools top"><div><small id="which"></small><h2 id="name"></h2></div><button id="back" aria-label="关闭明细">关闭</button></div>
+<div id="focus"></div><div class="tools actions"><button id="before">上一条</button><button id="after">下一条</button><button id="oneCopy">复制此条码</button><button class="main" id="oneTrace">追溯此条码</button></div>
+<div id="proof"></div></aside>
+</main><script type="module" src="app.mjs"></script></body></html>

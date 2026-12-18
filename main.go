@@ -24,6 +24,7 @@ import (
 	"smom-helper-workbench/internal/customerlabel"
 	"smom-helper-workbench/internal/fast25"
 	"smom-helper-workbench/internal/flowcompare"
+	"smom-helper-workbench/internal/gluecompare"
 	"smom-helper-workbench/internal/ipqc"
 	"smom-helper-workbench/internal/legacytransfer"
 	"smom-helper-workbench/internal/mesconv"
@@ -130,6 +131,7 @@ func main() {
 	mux.Handle("/mesconv/", http.StripPrefix("/mesconv", auth.Require(mesconv.Handler(appdata.DirData))))
 	mux.Handle("/ncr/", http.StripPrefix("/ncr", ncr.Handler(auth, client, appdata.RuntimeDir())))
 	mux.Handle("/wip-import/", http.StripPrefix("/wip-import", auth.Require(wipentry.Handler(auth, appLog, client))))
+	mux.Handle("/glue-compare/", http.StripPrefix("/glue-compare", auth.Require(gluecompare.Handler(auth))))
 	mux.Handle("/flow-compare/", http.StripPrefix("/flow-compare", auth.Require(flowcompare.Handler(auth, appLog, client))))
 	mux.Handle("/cleaner/", http.StripPrefix("/cleaner", cleanerhttp.Handler(os.Getenv("MES_DSN"), auth, client)))
 
