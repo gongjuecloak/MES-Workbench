@@ -70,8 +70,8 @@ if(window.self!==window.top)document.documentElement.classList.add('embedded')</
   </div>
 
   <section class="card result-card">
-    <div class="result-head"><h2>任务与执行明细</h2><div class="result-tools"><span id="resultSummary">尚未生成任务</span><button id="copyBarcodes" class="secondary" type="button" disabled title="只复制失败条码" style="color:#a8322a;border-color:#e6b9b4">复制异常条码</button><button id="copyErrors" class="secondary" type="button" disabled title="复制所有失败条码与报错" style="color:#a8322a;border-color:#e6b9b4">复制异常清单</button><button id="prevPage" class="secondary" type="button" disabled>上一页</button><span id="pageState"></span><button id="nextPage" class="secondary" type="button" disabled>下一页</button></div></div>
-    <div class="table-wrap" style="max-height:520px"><table><thead><tr><th>序号</th><th>条码</th><th>执行范围</th><th>步骤数</th><th>状态</th><th>影响行数</th></tr></thead><tbody id="resultRows"><tr><td class="empty" colspan="6">生成任务后会显示每个条码的执行安排</td></tr></tbody></table></div>
+    <div class="result-head"><h2>任务与执行明细</h2><div class="result-tools"><button type="button" class="secondary" id="refreshLocation">刷新本页工序</button><span id="resultSummary">尚未生成任务</span><button id="copyBarcodes" class="secondary" type="button" disabled title="只复制失败条码" style="color:#a8322a;border-color:#e6b9b4">复制异常条码</button><button id="copyErrors" class="secondary" type="button" disabled title="复制所有失败条码与报错" style="color:#a8322a;border-color:#e6b9b4">复制异常清单</button><button id="prevPage" class="secondary" type="button" disabled>上一页</button><span id="pageState"></span><button id="nextPage" class="secondary" type="button" disabled>下一页</button></div></div>
+    <div class="table-wrap" style="max-height:520px"><table><thead><tr><th>序号</th><th>条码</th><th>当前工序</th><th>旧系统状态</th><th>转出工序</th><th>接收工序</th><th>拨交时间</th><th>接收时间</th><th>执行范围</th><th>步骤数</th><th>状态</th><th>影响行数</th></tr></thead><tbody id="resultRows"><tr><td class="empty" colspan="12">生成任务后会显示每个条码的执行安排</td></tr></tbody></table></div>
   </section>
 </main>
 <script>
@@ -101,12 +101,57 @@ window.queueRun=async()=>{
 function planPayload(){const mode=document.querySelector('input[name="mode"]:checked').value,body={mode,barcodes:parseBarcodes(),start:$('start').value,startDir:$('startDir').value,end:$('end').value,endDir:$('endDir').value};if(mode==='single'){const op=selectedSingle()
  if(!op.out||!op.in||!op.type)throw Error('请核对起止工序和操作类型')
  return {mode,barcodes:body.barcodes,singleOut:op.out,singleIn:op.in,singleType:op.type}}else if($('perBarcode').checked){if(!perRowsReady)throw Error('请先生成逐条设置表');body.barcodes=[];body.jobs=[...document.querySelectorAll('#perRows tr')].map(row=>({barcode:row.dataset.barcode,start:row.querySelector('[data-field="start"]').value,startDir:row.querySelector('[data-field="startDir"]').value,end:row.querySelector('[data-field="end"]').value,endDir:row.querySelector('[data-field="endDir"]').value}))}return body}
-function renderResultPage(){if(!currentPlan)return;const hasBad=[...resultState.values()].some(x=>x.status==='failed');$('copyErrors').disabled=!hasBad;$('copyBarcodes').disabled=!hasBad;const pages=Math.max(1,Math.ceil(currentPlan.jobs.length/resultPageSize));resultPage=Math.max(0,Math.min(resultPage,pages-1));const start=resultPage*resultPageSize,jobs=currentPlan.jobs.slice(start,start+resultPageSize);$('resultRows').innerHTML=jobs.map((job,i)=>{const state=resultState.get(job.barcode)||{status:'waiting',rows:'—',message:''};return `<tr data-result="${esc(job.barcode)}"><td>${start+i+1}</td><td class="barcode">${esc(job.barcode)}</td><td>${esc(job.display)}</td><td>${job.stepCount}</td><td class="status ${state.status==='waiting'?'':state.status}" data-status title="${esc(state.message)}">${state.status==='success'?'成功':state.status==='failed'?'失败':state.status==='running'?'执行中':state.status==='stopped'?'已停止':'等待执行'}</td><td data-rows>${esc(state.rows)}</td></tr>`}).join('');resultRowByBarcode=new Map([...document.querySelectorAll('[data-result]')].map(row=>[row.dataset.result,row]));$('pageState').textContent=`${resultPage+1} / ${pages}`;$('prevPage').disabled=resultPage===0;$('nextPage').disabled=resultPage>=pages-1}
+const pendingLocations=new Map()
+let locationCount=0
+function queueLocation(barcode){
+ const row=resultRowByBarcode.get(barcode)
+ if(!row||!row.isConnected)return
+ const cell=row.querySelector('[data-location]')
+ if(!cell)return
+ for(const old of row.querySelectorAll('[data-extra]'))old.remove()
+ cell.colSpan=6
+ cell.textContent='查询中…'
+ const task={cell,plan:currentPlan}
+ cell.lookup=task
+ pendingLocations.set(barcode,task)
+ pumpLocations()
+}
+function refreshLocations(){
+ if(!currentPlan)return
+ pendingLocations.clear()
+ for(const barcode of resultRowByBarcode.keys())queueLocation(barcode)
+}
+$('refreshLocation').onclick=refreshLocations
+async function pumpLocations(){
+ if(locationCount>=3||!pendingLocations.size)return
+ const [barcode,task]=pendingLocations.entries().next().value
+ pendingLocations.delete(barcode)
+ const {cell,plan}=task
+ const valid=()=>cell.isConnected&&cell.lookup===task&&plan===currentPlan
+ locationCount++
+ try{
+ if(!valid())return
+ const data=await post('api/location',{barcode})
+ if(!valid())return
+ const m=data.transfers?.[0]||{}
+ const fields=[data.process||data.currentProcess||data.station||data.currentStation,data.status||data.state,m.out||m.from||m.outProcess,m.in||m.to||m.inProcess,m.outTime||m.transferTime,m.inTime||m.receiveTime]
+ if(!data.ok||!fields[0]){cell.textContent=data.error||'未查到当前工序';return}
+ cell.colSpan=1
+ let last=cell
+ fields.forEach((value,i)=>{
+ if(i){const next=document.createElement('td');next.dataset.extra='';last.after(next);last=next}
+ last.textContent=value||'—'
+ last.style.whiteSpace='nowrap'
+ })
+ }catch{if(valid())cell.textContent='查询失败，请刷新本页'}
+ finally{locationCount--;pumpLocations()}
+}
+function renderResultPage(){if(!currentPlan)return;const hasBad=[...resultState.values()].some(x=>x.status==='failed');$('copyErrors').disabled=!hasBad;$('copyBarcodes').disabled=!hasBad;const pages=Math.max(1,Math.ceil(currentPlan.jobs.length/resultPageSize));resultPage=Math.max(0,Math.min(resultPage,pages-1));const start=resultPage*resultPageSize,jobs=currentPlan.jobs.slice(start,start+resultPageSize);$('resultRows').innerHTML=jobs.map((job,i)=>{const state=resultState.get(job.barcode)||{status:'waiting',rows:'—',message:''};return `<tr data-result="${esc(job.barcode)}"><td>${start+i+1}</td><td class="barcode">${esc(job.barcode)}</td><td data-location colspan="6">查询中…</td><td>${esc(job.display)}</td><td>${job.stepCount}</td><td class="status ${state.status==='waiting'?'':state.status}" data-status title="${esc(state.message)}">${state.status==='success'?'成功':state.status==='failed'?'失败':state.status==='running'?'执行中':state.status==='stopped'?'已停止':'等待执行'}</td><td data-rows>${esc(state.rows)}</td></tr>`}).join('');resultRowByBarcode=new Map([...document.querySelectorAll('[data-result]')].map(row=>[row.dataset.result,row]));$('pageState').textContent=`${resultPage+1} / ${pages}`;$('prevPage').disabled=resultPage===0;$('nextPage').disabled=resultPage>=pages-1;refreshLocations()}
 function renderPlan(plan){resultPage=0;resultState=new Map(plan.jobs.map(job=>[job.barcode,{status:'waiting',rows:'—',message:''}]));$('sumBarcodes').textContent=plan.jobs.length;$('sumSteps').textContent=plan.totalSteps;$('sumDuplicates').textContent=plan.duplicateCount;$('sumExpiry').textContent=new Date(plan.expiresAt).toLocaleTimeString('zh-CN',{hour12:false});$('resultSummary').textContent=`${plan.jobs.length} 个条码 · ${plan.totalSteps} 个步骤`;$('progress').max=plan.jobs.length;$('progress').value=0;renderResultPage()}
 async function makePlan(){try{$('makePlan').disabled=true;setNotice('busy','正在生成任务','正在校验条码和工序范围。');const plan=await post('api/plan',planPayload());currentPlan=plan;renderPlan(plan);$('execute').disabled=false;setNotice('success','任务已生成',`${plan.jobs.length} 个条码，共 ${plan.totalSteps} 个步骤；点击开始执行后直接提交。`)}catch(error){setNotice('error','任务生成失败',error.message)}finally{$('makePlan').disabled=false}}
 function setControls(disabled){running=disabled;$('makePlan').disabled=disabled;$('execute').disabled=disabled||!currentPlan;$('stop').disabled=!disabled;document.querySelectorAll('input,select,textarea,#buildRows').forEach(x=>x.disabled=disabled)}
 function updateRow(barcode,status,message,rows){const state=resultState.get(barcode)||{};state.status=status;state.message=message||'';if(rows!==undefined)state.rows=rows;resultState.set(barcode,state);const row=resultRowByBarcode.get(barcode);if(!row)return;const cell=row.querySelector('[data-status]');cell.className='status '+status;cell.textContent=status==='success'?'成功':status==='failed'?'失败':status==='stopped'?'已停止':'执行中';cell.title=message||'';if(rows!==undefined)row.querySelector('[data-rows]').textContent=rows}
-function handleEvent(event){const d=event.data||{};if(event.type==='started'){currentRun=d.runId;setNotice('busy','任务执行中',`正在按顺序处理 ${d.barcodes} 个条码。`)}else if(event.type==='barcodeStarted'){updateRow(d.barcode,'running');setNotice('busy','正在处理 '+d.barcode,d.display)}else if(event.type==='step'){setNotice(d.status==='failed'?'warning':'busy',`${d.barcode} · 第 ${d.step} 步`,d.status==='failed'?d.message:`${d.name} · TMPSN ${d.tmpSn} / TMPPC ${d.tmpPc}`)}else if(event.type==='barcodeDone'){completed++;if(d.status==='success')succeeded++;else if(d.status==='failed')failed++;updateRow(d.barcode,d.status,d.message,`SN ${d.tmpSn} / PC ${d.tmpPc}`);$('copyErrors').disabled=![...resultState.values()].some(st=>st.status==='failed');$('progress').value=completed;$('resultSummary').textContent=`已处理 ${completed} · 成功 ${succeeded} · 失败 ${failed}`}else if(event.type==='done'){setNotice(d.failed?'warning':'success',d.failed?'执行完成，部分失败':'全部执行完成',`成功 ${d.succeeded}，失败 ${d.failed}，步骤 ${d.completedSteps}/${d.totalSteps}。`)}else if(event.type==='cancelled'){setNotice('warning','任务已停止',`已完成 ${d.completed} 个条码；已经执行的步骤不会撤销。`)}}
+function handleEvent(event){const d=event.data||{};if(event.type==='started'){currentRun=d.runId;setNotice('busy','任务执行中',`正在按顺序处理 ${d.barcodes} 个条码。`)}else if(event.type==='barcodeStarted'){updateRow(d.barcode,'running');setNotice('busy','正在处理 '+d.barcode,d.display)}else if(event.type==='step'){setNotice(d.status==='failed'?'warning':'busy',`${d.barcode} · 第 ${d.step} 步`,d.status==='failed'?d.message:`${d.name} · TMPSN ${d.tmpSn} / TMPPC ${d.tmpPc}`)}else if(event.type==='barcodeDone'){queueLocation(d.barcode);completed++;if(d.status==='success')succeeded++;else if(d.status==='failed')failed++;updateRow(d.barcode,d.status,d.message,`SN ${d.tmpSn} / PC ${d.tmpPc}`);$('copyErrors').disabled=![...resultState.values()].some(st=>st.status==='failed');$('progress').value=completed;$('resultSummary').textContent=`已处理 ${completed} · 成功 ${succeeded} · 失败 ${failed}`}else if(event.type==='done'){setNotice(d.failed?'warning':'success',d.failed?'执行完成，部分失败':'全部执行完成',`成功 ${d.succeeded}，失败 ${d.failed}，步骤 ${d.completedSteps}/${d.totalSteps}。`)}else if(event.type==='cancelled'){setNotice('warning','任务已停止',`已完成 ${d.completed} 个条码；已经执行的步骤不会撤销。`)}}
 function notifyTask(state){try{if(window.parent===window)return;const total=currentPlan?currentPlan.totalSteps:0;parent.postMessage({source:'wb-module',module:'legacyTransfer',state,text:`旧系统拨交 ${completed}/${total}`},'*')}catch(error){}}
 async function execute(){if(!currentPlan)return;setControls(true);notifyTask('running');completed=succeeded=failed=0;let terminal='';$('progress').value=0;try{const response=await fetch('api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planId:currentPlan.planId})});if(!response.ok){let data={};try{data=await response.json()}catch{}throw Error(data.error||`执行失败（HTTP ${response.status}）`)}const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';function readEvent(line){const event=JSON.parse(line);if(event.type==='done'||event.type==='cancelled')terminal=event.type;handleEvent(event)}while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){if(line.trim())readEvent(line)}}buffer+=decoder.decode();if(buffer.trim())readEvent(buffer);if(!terminal)throw Error('进度连接已中断，请在操作日志核对最后成功步骤后再执行')}catch(error){setNotice('error','执行中断',error.message)}finally{currentRun='';notifyTask(terminal==='done'&&!failed?'done':'stopped');setControls(false);$('execute').disabled=true}
 return {terminal,rows:[...resultState].map(([code,x])=>({code,status:x.status==='success'?'success':'unknown',message:x.message}))}}

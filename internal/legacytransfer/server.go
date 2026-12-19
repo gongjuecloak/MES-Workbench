@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"smom-helper-workbench/internal/flowcompare"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -119,6 +120,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", s.index)
 	mux.HandleFunc("POST /api/plan", s.handlePlan)
+	mux.HandleFunc("POST /api/location", s.location)
 	mux.HandleFunc("POST /api/execute", s.handleExecute)
 	mux.HandleFunc("POST /api/stop", s.handleStop)
 	return mux
@@ -498,4 +500,27 @@ func writeError(w http.ResponseWriter, status int, err error) {
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	smomclient.WriteJSON(w, status, value)
+}
+
+var locationSlots = make(chan struct{}, 4)
+
+func (s *Server) location(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Barcode string }
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&q) != nil || strings.TrimSpace(q.Barcode) == "" || len(q.Barcode) > 128 {
+		http.Error(w, "invalid barcode", 400)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	select {
+	case locationSlots <- struct{}{}:
+		defer func() { <-locationSlots }()
+	case <-ctx.Done():
+		http.Error(w, "timeout", 504)
+		return
+	}
+	result := flowcompare.LookupLegacy(ctx, s.client, strings.TrimSpace(q.Barcode))
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(result)
 }

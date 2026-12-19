@@ -812,3 +812,8 @@ func writeError(w http.ResponseWriter, status int, err error) {
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	smomclient.WriteJSON(w, status, value)
 }
+
+// LookupLegacy reads only the old system's serial-number page.
+func LookupLegacy(ctx context.Context, client *http.Client, code string) legacyResult {
+	return (&server{client: client, legacyURL: appconfig.Load().LegacyFlow.URL}).queryLegacy(ctx, code)
+}
