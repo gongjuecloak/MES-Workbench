@@ -28,7 +28,7 @@ if(window.self!==window.top)document.documentElement.classList.add('embedded')</
         <h2>作业内容</h2>
         <div class="mode-tabs" role="radiogroup" aria-label="发送模式">
           <label><input type="radio" name="mode" value="chain" checked>链式拨交</label>
-          <label><input type="radio" name="mode" value="single">单步拨交</label>
+          <label><input type="radio" name="mode" value="single">单步拨交 / 接收</label>
         </div>
         <label class="field full"><span>产品条码</span><textarea id="barcodes" aria-label="产品条码，支持批量粘贴" placeholder="每行一个条码，也可使用空格、逗号或分号分隔" spellcheck="false"></textarea><span class="help">单批最多 5000 个；重复条码生成任务时自动去除。</span></label>
       </section>
@@ -51,7 +51,12 @@ if(window.self!==window.top)document.documentElement.classList.add('embedded')</
 
       <section id="singlePanel" class="card hidden">
         <h2>单步操作</h2>
-        <label class="field"><span>旧系统定义的操作</span><select id="singleOp"></select><span class="help">每个条码只发送这一项，不执行前后制程。</span></label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+          <label class="field"><span>起始工序</span><select id="singleOut"></select></label>
+          <label class="field"><span>结束工序</span><select id="singleIn"></select></label>
+          <label class="field"><span>操作类型</span><select id="singleType"></select></label>
+        </div>
+        <p class="help" aria-live="polite" id="singleHint"></p>
       </section>
     </div>
 
@@ -93,7 +98,9 @@ window.queueRun=async()=>{
  const result=await execute()
  return result
 }
-function planPayload(){const mode=document.querySelector('input[name="mode"]:checked').value,body={mode,barcodes:parseBarcodes(),start:$('start').value,startDir:$('startDir').value,end:$('end').value,endDir:$('endDir').value};if(mode==='single'){const op=operations[Number($('singleOp').value)];body.singleOut=op.out;body.singleIn=op.in;body.singleType=op.type}else if($('perBarcode').checked){if(!perRowsReady)throw Error('请先生成逐条设置表');body.barcodes=[];body.jobs=[...document.querySelectorAll('#perRows tr')].map(row=>({barcode:row.dataset.barcode,start:row.querySelector('[data-field="start"]').value,startDir:row.querySelector('[data-field="startDir"]').value,end:row.querySelector('[data-field="end"]').value,endDir:row.querySelector('[data-field="endDir"]').value}))}return body}
+function planPayload(){const mode=document.querySelector('input[name="mode"]:checked').value,body={mode,barcodes:parseBarcodes(),start:$('start').value,startDir:$('startDir').value,end:$('end').value,endDir:$('endDir').value};if(mode==='single'){const op=selectedSingle()
+ if(!op)throw Error('请核对起止工序和操作类型')
+ return {mode,barcodes:body.barcodes,singleOut:op.out,singleIn:op.in,singleType:op.type}}else if($('perBarcode').checked){if(!perRowsReady)throw Error('请先生成逐条设置表');body.barcodes=[];body.jobs=[...document.querySelectorAll('#perRows tr')].map(row=>({barcode:row.dataset.barcode,start:row.querySelector('[data-field="start"]').value,startDir:row.querySelector('[data-field="startDir"]').value,end:row.querySelector('[data-field="end"]').value,endDir:row.querySelector('[data-field="endDir"]').value}))}return body}
 function renderResultPage(){if(!currentPlan)return;const hasBad=[...resultState.values()].some(x=>x.status==='failed');$('copyErrors').disabled=!hasBad;$('copyBarcodes').disabled=!hasBad;const pages=Math.max(1,Math.ceil(currentPlan.jobs.length/resultPageSize));resultPage=Math.max(0,Math.min(resultPage,pages-1));const start=resultPage*resultPageSize,jobs=currentPlan.jobs.slice(start,start+resultPageSize);$('resultRows').innerHTML=jobs.map((job,i)=>{const state=resultState.get(job.barcode)||{status:'waiting',rows:'—',message:''};return `<tr data-result="${esc(job.barcode)}"><td>${start+i+1}</td><td class="barcode">${esc(job.barcode)}</td><td>${esc(job.display)}</td><td>${job.stepCount}</td><td class="status ${state.status==='waiting'?'':state.status}" data-status title="${esc(state.message)}">${state.status==='success'?'成功':state.status==='failed'?'失败':state.status==='running'?'执行中':state.status==='stopped'?'已停止':'等待执行'}</td><td data-rows>${esc(state.rows)}</td></tr>`}).join('');resultRowByBarcode=new Map([...document.querySelectorAll('[data-result]')].map(row=>[row.dataset.result,row]));$('pageState').textContent=`${resultPage+1} / ${pages}`;$('prevPage').disabled=resultPage===0;$('nextPage').disabled=resultPage>=pages-1}
 function renderPlan(plan){resultPage=0;resultState=new Map(plan.jobs.map(job=>[job.barcode,{status:'waiting',rows:'—',message:''}]));$('sumBarcodes').textContent=plan.jobs.length;$('sumSteps').textContent=plan.totalSteps;$('sumDuplicates').textContent=plan.duplicateCount;$('sumExpiry').textContent=new Date(plan.expiresAt).toLocaleTimeString('zh-CN',{hour12:false});$('resultSummary').textContent=`${plan.jobs.length} 个条码 · ${plan.totalSteps} 个步骤`;$('progress').max=plan.jobs.length;$('progress').value=0;renderResultPage()}
 async function makePlan(){try{$('makePlan').disabled=true;setNotice('busy','正在生成任务','正在校验条码和工序范围。');const plan=await post('api/plan',planPayload());currentPlan=plan;renderPlan(plan);$('execute').disabled=false;setNotice('success','任务已生成',`${plan.jobs.length} 个条码，共 ${plan.totalSteps} 个步骤；点击开始执行后直接提交。`)}catch(error){setNotice('error','任务生成失败',error.message)}finally{$('makePlan').disabled=false}}
@@ -104,8 +111,29 @@ function notifyTask(state){try{if(window.parent===window)return;const total=curr
 async function execute(){if(!currentPlan)return;setControls(true);notifyTask('running');completed=succeeded=failed=0;let terminal='';$('progress').value=0;try{const response=await fetch('api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planId:currentPlan.planId})});if(!response.ok){let data={};try{data=await response.json()}catch{}throw Error(data.error||`执行失败（HTTP ${response.status}）`)}const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';function readEvent(line){const event=JSON.parse(line);if(event.type==='done'||event.type==='cancelled')terminal=event.type;handleEvent(event)}while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){if(line.trim())readEvent(line)}}buffer+=decoder.decode();if(buffer.trim())readEvent(buffer);if(!terminal)throw Error('进度连接已中断，请在操作日志核对最后成功步骤后再执行')}catch(error){setNotice('error','执行中断',error.message)}finally{currentRun='';notifyTask(terminal==='done'&&!failed?'done':'stopped');setControls(false);$('execute').disabled=true}
 return {terminal,rows:[...resultState].map(([code,x])=>({code,status:x.status==='success'?'success':'unknown',message:x.message}))}}
 async function stop(){if(!currentRun)return;try{$('stop').disabled=true;await post('api/stop',{runId:currentRun});setNotice('warning','正在停止','当前接口请求结束后停止后续步骤。')}catch(error){setNotice('error','停止失败',error.message)}}
-$('start').innerHTML=$('end').innerHTML=stationOptions('');$('start').value='F001';$('end').value='F007';$('singleOp').innerHTML=operations.map((x,i)=>`<option value="${i}">${x.out}→${x.in} · ${x.type==='T'?'拨交':'接收'} · ${x.name}</option>`).join('');
-document.querySelectorAll('input[name="mode"]').forEach(x=>x.onchange=updateMode);['barcodes','start','startDir','end','endDir','singleOp'].forEach(id=>$(id).addEventListener(id==='barcodes'?'input':'change',()=>{perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()}));$('perBarcode').onchange=()=>{$('perPanel').classList.toggle('hidden',!$('perBarcode').checked);perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()};$('buildRows').onclick=buildPerRows;$('makePlan').onclick=makePlan;$('execute').onclick=execute;$('stop').onclick=stop;
+$('start').innerHTML=$('end').innerHTML=stationOptions('');$('start').value='F001';$('end').value='F007';
+function selectedSingle(){
+ return operations.find(op=>op.out===$('singleOut').value&&op.in===$('singleIn').value&&op.type===$('singleType').value)
+}
+function fillSingle(id,values,preferred){
+ const field=$(id)
+ const labels=new Map(stations)
+ field.replaceChildren(...Array.from(new Set(values),value=>new Option(
+  id==='singleType'?(value==='R'?'接收 R':'拨交 T'):value+' · '+labels.get(value),value)))
+ if(values.includes(preferred))field.value=preferred
+}
+function syncSingle(initial=false){
+ const choices=operations.filter(op=>op.out===$('singleOut').value)
+ fillSingle('singleIn',choices.map(op=>op.in),initial?'F006':$('singleIn').value)
+ fillSingle('singleType',choices.filter(op=>op.in===$('singleIn').value).map(op=>op.type),initial?'R':$('singleType').value)
+ const op=selectedSingle()
+ $('singleHint').textContent=op?'每个条码只执行一次'+(op.type==='R'?op.in+' 接收来自 '+op.out+' 的条码':op.out+' 拨交至 '+op.in):'请选择有效操作'
+}
+fillSingle('singleOut',operations.map(op=>op.out),'F005')
+syncSingle(true)
+for(const id of ['singleOut','singleIn','singleType'])$(id).addEventListener('change',()=>syncSingle())
+
+document.querySelectorAll('input[name="mode"]').forEach(x=>x.onchange=updateMode);['barcodes','start','startDir','end','endDir','singleOut','singleIn','singleType'].forEach(id=>$(id).addEventListener(id==='barcodes'?'input':'change',()=>{perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()}));$('perBarcode').onchange=()=>{$('perPanel').classList.toggle('hidden',!$('perBarcode').checked);perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()};$('buildRows').onclick=buildPerRows;$('makePlan').onclick=makePlan;$('execute').onclick=execute;$('stop').onclick=stop;
 $('prevPage').onclick=()=>{resultPage--;renderResultPage()};$('nextPage').onclick=()=>{resultPage++;renderResultPage()};$('copyErrors').onclick=copyErrors;$('copyBarcodes').onclick=copyBarcodes;
 </script>
 <script>
