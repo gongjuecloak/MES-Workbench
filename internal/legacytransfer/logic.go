@@ -2,7 +2,7 @@ package legacytransfer
 
 import (
 	"errors"
-	"fmt"
+
 	"strings"
 )
 
@@ -86,13 +86,11 @@ func buildSingleOp(out, in, kind string) (operation, error) {
 	if stationIndex(out) < 0 || stationIndex(in) < 0 || !validDirection(kind) {
 		return operation{}, errors.New("单步工序或类型无效")
 	}
-	for _, op := range fullSequence() {
-		if op.OutProcessID == out && op.InProcessID == in && op.TypeClass == kind {
-			op.Step = 1
-			return op, nil
-		}
+	name := processNames[out] + "拨交至" + processNames[in]
+	if kind == "R" {
+		name = processNames[in] + "接收来自" + processNames[out]
 	}
-	return operation{}, fmt.Errorf("旧系统未定义 %s→%s %s 这项操作", out, in, kind)
+	return operation{Step: 1, Name: name, OutProcessID: out, InProcessID: in, TypeClass: kind}, nil
 }
 
 func stationIndex(value string) int {

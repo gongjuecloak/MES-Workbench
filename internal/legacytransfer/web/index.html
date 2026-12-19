@@ -99,7 +99,7 @@ window.queueRun=async()=>{
  return result
 }
 function planPayload(){const mode=document.querySelector('input[name="mode"]:checked').value,body={mode,barcodes:parseBarcodes(),start:$('start').value,startDir:$('startDir').value,end:$('end').value,endDir:$('endDir').value};if(mode==='single'){const op=selectedSingle()
- if(!op)throw Error('请核对起止工序和操作类型')
+ if(!op.out||!op.in||!op.type)throw Error('请核对起止工序和操作类型')
  return {mode,barcodes:body.barcodes,singleOut:op.out,singleIn:op.in,singleType:op.type}}else if($('perBarcode').checked){if(!perRowsReady)throw Error('请先生成逐条设置表');body.barcodes=[];body.jobs=[...document.querySelectorAll('#perRows tr')].map(row=>({barcode:row.dataset.barcode,start:row.querySelector('[data-field="start"]').value,startDir:row.querySelector('[data-field="startDir"]').value,end:row.querySelector('[data-field="end"]').value,endDir:row.querySelector('[data-field="endDir"]').value}))}return body}
 function renderResultPage(){if(!currentPlan)return;const hasBad=[...resultState.values()].some(x=>x.status==='failed');$('copyErrors').disabled=!hasBad;$('copyBarcodes').disabled=!hasBad;const pages=Math.max(1,Math.ceil(currentPlan.jobs.length/resultPageSize));resultPage=Math.max(0,Math.min(resultPage,pages-1));const start=resultPage*resultPageSize,jobs=currentPlan.jobs.slice(start,start+resultPageSize);$('resultRows').innerHTML=jobs.map((job,i)=>{const state=resultState.get(job.barcode)||{status:'waiting',rows:'—',message:''};return `<tr data-result="${esc(job.barcode)}"><td>${start+i+1}</td><td class="barcode">${esc(job.barcode)}</td><td>${esc(job.display)}</td><td>${job.stepCount}</td><td class="status ${state.status==='waiting'?'':state.status}" data-status title="${esc(state.message)}">${state.status==='success'?'成功':state.status==='failed'?'失败':state.status==='running'?'执行中':state.status==='stopped'?'已停止':'等待执行'}</td><td data-rows>${esc(state.rows)}</td></tr>`}).join('');resultRowByBarcode=new Map([...document.querySelectorAll('[data-result]')].map(row=>[row.dataset.result,row]));$('pageState').textContent=`${resultPage+1} / ${pages}`;$('prevPage').disabled=resultPage===0;$('nextPage').disabled=resultPage>=pages-1}
 function renderPlan(plan){resultPage=0;resultState=new Map(plan.jobs.map(job=>[job.barcode,{status:'waiting',rows:'—',message:''}]));$('sumBarcodes').textContent=plan.jobs.length;$('sumSteps').textContent=plan.totalSteps;$('sumDuplicates').textContent=plan.duplicateCount;$('sumExpiry').textContent=new Date(plan.expiresAt).toLocaleTimeString('zh-CN',{hour12:false});$('resultSummary').textContent=`${plan.jobs.length} 个条码 · ${plan.totalSteps} 个步骤`;$('progress').max=plan.jobs.length;$('progress').value=0;renderResultPage()}
@@ -113,26 +113,17 @@ return {terminal,rows:[...resultState].map(([code,x])=>({code,status:x.status===
 async function stop(){if(!currentRun)return;try{$('stop').disabled=true;await post('api/stop',{runId:currentRun});setNotice('warning','正在停止','当前接口请求结束后停止后续步骤。')}catch(error){setNotice('error','停止失败',error.message)}}
 $('start').innerHTML=$('end').innerHTML=stationOptions('');$('start').value='F001';$('end').value='F007';
 function selectedSingle(){
- return operations.find(op=>op.out===$('singleOut').value&&op.in===$('singleIn').value&&op.type===$('singleType').value)
+ return {out:$('singleOut').value,in:$('singleIn').value,type:$('singleType').value}
 }
-function fillSingle(id,values,preferred){
- const field=$(id)
- const labels=new Map(stations)
- field.replaceChildren(...Array.from(new Set(values),value=>new Option(
-  id==='singleType'?(value==='R'?'接收 R':'拨交 T'):value+' · '+labels.get(value),value)))
- if(values.includes(preferred))field.value=preferred
-}
-function syncSingle(initial=false){
- const choices=operations.filter(op=>op.out===$('singleOut').value)
- fillSingle('singleIn',choices.map(op=>op.in),initial?'F006':$('singleIn').value)
- fillSingle('singleType',choices.filter(op=>op.in===$('singleIn').value).map(op=>op.type),initial?'R':$('singleType').value)
+function syncSingle(){
  const op=selectedSingle()
- $('singleHint').textContent=op?'每个条码只执行一次'+(op.type==='R'?op.in+' 接收来自 '+op.out+' 的条码':op.out+' 拨交至 '+op.in):'请选择有效操作'
+ $('singleHint').textContent='每个条码只执行一次'+(op.type==='R'?op.in+' 接收来自 '+op.out+' 的条码':op.out+' 拨交至 '+op.in)
 }
-fillSingle('singleOut',operations.map(op=>op.out),'F005')
-syncSingle(true)
-for(const id of ['singleOut','singleIn','singleType'])$(id).addEventListener('change',()=>syncSingle())
-
+$('singleOut').innerHTML=stationOptions('F005')
+$('singleIn').innerHTML=stationOptions('F006')
+$('singleType').innerHTML='<option value="R">接收 R</option><option value="T">拨交 T</option>'
+syncSingle()
+for(const id of ['singleOut','singleIn','singleType'])$(id).addEventListener('change',syncSingle)
 document.querySelectorAll('input[name="mode"]').forEach(x=>x.onchange=updateMode);['barcodes','start','startDir','end','endDir','singleOut','singleIn','singleType'].forEach(id=>$(id).addEventListener(id==='barcodes'?'input':'change',()=>{perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()}));$('perBarcode').onchange=()=>{$('perPanel').classList.toggle('hidden',!$('perBarcode').checked);perRowsReady=false;$('perTableWrap').classList.add('hidden');invalidate()};$('buildRows').onclick=buildPerRows;$('makePlan').onclick=makePlan;$('execute').onclick=execute;$('stop').onclick=stop;
 $('prevPage').onclick=()=>{resultPage--;renderResultPage()};$('nextPage').onclick=()=>{resultPage++;renderResultPage()};$('copyErrors').onclick=copyErrors;$('copyBarcodes').onclick=copyBarcodes;
 </script>

@@ -114,3 +114,17 @@ func TestPageContainsPlanExecuteAndStop(t *testing.T) {
 		}
 	}
 }
+
+func TestSingleAllDestinations(t *testing.T) {
+	for _, in := range processOrder {
+		for _, kind := range []string{"T", "R"} {
+			op, err := buildSingleOp("F005", in, kind)
+			if err != nil || op.Step != 1 || op.OutProcessID != "F005" || op.InProcessID != in || op.TypeClass != kind {
+				t.Fatal(in, kind, op, err)
+			}
+		}
+	}
+	if _, err := buildSingleOp("F005", "F008", "R"); err == nil {
+		t.Fatal("invalid destination")
+	}
+}
