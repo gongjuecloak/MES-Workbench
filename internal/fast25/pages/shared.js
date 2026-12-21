@@ -10,8 +10,9 @@ const one=(sel,root=document)=>{let a=[...root.querySelectorAll(sel)].filter(vis
 const textOf=e=>(e||document.body).innerText.replace(/\s+/g,' ').trim();
 const assert=(x,s)=>{if(!x)throw Error(s);return x};
 const manual=()=>[...document.querySelectorAll('input[type=radio][value=manual]')].some(e=>e.checked&&visible(e.closest('label'))&&textOf(e.closest('label'))==='手动提交');
-async function waitFor(fn,timeout=5500){
+async function waitFor(fn,timeout=5500,stage=""){
     let t=Date.now();do{let result=fn();if(result)return result;await delay(17)}while(Date.now()-t<timeout);
+    if(stage)throw Error(stage+' · 等待 '+timeout/1000+' 秒超时，请检查 MES 原页');
     throw Error('未取得新的页面回应，已停止。请检查 MES 原页')
 }
 

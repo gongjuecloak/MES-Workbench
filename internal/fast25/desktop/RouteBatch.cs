@@ -91,7 +91,18 @@ internal partial class Desk : Form {
                     EnsureReading();
                 }
                 lane.Previous=payload;
-                return await new MesPage(page.CoreWebView2,config).ReadRouteDataAsync(mode,sn,payload);
+                try{
+                    return await new MesPage(page.CoreWebView2,config).ReadRouteDataAsync(mode,sn,payload);
+                }catch(Exception ex){
+                    if(mode!="workplace"||!(ex is TimeoutException||ex.Message.Contains("超时")||ex.Message.Contains("未确认列表刷新")))throw;
+                }
+                    EnsureReading();
+                    DropLane(lane);
+                    lane.Loading=LoadRouteView(mode,lane);
+                    page=await lane.Loading;
+                    EnsureReading();
+                    lane.Previous=payload;
+                    return await new MesPage(page.CoreWebView2,config).ReadRouteDataAsync(mode,sn,payload);
             }catch{
                 DropLane(lane);
                 throw;
