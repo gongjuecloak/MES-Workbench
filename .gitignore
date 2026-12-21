@@ -13,3 +13,7 @@
 
 /modules/momfaq/web/frontend/node_modules/
 /modules/momfaq/data/
+
+*.pfx
+*.p12
+*.key

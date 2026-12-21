@@ -21,17 +21,14 @@ $flags = "-s -w -H=windowsgui -X 'smom-helper-workbench/internal/cleaner/buildin
 
 Push-Location $project
 try {
-    # Keep the release signing key in the publisher's Windows key container.
-    $params = [Security.Cryptography.CspParameters]::new(24)
-    $params.KeyContainerName = 'SMOMWorkbenchRelease'
-    $params.Flags = [Security.Cryptography.CspProviderFlags]::UseExistingKey
-    $signer = [Security.Cryptography.RSACryptoServiceProvider]::new(2048, $params)
-    $modulus = [Convert]::ToBase64String($signer.ExportParameters($false).Modulus)
-    # The updater in existing installations pins this release public key.
-    $keyHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Convert]::FromBase64String($modulus))).Replace('-', '')
-    if ($keyHash -ne '07DBBE388DE2601C05F265F443AE9FE0E2058BBFF7F0651BA30E1DE7083D17D7') {
-        throw 'Release signing key mismatch. Run the build under the original publisher account.'
-    }
+    . "$project\release-tools.ps1"
+    $cert=Get-ReleaseCertificate
+    $signer=[Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($cert)
+    $modulus=$identity.modulus
+    $env:TEMP=$cache
+    $env:TMP=$cache
+    $localSDK=Join-Path $project '..\.tmp\wb-sdk-flat'
+    if (!$env:WEBVIEW2_SDK -and (Test-Path -LiteralPath $localSDK)) { $env:WEBVIEW2_SDK=(Resolve-Path $localSDK).Path }
     $flags += " -X 'main.updateModulus=$modulus'"
     & (Join-Path $project "internal/fast25/build.ps1") -Test
     go test momfaq/...
@@ -42,21 +39,41 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "测试未通过，已中止构建" }
     go vet ./...
     if ($LASTEXITCODE -ne 0) { throw "静态检查未通过，已中止构建" }
-    go build -buildvcs=false -trimpath -ldflags $flags -o $output .
+    $binary = Join-Path $releaseDir ('.build-' + [guid]::NewGuid().ToString('N') + '.exe')
+    go build -buildvcs=false -trimpath -ldflags $flags -o $binary .
     if ($LASTEXITCODE -ne 0) { throw "构建失败" }
-    $binary = [IO.Path]::Combine($project, $output)
     $stream = [IO.File]::Open($binary, 'Open', 'ReadWrite', 'None')
     try {
         $tag = [Text.Encoding]::ASCII.GetBytes("SMOM:$version")
         $stream.Position = $stream.Length
         $stream.Write($tag, 0, $tag.Length)
         $stream.Position = 0
-        $signature = $signer.SignData($stream, 'SHA256')
+        $signature = $signer.SignData($stream,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
         $stream.Write($signature, 0, $signature.Length)
+    } finally { $stream.Dispose() }
+    $hash=Confirm-ReleasePackage $binary $version
+    $env:SMOM_RELEASE_TEST_FILE=$binary
+    $env:SMOM_RELEASE_TEST_VERSION=$version
+    try {
+        go test -count=1 -run '^TestPublishedBinary$' .
+        if ($LASTEXITCODE) {throw '工作台客户端验签失败'}
     } finally {
-        $stream.Dispose()
+        $env:SMOM_RELEASE_TEST_FILE=$null
+        $env:SMOM_RELEASE_TEST_VERSION=$null
     }
-    Get-FileHash -Algorithm SHA256 -LiteralPath $output
+    if (Test-Path -LiteralPath $output) { [IO.File]::Replace($binary,$output,"$output.previous.$([guid]::NewGuid().ToString('N')).bak") }
+    else { [IO.File]::Move($binary,$output) }
+    $bundle=Join-Path $project "release\发布包-$version"
+    $updates=Join-Path $bundle "更新文件\$version"
+    New-Item -ItemType Directory -Force $updates | Out-Null
+    $launcher=Join-Path $bundle 'MES助手工作台.exe'
+    $package=Join-Path $updates ([IO.Path]::GetFileName($output))
+    foreach($path in @($package,$launcher)){
+        [IO.File]::Copy($output,$path,$true)
+        if ((Confirm-ReleasePackage $path $version) -ne $hash){throw '发布副本不一致'}
+    }
+    Write-Host "构建成功，已通过客户端验签。发布目录 $bundle"
+    Write-Host "SHA256 $hash"
 } finally {
     if ($signer) { $signer.Dispose() }
     Pop-Location
