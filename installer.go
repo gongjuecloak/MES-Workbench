@@ -27,6 +27,7 @@ var updateModulus string
 var errTargetConflict = errors.New("release target differs from verified package")
 
 type updateManager struct {
+	reason                 string
 	mu                     sync.Mutex
 	state, version, staged string
 	gate                   sync.RWMutex
@@ -103,6 +104,7 @@ func (u *updateManager) check() {
 		u.mu.Unlock()
 		return
 	}
+	u.reason = ""
 	u.state = "checking"
 	u.mu.Unlock()
 	if sharedInstance != "" {
@@ -111,6 +113,13 @@ func (u *updateManager) check() {
 			u.mu.Lock()
 			defer u.mu.Unlock()
 			u.version, u.state = version, state
+			if state == "stageFailed" {
+				u.reason = "更新包缺失或验签失败，请在服务管理中心运行更新包体检"
+				recordIssue(u.reason)
+			} else if state == "offline" {
+				u.reason = "无法访问共享更新目录，请检查网络和读取权限"
+				recordIssue(u.reason)
+			}
 		}()
 		return
 	}
@@ -120,6 +129,8 @@ func (u *updateManager) check() {
 		u.mu.Lock()
 		if readErr != nil {
 			u.state = "offline"
+			u.reason = updateReason(readErr)
+			recordIssue(u.reason)
 			u.mu.Unlock()
 			return
 		}
@@ -151,6 +162,8 @@ func (u *updateManager) check() {
 		if err != nil {
 			logx.LogWarn("update stage failed: %v", err)
 			u.state = "stageFailed"
+			u.reason = updateReason(err)
+			recordIssue(u.reason)
 			return
 		}
 		u.staged = staged
@@ -162,7 +175,7 @@ func (u *updateManager) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) {
 		u.mu.Lock()
 		defer u.mu.Unlock()
-		writeJSON(w, 200, map[string]string{"current": buildinfo.Version, "mode": updateMode(), "version": u.version, "state": u.state})
+		writeJSON(w, 200, map[string]string{"current": buildinfo.Version, "mode": updateMode(), "version": u.version, "state": u.state, "reason": u.reason})
 	})
 	mux.HandleFunc("POST /api/update/check", func(w http.ResponseWriter, r *http.Request) {
 		u.check()
@@ -203,6 +216,8 @@ func (u *updateManager) install(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logx.LogWarn("update install failed: %v", err)
 		u.state = "installFailed"
+		u.reason = updateReason(err)
+		recordIssue(u.reason)
 		if errors.Is(err, errTargetConflict) {
 			u.state = "conflict"
 		}

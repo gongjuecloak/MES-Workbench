@@ -117,6 +117,7 @@ async function search(node,back=false){
   if(state!==session)return
   if(!back&&current&&current.ID!==n.ID)historyStack.push(current)
   current=n
+  if(parent!==window)parent.workbenchRememberBOM?.(n.Code)
   $('back').disabled=!historyStack.length
   $('code').value=n.Code
   $('center').textContent=n.Code+'　'+n.Name

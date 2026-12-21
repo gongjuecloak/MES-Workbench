@@ -28,6 +28,7 @@ type serviceRecord struct {
 	Activity            []string
 
 	User, Host, Version string
+	UpdateState         string
 	Started             time.Time
 	Accounts            []string
 }
@@ -42,11 +43,12 @@ type fleetMonitor struct {
 	scanUntil time.Time
 	activity  map[string]string
 
-	auth   *smomauth.Store
-	mu     sync.Mutex
-	recent map[string]time.Time
-	report serviceReport
-	done   chan struct{}
+	updates *updateManager
+	auth    *smomauth.Store
+	mu      sync.Mutex
+	recent  map[string]time.Time
+	report  serviceReport
+	done    chan struct{}
 }
 
 func (f *fleetMonitor) status(w http.ResponseWriter, r *http.Request) {
@@ -100,8 +102,11 @@ func (f *fleetMonitor) status(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, 200, report)
 }
-func startFleet(auth *smomauth.Store) *fleetMonitor {
+func startFleet(auth *smomauth.Store, manager ...*updateManager) *fleetMonitor {
 	f := &fleetMonitor{activity: map[string]string{}, auth: auth, recent: map[string]time.Time{}, done: make(chan struct{})}
+	if len(manager) > 0 {
+		f.updates = manager[0]
+	}
 	go f.run()
 	return f
 }
@@ -143,6 +148,11 @@ func (f *fleetMonitor) run() {
 		f.mu.Unlock()
 		rec.IP = strings.Join(lanIPs(), ", ")
 		rec.Seen = time.Now()
+		if f.updates != nil {
+			f.updates.mu.Lock()
+			rec.UpdateState = f.updates.state
+			f.updates.mu.Unlock()
+		}
 		rec.Jobs = int64(platform.ActiveJobs.Load())
 		var mem runtime.MemStats
 		runtime.ReadMemStats(&mem)
@@ -205,6 +215,14 @@ func (f *fleetMonitor) run() {
 			report.Warning = "当前为本地运行，仅显示本机。"
 		}
 		f.mu.Lock()
+		if sharedInstance != "" {
+			recordIssue(report.Warning)
+		}
+		for _, s := range report.Services {
+			if time.Since(s.Seen) > time.Minute {
+				recordIssue("服务心跳超时")
+			}
+		}
 		f.report = report
 		f.mu.Unlock()
 		select {

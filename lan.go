@@ -91,7 +91,7 @@ func lanAllowed(p string) bool {
 		return false
 	}
 	switch p {
-	case "/api/fleet", "/", "/api/session", "/api/session/login", "/api/session/logout", "/api/task-queue", "/api/update", "/api/platform/version", "/api/platform/changelog", "/cleaner/app.css", "/cleaner/app.js", "/faq/":
+	case "/api/diagnose", "/api/fleet", "/", "/api/session", "/api/session/login", "/api/session/logout", "/api/task-queue", "/api/update", "/api/platform/version", "/api/platform/changelog", "/cleaner/app.css", "/cleaner/app.js", "/faq/":
 		return true
 	}
 	for _, prefix := range []string{"/assets/", "/ipqc/", "/report/", "/transfer/", "/ncr/", "/flow-compare/", "/customer-label/", "/serial-move/", "/material-move/", "/material-trace/", "/mold-link/", "/wip-import/", "/upgrade/", "/route/", "/legacy-transfer/"} {

@@ -27,6 +27,20 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
 #fleetRows,#lanInfo{user-select:text;overflow-wrap:anywhere;margin:16px 0;color:#08695e;white-space:pre-line}
 .svc-row,#lanInfo{padding:14px;background:#f3f8fa;border-radius:10px;margin:10px 0}
 .svc-row small{width:100%;color:#4d667b;font-size:13px}
+#centerView[hidden],#centerView [hidden]{display:none!important}
+.center-sheet{background:white;border:1px solid #d6e3e8;border-radius:14px;padding:22px;min-width:0}
+.center-tools,#diagForm{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0}
+.center-tools input[type=search],#diagForm input,#diagForm select,#diagForm button{font:inherit;padding:10px;border:1px solid #b6cecf;border-radius:8px;max-width:100%}
+#diagForm input{flex:1;min-width:170px}
+#diagForm button{background:#08766e;color:white;cursor:pointer}
+#centerCount{color:#546978;margin-left:auto}
+#centerRows{overflow:auto}
+#centerRows table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+#centerRows th,#centerRows td{padding:12px;border-bottom:1px solid #dae6e8;overflow-wrap:anywhere;min-width:84px}
+#centerRows th{background:#edf5f6;color:#325757}
+#centerRows .issue{background:#fff8ee;color:#903c09}
+.fleet-tools{padding:14px 0;border-top:1px solid #dce6e7;overflow-wrap:anywhere}
+#clientStats{line-height:2;color:#08695e}
 </style><style>
 #fleetView[hidden],#fleetAdmin[hidden],#fleetAlert[hidden]{display:none!important}
 #fleetView .svc-row{border:1px solid #d7e5e6;border-radius:10px;padding:14px;margin:10px 0;line-height:1.8}
@@ -60,6 +74,7 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
       <details class="shell-nav-group" data-group="2" name="workbench-navigation">
         <summary>条码与追溯</summary>
         <div class="nav-items">
+          <button type="button" class="module-link" data-module="diagnose">异常诊断中心</button>
           <button type="button" class="module-link" data-module="barcodeStatus">条码状态查询</button>
           <button type="button" class="module-link" data-module="bomTree">BOM 上下阶查询</button>
           <button type="button" class="module-link" data-module="materialTrace">料号与上阶查询</button>
@@ -102,6 +117,9 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
             <button data-faq-path="/system">系统管理</button>
           </div>
           <button type="button" class="module-link" data-module="tasks" id="queueNav">任务队列 <span id="taskCount"></span></button>
+          <button type="button" class="module-link" data-module="queries">统一查询历史</button>
+          <button type="button" class="module-link" data-module="downloads">统一导出中心</button>
+          <button type="button" class="module-link" data-module="auditCenter">操作审计中心</button>
           <button type="button" class="module-link" data-module="settings">系统配置</button>
           <button type="button" class="module-link" data-module="translations">翻译管理</button>
           <button type="button" class="module-link" data-module="fleet" id="fleetMenu">服务管理中心</button>
@@ -130,17 +148,9 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
         <button id="copyModuleSuccess" class="guide-toggle" type="button" hidden>复制成功条码</button>
         <button id="exportModuleResult" class="guide-toggle" type="button" hidden>导出结果</button>
         <div id="workbench-language" class="workbench-language"></div>
-        <button id="fleetButton" class="head-login" hidden>在线服务</button>
         
 <span id="fleetAlert" hidden style="max-width:35vw;white-space:normal;color:#9a4608"></span>
-<button id="lanButton" class="head-login" hidden>局域网访问</button>
-<dialog id="lanPanel" class="service-dialog" aria-labelledby="lanTitle">
-<div class="service-head"><h2 id="lanTitle">局域网访问</h2><button id="lanClose">关闭</button></div>
-<p>启动时默认开启，可停止分享后切换地址。请仅在可信内网使用。HTTP 明文传输登录和业务数据，退出工作台后停止分享。</p>
-<label>主机地址 <select id="lanIP"></select></label>
-<div id="lanInfo" aria-live="polite"></div>
-<div class="service-actions"><button id="lanOn">开启分享</button><button id="lanOff">停止分享</button></div>
-</dialog>
+
 <button id="desktopShortcut" class="head-login" type="button" hidden>创建桌面快捷方式</button>
         <button id="taskPill" class="task-pill" type="button" hidden><i></i><span></span></button>
         <span id="headStatus" class="status-pill"><i></i><span>SMOM 未登录</span></span>
@@ -213,12 +223,41 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
 </div>
 <h3>虚拟 IP 与在线节点</h3>
 <pre id="meshPeers" style="overflow:auto;background:#f2f7fa;padding:16px;border-radius:8px;user-select:text"></pre>
-<p>启动时自动连接，优先使用 _data/EasyTier/network.toml。使用共享配置时，导入会更新其他电脑下次连接使用的配置。连接后可通过右上角「局域网访问」选择虚拟网卡地址开启分享。退出工作台会断开由本机工作台启动的连接。</p>
+<p>启动时自动连接，优先使用 _data/EasyTier/network.toml。使用共享配置时，导入会更新其他电脑下次连接使用的配置。连接后可通过「服务管理中心」中的「局域网访问」选择虚拟网卡地址开启分享。退出工作台会断开由本机工作台启动的连接。</p>
 </section></main>
+<main id="centerView" class="dashboard" hidden>
+<section class="center-sheet">
+<div class="service-head"><h2 id="centerTitle"></h2><div class="service-actions">
+<button class="head-login" id="centerReload">刷新</button>
+<button class="head-login" id="clearHistory">清空历史</button>
+<button class="head-login" id="centerExport">导出筛选结果</button></div></div>
+<form id="diagForm"><select aria-label="诊断类型" id="diagType"><option value="serial">系统条码</option><option value="order">工单号</option></select>
+<input id="diagCode" placeholder="输入单个条码或工单号" maxlength="160" autocomplete="off" required><button>开始诊断</button></form>
+<div class="center-tools"><input type="search" id="centerFilter" placeholder="搜索当前结果">
+<label id="problemLabel"><input id="onlyProblems" type="checkbox"> 仅看异常或待核查</label><span id="centerCount" role="status"></span></div>
+<div id="centerRows"></div></section></main>
 <main id="fleetView" class="dashboard" hidden>
 <section style="background:white;border:1px solid #d6e3e8;border-radius:14px;padding:22px">
-<div class="service-head"><h2>服务管理中心</h2><button class="head-login" id="fleetRefresh">刷新</button></div>
+<div class="service-head"><h2>服务总览</h2>
+<div class="service-actions">
+<button type="button" id="lanButton" class="head-login" aria-haspopup="dialog" aria-controls="lanPanel" hidden>局域网访问</button>
+<button class="head-login" id="fleetRefresh">刷新</button>
+</div></div>
+<dialog id="lanPanel" class="service-dialog" aria-labelledby="lanTitle">
+<div class="service-head"><h2 id="lanTitle">局域网访问</h2><button id="lanClose">关闭</button></div>
+<p>启动时默认开启，可停止分享后切换地址。请仅在可信内网使用。HTTP 明文传输登录和业务数据，退出工作台后停止分享。</p>
+<label>主机地址 <select id="lanIP"></select></label>
+<div id="lanInfo" aria-live="polite"></div>
+<div class="service-actions"><button id="lanOn">开启分享</button><button id="lanOff">停止分享</button></div>
+</dialog>
 <p id="fleetScope"></p>
+<details class="fleet-tools"><summary>更新包体检与失败诊断</summary>
+<p>按版本检查最近三份共享包的文件、版本标记、签名和 SHA-256。不会安装更新。</p>
+<button class="head-login" id="packagesCheck">运行体检</button><div id="packagesRows" role="status"></div></details>
+<details class="fleet-tools"><summary>服务异常记录</summary>
+<p>本次服务启动以来最近 100 条异常，五分钟内相同异常合并。</p>
+<button class="head-login" id="issuesCheck">读取记录</button><div id="issuesRows" role="status"></div></details>
+<h3>客户端更新统计</h3><p id="clientStats"></p><h3>在线服务</h3>
 <div id="fleetStats" style="display:flex;gap:10px;flex-wrap:wrap"></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;margin:18px 0">
 <input id="fleetSearch" placeholder="搜索电脑、账号、IP、版本" style="padding:10px;min-width:240px;border:1px solid #bdd1db;border-radius:8px">
@@ -270,12 +309,17 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
 </div>
 
 <script src="/assets/operation-guides.js"></script>
+<script src="/assets/centers.js"></script>
 <script src="/assets/result-export.js"></script>
 <script src="/assets/queues.js"></script>
 <script>
 /* 模块元数据是导航、首页列表、面包屑的唯一来源，新增模块只改这里。 */
 const modules={
   home:{title:'工作台总览',subtitle:'统一访问生产辅助工具与运行状态',crumb:'WORKBENCH / OVERVIEW'},
+  diagnose:{title:'异常诊断中心',subtitle:'检查条码归属、工单料号、下达状态和工序任务',desc:'输入单个条码或工单号，查看异常与建议',tag:'只读',crumb:'WORKBENCH / DIAGNOSIS',auth:true,biz:true},
+  queries:{title:'统一查询历史',subtitle:'此浏览器当前账号最近 200 条查询，支持诊断、BOM 和料号追溯等助手',crumb:'WORKBENCH / HISTORY',auth:true},
+  downloads:{title:'统一导出中心',subtitle:'此浏览器当前账号最近 30 份统一 CSV 导出副本，不含审计和助手独立下载',crumb:'WORKBENCH / EXPORTS',auth:true},
+  auditCenter:{title:'操作审计中心',subtitle:'本机管理员可查共享审计文件最近 500 条记录，包含跨账号操作',crumb:'WORKBENCH / AUDIT',auth:true},
   tasks:{title:'任务队列',subtitle:'查看各助手批次，返回原助手核对与确认',crumb:'WORKBENCH / QUEUE',auth:true},
   moldLink:{title:'模具关联产品',subtitle:'选择模具，批量关联产品料号',desc:'按料号建立模具关联并回查结果',tag:'SMOM API',crumb:'WORKBENCH / MOLD / PRODUCT',url:'/mold-link/',auth:true,biz:true},
   upgrade:{title:'上阶工单',subtitle:'按条码或料号创建、下达并核验上阶工单',desc:'解析上阶 BOM，合并创建工单并核验工序任务',tag:'SMOM API',crumb:'WORKBENCH / PRODUCTION / UPGRADE',url:'/upgrade/',auth:true,biz:true},
@@ -302,7 +346,7 @@ const modules={
   faq:{title:'FAQ 知识库',subtitle:'管理多语言问答、附件和历史版本',crumb:'WORKBENCH / PLATFORM / FAQ',url:'/faq/',auth:true},
   settings:{title:'系统配置',subtitle:'统一管理共享环境、数据库连接、运行参数和安全边界',crumb:'WORKBENCH / PLATFORM / SETTINGS',cleanerView:'settings',auth:true},
   mesh:{title:'易组网',subtitle:'管理本机 EasyTier 连接和在线节点',crumb:'WORKBENCH / PLATFORM / EASYTIER',auth:true},
-  fleet:{title:'服务管理中心',subtitle:'查看在线主机、访问账号和队列进度',crumb:'WORKBENCH / PLATFORM / SERVICES',auth:true},
+  fleet:{title:'服务管理中心',subtitle:'管理局域网访问，查看在线主机、访问账号和队列进度',crumb:'WORKBENCH / PLATFORM / SERVICES',auth:true},
  historyNotes:{title:'更新日志',subtitle:'查看各版本的新增功能和修复内容',crumb:'WORKBENCH / PLATFORM / HISTORY',auth:true},
   updates:{title:'在线更新',subtitle:'检查新版本并管理工作台重启',crumb:'WORKBENCH / PLATFORM / UPDATES',auth:true},
   translations:{title:'翻译管理',subtitle:'查找词条、调整译文和管理语言配置',crumb:'WORKBENCH / PLATFORM / TRANSLATIONS',url:'/assets/translation-management.html',auth:true},
@@ -361,10 +405,11 @@ function applyTargetPolicy(){
 
 /* ---------- 会话状态 ---------- */
 function setSession(next){
+  if(!next?.authenticated||next?.account!==session?.account||next?.tenantId!==session?.tenantId)centers.reset();
   session=next||{authenticated:false};
   const on=!!session.authenticated;
   window.workQueues?.sessionChanged(session);
-  $('fleetButton').hidden=$('desktopShortcut').hidden=$('lanButton').hidden=!on||location.port==='18880';
+  $('desktopShortcut').hidden=$('lanButton').hidden=!on||location.port==='18880';
   const label=on?(session.tenantId==='11'?'SMOM 测试库':'SMOM 正式库'):'SMOM 未登录';
   $('sideDot').classList.toggle('ok',on);
   $('sideState').textContent=label;
@@ -411,13 +456,14 @@ function trapFocus(event){
 }
 
 /* ---------- 模块切换 ---------- */
+window.workbenchRememberBOM=code=>centers.remember('bomTree',code);
 function moduleFrame(name){
   if(frames.has(name))return frames.get(name);
   const item=modules[name],frame=document.createElement('iframe');
   frame.className='module-frame';frame.title=item.title;frame.hidden=true;
   frame.dataset.module=name;
   if(name==='faq')frame.allow='clipboard-write *';
-  frame.addEventListener('load',()=>{frame.dataset.loaded='1';window.workQueues?.attach(name,frame);if(current===name)loading.classList.remove('show')});
+  frame.addEventListener('load',()=>{frame.dataset.loaded='1';if(name!=='faq')centers.attach(name,frame);window.workQueues?.attach(name,frame);if(current===name)loading.classList.remove('show')});
   frame.src=item.url;
   frames.set(name,frame);frameHost.appendChild(frame);
   return frame;
@@ -430,8 +476,8 @@ function setModuleChrome(name,updateHash=true){
   if(current!==name)setGuideOpen(false);
   current=name;
   $('openFAQ').hidden=name!=='faq';
-  $('exportModuleResult').hidden=!item.biz||name==='mesconv';
-  $('copyModuleSuccess').hidden=!item.biz||name==='mesconv'||name==='glueCompare';
+  $('exportModuleResult').hidden=!item.biz||name==='mesconv'||name==='diagnose';
+  $('copyModuleSuccess').hidden=!item.biz||name==='mesconv'||name==='glueCompare'||name==='diagnose';
   $('copyModuleSuccess').textContent=({barcodeStatus:'复制实测通过',moldLink:'复制成功料号',route:'复制成功工单号',routeChange:'复制成功工单号',prefixSeq:'复制成功前缀',customerLabel:'复制成功厂内码'})[name]||'复制成功条码';
   renderGuide(name);
   document.querySelectorAll('.module-link').forEach(link=>{
@@ -482,7 +528,8 @@ function selectModule(name,updateHash=true){
   $('updatesView').hidden=name!=='updates';
   $('historyView').hidden=name!=='historyNotes';
  $('fleetView').hidden=name!=='fleet'
- if(name!=='fleet'){fleetData={};$('fleetRows').replaceChildren();$('fleetStats').replaceChildren();$('fleetAdmin').hidden=true}
+ if(name!=='fleet'){$('clientStats').replaceChildren();fleetData={};$('fleetRows').replaceChildren();$('fleetStats').replaceChildren();$('fleetAdmin').hidden=true}
+ centers.open(name);
  if(name==='fleet'){
  if(typeof hideFrames==='function')hideFrames()
  document.querySelectorAll('main').forEach(el=>{if(el.id!=='fleetView'&&el.parentElement===$('fleetView').parentElement)el.hidden=true})
@@ -490,6 +537,7 @@ function selectModule(name,updateHash=true){
   $('meshView').hidden=name!=='mesh';
   if(name==='mesh'){hideFrames();cleanerView.hidden=dashboard.hidden=true;meshAction('status');return}
   window.workQueues?.page(name)
+  if(centers.has(name)){dashboard.hidden=cleanerView.hidden=true;return}
   if(name==='tasks'){hideFrames();cleanerView.hidden=dashboard.hidden=true;return}
   if(name==='historyNotes'){hideFrames();cleanerView.hidden=dashboard.hidden=true;window.loadHistoryNotes();return}
   if(name==='updates'){
@@ -804,6 +852,7 @@ function paintFleet(){
  const stale=x=>Date.now()-Date.parse(x.Seen)>60000
  const pending=x=>String(x.Version).localeCompare(target,'en',{numeric:true})<0
  const busy=x=>x.Jobs>0||x.Activity?.some(v=>v.includes(' · '))
+ centers.fleet(rows,stale,pending)
  const groups={'在线主机':x=>!stale(x),'执行中':x=>!stale(x)&&busy(x),'空闲':x=>!stale(x)&&!busy(x),'待更新':x=>!stale(x)&&pending(x),'心跳异常':stale}
  $('fleetAdmin').hidden=!data.Admin
  $('fleetScope').textContent=(data.Admin?'管理员 · 全部服务':'当前账号 · 本机服务')+'   '+(target?'目标版本 v'+target:'')+'   '+(data.Warning||'')+'   '+new Date().toLocaleTimeString()
@@ -824,7 +873,7 @@ function paintFleet(){
  if(fleetFilter&&!groups[fleetFilter](x)||!JSON.stringify(x).toLowerCase().includes(q))continue
  const card=document.createElement('details');card.className='svc-row';card.style.display='block'
  const head=document.createElement('summary');head.style.cursor='pointer'
- head.textContent=[x.Host,x.User,'v'+x.Version,stale(x)?'心跳异常':busy(x)?'执行中':'空闲',pending(x)?'待更新':'',x.IP,(x.Accounts||[]).join('、')].filter(Boolean).join('   ·   ')
+ head.textContent=[x.Host,x.User,'v'+x.Version,centers.uptime(x),({ready:'可安装',checking:'检查更新中',downloading:'下载中',stageFailed:'验签或下载失败',installFailed:'安装失败',conflict:'文件冲突',offline:'更新目录离线',installing:'安装中'})[x.UpdateState]||'',stale(x)?'心跳异常':busy(x)?'执行中':'空闲',pending(x)?'待更新':'',x.IP,(x.Accounts||[]).join('、')].filter(Boolean).join('   ·   ')
  card.open=Array.from(window.openFleetIDs||[]).includes(x.ID)
  card.ontoggle=()=>{if(!card.isConnected)return;window.openFleetIDs??=new Set();if(card.open)window.openFleetIDs.add(x.ID);else window.openFleetIDs.delete(x.ID)}
  const info=document.createElement('div')
@@ -841,9 +890,9 @@ async function refreshFleet(){
  const task=window.fleetTask?.()||(typeof modules!=="undefined"&&typeof current!=="undefined"&&modules[current]?.title)||''
  const d=await api('/api/fleet?detail='+(detail?'1':'0')+'&task='+encodeURIComponent(task))
  fleetNotice=d.Notice||{}
- $('fleetButton').textContent=d.New?'新版 v'+d.New+' 可用':'在线服务'
+ $('fleetUpgrade').textContent=d.New?'更新至 v'+d.New:'本机在线更新'
  if(detail&&!$('fleetView').hidden){fleetData=d;paintFleet()}
- }catch{fleetData={};$('fleetAdmin').hidden=true;$('fleetRows').replaceChildren();$('fleetStats').replaceChildren();$('fleetScope').textContent='刷新失败，请检查登录状态'}
+ }catch{$('clientStats').replaceChildren();fleetData={};$('fleetAdmin').hidden=true;$('fleetRows').replaceChildren();$('fleetStats').replaceChildren();$('fleetScope').textContent='刷新失败，请检查登录状态'}
  finally{checkingFleet=false}
 }
 setInterval(()=>{
@@ -860,7 +909,7 @@ async function publishFleet(clear){
 $('fleetSend').onclick=()=>publishFleet(false)
 $('fleetClear').onclick=()=>publishFleet(true)
 $('fleetMenu').hidden=location.port==='18880'
-$('fleetButton').onclick=()=>selectModule('fleet')
+
 $('fleetUpgrade').onclick=()=>selectModule('updates')
 $('fleetRefresh').onclick=refreshFleet
 $('fleetSearch').oninput=paintFleet
@@ -870,7 +919,7 @@ $('lanClose').onclick=()=>$('lanPanel').close()
 $('lanOn').onclick=()=>lanControl('start')
 $('lanOff').onclick=()=>lanControl('stop')
 if(location.port==='18880'){
- for(const key of ['settings','updates','logs','cleaner','prefixSeq','molding','mesconv','routeChange']){
+ for(const key of ['auditCenter','settings','updates','logs','cleaner','prefixSeq','molding','mesconv','routeChange']){
  document.querySelector('.module-link[data-module="'+key+'"]')?.setAttribute('hidden','')
  if(modules[key])modules[key].biz=false
  }
@@ -914,7 +963,7 @@ async function refreshUpdate(){
     $('installedVersion').textContent='v'+info.current;
     $('availableLine').hidden=!info.version;
     $('availableVersion').textContent='v'+info.version;
-    $('updateState').textContent=updateMessages[info.state]||'';
+    $('updateState').textContent=info.reason||updateMessages[info.state]||'';
     $('updateProgress').hidden=!busy;
     $('installUpdate').hidden=info.state!=='ready';
     $('installUpdate').dataset.version=info.version;

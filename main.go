@@ -40,11 +40,12 @@ import (
 	"smom-helper-workbench/internal/wipentry"
 )
 
-//go:embed web/index.html web/theme.css web/tokens.css web/shell.css web/localization.js web/loading.js web/operation-guides.js web/result-export.js web/queues.js web/translations.json web/translation-management.html web/translation-management.js CHANGELOG.md
+//go:embed web/index.html web/centers.js web/theme.css web/tokens.css web/shell.css web/localization.js web/loading.js web/operation-guides.js web/result-export.js web/queues.js web/translations.json web/translation-management.html web/translation-management.js CHANGELOG.md
 var webFiles embed.FS
 
 // staticAssets 是外壳用到的静态资源白名单，路径固定，不接受任意文件名。
 var staticAssets = map[string]string{
+	"centers.js":                  "web/centers.js",
 	"tokens.css":                  "web/tokens.css",
 	"theme.css":                   "web/theme.css",
 	"shell.css":                   "web/shell.css",
@@ -118,6 +119,8 @@ func main() {
 		}
 	}()
 	auth.Register(mux)
+	registerCenters(mux, auth)
+	mux.Handle("POST /api/diagnose", auth.Require(http.HandlerFunc(upgradeRunner.Diagnose)))
 	platform.Register(mux)
 	legacyTransfer.RegisterPlatform(mux)
 	mux.Handle("/api/task-queue", auth.Require(queueStore(auth)))
@@ -140,7 +143,7 @@ func main() {
 	mux.Handle("/flow-compare/", http.StripPrefix("/flow-compare", auth.Require(flowcompare.Handler(auth, appLog, client))))
 	mux.Handle("/cleaner/", http.StripPrefix("/cleaner", cleanerhttp.Handler(os.Getenv("MES_DSN"), auth, client)))
 
-	fleet := startFleet(auth)
+	fleet := startFleet(auth, updates)
 	defer close(fleet.done)
 	mux.HandleFunc("GET /api/fleet", fleet.status)
 	mux.HandleFunc("POST /api/fleet/notice", fleet.publish)
