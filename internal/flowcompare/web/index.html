@@ -52,6 +52,11 @@ body{background:var(--fc-bg);color:var(--fc-ink)}
     <section class="comparison-panel" aria-labelledby="comparisonTitle">
       <header class="panel-heading"><h3 id="comparisonTitle">关键位置对比</h3><span>先看结论，再查看两套系统的完整记录</span></header>
       <div id="comparisons" class="compare-strip"></div>
+      <section id="routeForecast" hidden>
+        <header class="panel-heading"><h3>工艺路线预测</h3><span>按直接上阶 BOM 的路线顺序取首道工序，仅供参考</span></header>
+        <div id="routePrediction" role="status" style="padding:12px 14px;font-weight:600;color:#08695e"></div>
+        <div id="routeBranches"></div>
+      </section>
     </section>
     <nav class="detail-tabs" aria-label="流程卡数据来源" role="tablist">
       <button id="tabSmom" class="detail-tab" type="button" role="tab" aria-selected="true" aria-controls="sourceSmom" data-source-tab="smom">SMOM 详情</button>
@@ -67,7 +72,7 @@ body{background:var(--fc-bg);color:var(--fc-ink)}
 const $=id=>document.getElementById(id),esc=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cell=value=>esc(value||'—');
 function formatTime(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?esc(value):date.toLocaleString('zh-CN',{hour12:false})}
-function facts(items){return '<dl class="facts">'+items.map(([k,v])=>`<div class="fact"><dt>${esc(k)}</dt><dd title="${cell(v)}">${cell(v)}</dd></div>`).join('')+'</dl>'}
+function facts(items){return '<dl class="facts">'+items.map(([k,v])=>`<div class="fact"><dt>${esc(k)}</dt><dd ${k==='下一工序'?'id="predictedNext"':''} title="${cell(v)}">${cell(v)}</dd></div>`).join('')+'</dl>'}
 function table(headers,rows){if(!rows.length)return '<div class="empty">没有记录</div>';return `<div class="table-wrap"><table class="table"><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function comparisonState(state){return state==='same'?'基本一致':state==='different'?'需要核对':state==='unavailable'?'来源异常':'并列参考'}
 function renderComparisons(items){if(!items.length){$('comparisons').innerHTML='<div class="empty">没有可对比的字段</div>';return}$('comparisons').innerHTML=`<table class="comparison-table"><thead><tr><th>对比项</th><th>SMOM</th><th>旧流程卡</th><th>结论</th></tr></thead><tbody>${items.map(x=>`<tr class="${esc(x.state)}"><td>${esc(x.field)}</td><td>${esc(x.smom)}</td><td>${esc(x.old)}</td><td class="verdict">${comparisonState(x.state)}<span class="hint">${esc(x.hint)}</span></td></tr>`).join('')}</tbody></table>`}
@@ -81,11 +86,40 @@ function positionWarning(d){
   if(d.currentReported||d.nextReported)return '<div class="record-warning" role="status">追溯履历中有同工单已报工的工序。</div>';
   return '';
 }
-function renderSMOM(d){if(!d.ok){$('smom').innerHTML=`<div class="source-error">${esc(d.error||'查询失败')}</div>`;return}const flows=d.flowRecords||[],production=d.productionHistory||[];$('smom').innerHTML=positionWarning(d)+facts([['产品',`${d.productCode||''} ${d.productName||''}`.trim()],['追溯位置',reportedPosition(d.currentProcess,d.currentReported)],['当前工位',d.currentWorkstation],['实际下一工序',d.nextProcess?(d.nextProcess+(d.nextProcessSource?' · '+d.nextProcessSource:'')):'待确认'],['工单',d.workOrder],['物料',d.materialCode],['产品 / 质量状态',`${d.productStatus||'—'} / ${d.qualityStatus||'—'}`],['模具 / 设备',`${d.mold||'—'} / ${d.equipment||'—'}`],['工艺路线',d.routeName],['过站 / 检验 / 返工',`${d.flowTotal||flows.length} / ${d.inspectionTotal||0} / ${d.reworkCount||0}`]])+`<details class="record-section" open><summary><span>过站记录</span><span>${d.flowTotal||flows.length} 笔</span></summary><div class="section-content">${d.flowError?`<div class="record-warning">过站记录加载不完整：${esc(d.flowError)}</div>`:table(['时间','类型','工序','工单','操作人','质量','车间'],flows.map(x=>`<tr><td>${formatTime(x.operationTime)}</td><td>${cell(x.flowTypeName||x.flowType)}</td><td>${cell(x.process)}</td><td>${cell(x.workOrder)}</td><td>${cell(x.operator)}</td><td>${cell(x.qualityStatus)}</td><td>${cell(x.workshop)}</td></tr>`))}</div></details><details class="record-section" open><summary><span>检验任务与项目记录</span><span>${d.inspectionTotal||0} 笔</span></summary><div class="section-content">${renderInspections(d)}</div></details><details class="record-section"><summary><span>生产报工履历</span><span>${production.length} 道</span></summary><div class="section-content">${table(['#','工序','工单','报工时间','操作人','设备','状态'],production.map(x=>`<tr><td>${cell(x.seq)}</td><td>${cell(x.process)}</td><td>${cell(x.workOrder)}</td><td>${formatTime(x.reportTime)}</td><td>${cell(x.operator)}</td><td>${cell(x.equipment)}</td><td>${cell(x.quality||x.status)}</td></tr>`))}</div></details>`}
+function renderSMOM(d){if(!d.ok){$('smom').innerHTML=`<div class="source-error">${esc(d.error||'查询失败')}</div>`;return}const flows=d.flowRecords||[],production=d.productionHistory||[];$('smom').innerHTML=positionWarning(d)+facts([['产品',`${d.productCode||''} ${d.productName||''}`.trim()],['追溯位置',reportedPosition(d.currentProcess,d.currentReported)],['当前工位',d.currentWorkstation],[d.nextProcess?'实际下一工序':'下一工序',d.nextProcess?(d.nextProcess+(d.nextProcessSource?' · '+d.nextProcessSource:'')):'待确认'],['工单',d.workOrder],['物料',d.materialCode],['产品 / 质量状态',`${d.productStatus||'—'} / ${d.qualityStatus||'—'}`],['模具 / 设备',`${d.mold||'—'} / ${d.equipment||'—'}`],['工艺路线',d.routeName],['过站 / 检验 / 返工',`${d.flowTotal||flows.length} / ${d.inspectionTotal||0} / ${d.reworkCount||0}`]])+`<details class="record-section" open><summary><span>过站记录</span><span>${d.flowTotal||flows.length} 笔</span></summary><div class="section-content">${d.flowError?`<div class="record-warning">过站记录加载不完整：${esc(d.flowError)}</div>`:table(['时间','类型','工序','工单','操作人','质量','车间'],flows.map(x=>`<tr><td>${formatTime(x.operationTime)}</td><td>${cell(x.flowTypeName||x.flowType)}</td><td>${cell(x.process)}</td><td>${cell(x.workOrder)}</td><td>${cell(x.operator)}</td><td>${cell(x.qualityStatus)}</td><td>${cell(x.workshop)}</td></tr>`))}</div></details><details class="record-section" open><summary><span>检验任务与项目记录</span><span>${d.inspectionTotal||0} 笔</span></summary><div class="section-content">${renderInspections(d)}</div></details><details class="record-section"><summary><span>生产报工履历</span><span>${production.length} 道</span></summary><div class="section-content">${table(['#','工序','工单','报工时间','操作人','设备','状态'],production.map(x=>`<tr><td>${cell(x.seq)}</td><td>${cell(x.process)}</td><td>${cell(x.workOrder)}</td><td>${formatTime(x.reportTime)}</td><td>${cell(x.operator)}</td><td>${cell(x.equipment)}</td><td>${cell(x.quality||x.status)}</td></tr>`))}</div></details>`}
 function renderLegacy(d){if(!d.ok){$('legacy').innerHTML=`<div class="source-error">${esc(d.error||'查询失败')}</div>`;return}$('legacy').innerHTML=facts([['所在工段',d.currentProcess],['状态',d.status],['起始位置',d.startProcess],['移转记录',(d.transfers||[]).length+' 笔'],['品检记录',(d.inspections||[]).length+' 笔']])+`<details class="record-section" open><summary><span>移转履历</span><span>${(d.transfers||[]).length} 笔</span></summary><div class="section-content">${table(['转出工段','接收工段','已接收','转出时间','接收时间'],(d.transfers||[]).map(x=>`<tr><td>${cell(x.from)}</td><td>${cell(x.to)}</td><td>${cell(x.received)}</td><td>${cell(x.outTime)}</td><td>${cell(x.receiveTime)}</td></tr>`))}</div></details><details class="record-section" open><summary><span>品检记录</span><span>${(d.inspections||[]).length} 笔</span></summary><div class="section-content">${table(['检验工段','结果','特采原因','检验时间'],(d.inspections||[]).map(x=>`<tr><td>${cell(x.process)}</td><td>${cell(x.result)}</td><td>${cell(x.reason)}</td><td>${cell(x.time)}</td></tr>`))}</div></details>`+((d.messages||[]).length?`<div class="messages">${d.messages.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')}
 let comparedCodes=[];
 window.workbenchSuccessCodes=()=>comparedCodes;
-$('searchForm').onsubmit=async event=>{event.preventDefault();const code=$('code').value.trim();if(!code){$('message').className='message error';$('message').textContent='请先输入条码或流程卡号';$('code').focus();return}comparedCodes=[];const button=$('searchButton');button.disabled=true;$('message').className='message';$('message').textContent='正在同时查询两套流程卡…';try{const response=await fetch('api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const data=await response.json();if(!response.ok)throw Error(data.error||'查询失败');$('resultTitle').textContent=data.code;$('queryTime').textContent='查询于 '+formatTime(data.queriedAt);window.queueComparison=data;renderComparisons(data.comparisons||[]);if(data.smom?.ok&&data.legacy?.ok)comparedCodes=[data.code];renderSMOM(data.smom||{});renderLegacy(data.legacy||{});selectSource('smom');$('result').hidden=false;const available=(data.smom?.ok?1:0)+(data.legacy?.ok?1:0);$('message').textContent=available===2?'查询完成：两套流程卡均已返回。':`查询完成：${available} 个来源可用，请查看异常提示。`}catch(error){$('message').className='message error';$('message').textContent=error.message}finally{button.disabled=false;$('code').select()}};
+let forecastRequest
+async function loadForecast(d){
+ const panel=$('routeForecast'),body=$('routeBranches'),title=$('routePrediction')
+ const code=(d.materialCode||d.productCode||'').trim()
+ panel.hidden=!d.ok
+ body.replaceChildren()
+ if(!d.ok)return
+ title.textContent=code?'正在查询 '+code+' 的上阶 BOM…':'缺少料号，无法预测'
+ if(!code)return
+ const ctl=forecastRequest=new AbortController()
+ try{
+  const res=await fetch('api/forecast',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),signal:ctl.signal})
+  const data=await res.json()
+  if(ctl.signal.aborted)return
+  if(!res.ok)throw Error(data.error||'查询失败')
+  const rows=data.Branches||[],warnings=data.Warnings||[]
+  const names=[...new Set(rows.map(r=>r.Process).filter(Boolean))]
+  const partial=warnings.length||rows.some(r=>r.Problem)
+  let summary=!rows.length&&!partial?'未查到直接上阶 BOM':!names.length?'首道工序待核实':names.join(' / ')+(names.length>1?'（多条候选，请核对上阶）':'')
+  if(partial)summary+=' · 部分分支未确认'
+  title.textContent=(d.nextProcess?'当前下一工序：'+d.nextProcess+'　｜　上阶首工序：':'预测下一工序：')+summary
+  if(rows.length)body.innerHTML=table(['当前料号','上阶料号','上阶名称','BOM / 版本','工艺路线','预测首工序'],rows.map(r=>'<tr>'+[code,r.Parent,r.Name,r.BOM,r.Route,r.Process||r.Problem].map(x=>'<td>'+cell(x)+'</td>').join('')+'</tr>'))
+  for(const message of warnings){const p=document.createElement('p');p.className='record-warning';p.textContent=message;body.append(p)}
+  if(!d.nextProcess&&names.length){
+   const target=$('predictedNext')
+   if(target)target.textContent=summary+' · 上阶 BOM 预测'
+  }
+ }catch(e){if(!ctl.signal.aborted)title.textContent='预测未完成：'+e.message}
+}
+$('searchForm').onsubmit=async event=>{event.preventDefault();const code=$('code').value.trim();if(!code){$('message').className='message error';$('message').textContent='请先输入条码或流程卡号';$('code').focus();return}forecastRequest?.abort();$('routeForecast').hidden=true;comparedCodes=[];const button=$('searchButton');button.disabled=true;$('message').className='message';$('message').textContent='正在同时查询两套流程卡…';try{const response=await fetch('api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const data=await response.json();if(!response.ok)throw Error(data.error||'查询失败');$('resultTitle').textContent=data.code;$('queryTime').textContent='查询于 '+formatTime(data.queriedAt);window.queueComparison=data;renderComparisons(data.comparisons||[]);if(data.smom?.ok&&data.legacy?.ok)comparedCodes=[data.code];renderSMOM(data.smom||{});loadForecast(data.smom||{});renderLegacy(data.legacy||{});selectSource('smom');$('result').hidden=false;const available=(data.smom?.ok?1:0)+(data.legacy?.ok?1:0);$('message').textContent=available===2?'查询完成：两套流程卡均已返回。':`查询完成：${available} 个来源可用，请查看异常提示。`}catch(error){$('message').className='message error';$('message').textContent=error.message}finally{button.disabled=false;$('code').select()}};
 window.queueRun=async()=>{
  window.queueComparison=null
  await $('searchForm').onsubmit({preventDefault(){}})
