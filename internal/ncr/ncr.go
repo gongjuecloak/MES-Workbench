@@ -195,6 +195,7 @@ func Handler(auth *smomauth.Store, client *http.Client, dataDir string) http.Han
 	mux.HandleFunc("POST /api/query", s.query)
 	mux.Handle("POST /api/query/export25", auth.RequireVerified(http.HandlerFunc(export25)))
 	desktop := newDesktop25(auth, dataDir)
+	desktop.reader = s
 	mux.Handle("POST /api/query/probe-policy", auth.RequireVerified(http.HandlerFunc(desktop.policy)))
 	mux.Handle("POST /api/query/fast25", auth.RequireVerified(desktop))
 	mux.HandleFunc("POST /api/preview", s.preview)

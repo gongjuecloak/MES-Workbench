@@ -1,10 +1,12 @@
 package ncr
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"smom-helper-workbench/internal/fast25"
 	"smom-helper-workbench/internal/smomauth"
 	"strings"
@@ -13,6 +15,7 @@ import (
 )
 
 type desktop25 struct {
+	reader     *server
 	policyFile string
 	assigned   probeGrant
 	auth       *smomauth.Store
@@ -91,6 +94,9 @@ func (d *desktop25) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := fast25.Run(ctx, opts, func(line []byte) error {
+		if !req.Probe && d.reader != nil {
+			line = d.recoverRoute(ctx, line)
+		}
 		var event struct {
 			Done  bool
 			Fatal string
@@ -122,4 +128,80 @@ func (d *desktop25) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	d.owner = owner
 	d.batch = next
 	d.until = time.Now().Add(30 * time.Minute)
+}
+
+// A missing selection grid must not turn a confirmed receipt into a failed scan.
+// Recheck the same serial with the signed-in read-only trace service. Never issue
+// a probe ticket from this path or change the desktop scan selection.
+func (d *desktop25) recoverRoute(ctx context.Context, line []byte) []byte {
+	if !strings.Contains(string(line), "parents ·") {
+		return line
+	}
+	var r map[string]any
+	if json.Unmarshal(line, &r) != nil || r["completed"] != true || r["status"] != "readOnly" ||
+		r["error"] != "" || r["canMeasure"] == true || r["source"] != "反查待核实" {
+		return line
+	}
+	msg, _ := r["message"].(string)
+	if !strings.HasPrefix(msg, "parents ·") || !(strings.Contains(msg, "超时") || strings.Contains(msg, "列表刷新")) {
+		return line
+	}
+	sn, _ := r["barcode"].(string)
+	if !fastCode.MatchString(sn) {
+		return line
+	}
+	c, cancel := context.WithTimeout(ctx, 22*time.Second)
+	defer cancel()
+	row := d.reader.lookupBarcode(c, session(c).Token, sn, true, false)
+	if row.Error != "" || row.MaterialCode == "" || row.MaterialCode != r["materialCode"] ||
+		row.WorkOrder == "" || row.WorkOrder != r["workOrder"] || fast25.Name(row.Process) != fast25.Name(fmt.Sprint(r["process"])) {
+		return line
+	}
+	if row.Completion == "已过站" && row.source25 == "当前路线" && row.NextProcess == "" && row.NextReason == "" {
+		materials, err := d.reader.list25(c, session(c).Token, "/mdm/material/page?"+url.Values{"pageNo": {"1"}, "pageSize": {"50"}, "materialCode": {row.MaterialCode}}.Encode())
+		var ids []string
+		for _, m := range materials {
+			if stringValue(m, "materialCode", "code") == row.MaterialCode && intValue(m, "id") > 0 {
+				ids = append(ids, stringValue(m, "id"))
+			}
+		}
+		if err == nil && len(ids) == 1 {
+			node := d.reader.parent25(c, session(c).Token, obj25{"materialId": ids[0]}, &row)
+			if node != nil {
+				row.NextProcess = stringValue(node, "processName")
+			}
+		} else if err != nil {
+			row.NextReason = "上级物料查询受阻 · " + safeError(err, session(c).Token)
+		} else {
+			row.NextReason = fmt.Sprintf("匹配到 %d 个物料版本", len(ids))
+		}
+	}
+	evidence := fmt.Sprint(r["evidence"])
+	note := "流程卡显示本路线已结束，跨段工单待核实"
+	if row.source25 == "当前路线" && row.NextProcess != "" {
+		note = "本路线末道已完成，MES 另返回 " + row.NextProcess + "，需核对跨段路线"
+	}
+	if row.source25 == "预计下一工序" && row.NextProcess != "" && row.targetMaterial != "" && row.NextReason == "" {
+		r["nextProcess"] = row.NextProcess
+		r["source"] = "预计下一工序"
+		r["upperMaterial"] = row.targetMaterial
+		r["upperOrder"] = row.targetOrder
+		note = "已通过 MES 核对上阶物料与路线，仅供查询"
+	} else if row.source25 == "上阶反查" && row.NextReason != "" {
+		note = row.NextReason
+		if note == "未匹配到上级 BOM" {
+			r["source"] = note
+		}
+	} else if row.Completion == "未过站" {
+		note = "接收节点已完成，产品过站状态尚未确认"
+	} else if row.NextReason != "" {
+		note += " · " + row.NextReason
+	}
+	r["message"] = note
+	r["evidence"] = evidence + "\nMES 只读复核 " + row.Completion + " · " + row.source25 + " · " + row.NextReason + " · " + row.NextProcess
+	out, err := json.Marshal(r)
+	if err != nil {
+		return line
+	}
+	return out
 }

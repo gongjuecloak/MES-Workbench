@@ -65,17 +65,20 @@ function upDescriptions(d){
     return Object.fromEntries(upAll('.el-descriptions__label',d).map(e=>[textOf(e),e.nextElementSibling?textOf(e.nextElementSibling):'']))
 }
 const pendingGrid=()=>upAll('.vxe-loading,.vxe-table.is--loading,.el-loading-mask').length>0;
+function gridHeading(h){return textOf(h).replace(/\s+/g,'').replace(/^\*/,'').replace(/[：:]$/,'')}
 function listRows(root,key){
     const table=upAll('.vxe-table--main-wrapper',root).find(e=>upAll('th',e).some(h=>textOf(h)===key));
     if(!table)return [];
-    const map=new Map(upAll('th[colid]',table).map(e=>[e.getAttribute('colid'),textOf(e)]));
+    const map=new Map(upAll('th[colid]',table).map(e=>[e.getAttribute('colid'),gridHeading(e)]));
     return upAll('tbody tr',table).map(t=>Object.fromEntries(upAll('td[colid]',t).map(e=>[map.get(e.getAttribute('colid')),textOf(e)]))).filter(r=>r[key])
 }
 async function upGrid(root,key,value){
-    const head=()=>{const h=upAll('th',root).find(e=>textOf(e)===key);return value?h?.querySelector('input'):h};
-    await waitFor(()=>head()&&!pendingGrid()&&(upAll('.vxe-table--main-wrapper tbody tr',root).length||textOf(root===document?document.body:root).includes('暂无数据')),16000);
+    const head=()=>{const a=upAll('th',root).filter(e=>gridHeading(e)===key);return value?a.map(x=>x.querySelector('input')).find(visible):a[0]};
+    const loading=()=>upAll('.vxe-loading,.vxe-table.is--loading,.el-loading-mask',root).length>0;
+    const describe=()=>[root===document?'主表':'选择框',head()?'表头就绪':'未找到筛选列',loading()?'加载中':'已停止加载',listRows(root,key).length+' 行'].join(' · ');
+    await waitFor(()=>head()&&!loading()&&(value||upAll('.vxe-table--main-wrapper tbody tr',root).length||textOf(root.body||root).includes('暂无数据')),16000,key+' 列表未就绪').catch(err=>{throw Error(err.message+' · '+describe())});
     const f=head(),previous=listRows(root,key);
-    const total=()=>{const m=[...textOf(root===document?document.body:root).matchAll(/共\s*([\d,]+)\s*条记录/g)];return m.length===1?Number(m[0][1].replace(/,/g,'')):-1};
+    const total=()=>{const m=[...textOf(root.body||root).matchAll(/共\s*([\d,]+)\s*条记录/g)];return m.length===1?Number(m[0][1].replace(/,/g,'')):-1};
     let busy=false;
     if(value){
         f.focus();f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}));await delay(22);
@@ -85,7 +88,7 @@ async function upGrid(root,key,value){
     }
     let last='',since=0;
     await waitFor(()=>{
-        if(pendingGrid()){busy=true;last='';return false}
+        if(loading()){busy=true;last='';return false}
         if(value&&head()?.value.trim()!==value)return false;
         const n=total(),data=listRows(root,key);
         if(n<0||n&&!data.length||!n&&data.length)return false;
@@ -93,7 +96,7 @@ async function upGrid(root,key,value){
         if(value&&data.some(r=>!r[key].toUpperCase().includes(value.toUpperCase())))return false;
         const now=JSON.stringify([data,n]);if(last!==now){last=now;since=performance.now();return false}
         return performance.now()-since>=(n>0&&(busy||!value)?65:350)
-    },15000).catch(()=>{throw Error('未确认列表刷新 · '+key+' '+(value||'')+' · '+total()+' 条')});
+    },15000).catch(()=>{throw Error('未确认列表刷新 · '+key+' '+(value||'')+' · '+total()+' 条 · '+describe())});
     const n=total(),data=listRows(root,key);
     assert(n===data.length,'列表含分页或尚未完整显示，不能判定唯一 · '+key+' '+(value||'')+' · 已读 '+data.length+'/'+n+' · '+data.slice(0,8).map(x=>x['工单号']||x[key]).join('、'));
     return data
@@ -102,8 +105,8 @@ async function closeRead(d){
     const b=upAll('button',d).find(x=>/^(关闭|取消|退出返回)$/.test(textOf(x).replace(/\s/g,'')))||
         upAll('header svg[data-icon="ep:close"]',d)[0]?.closest('i');
     assert(b,'未识别详情关闭按钮').click();
-    await waitFor(()=>!visible(d)||!d.isConnected);
-    await waitFor(()=>!upDialog(),2500)
+    await waitFor(()=>!visible(d)||!d.isConnected,6500,'上一条详情未关闭');
+    await waitFor(()=>!upDialog(),4000,'上一条详情弹窗仍存在')
 }
 async function upView(key,id){
     const cells=upAll('td').filter(e=>textOf(e)===id&&e.closest('.vxe-table--main-wrapper'));
@@ -121,15 +124,21 @@ async function upView(key,id){
             await waitFor(selected,1800).catch(()=>{throw Error('未能唯一选择工单 '+id)})
         }
     }else cells[0].click();
-    (await waitFor(()=>buttons('查看'))).click();
-    const d=await waitFor(()=>upDialog()&&upDescriptions(upDialog())[key]===id&&upDialog(),9000)
+    (await waitFor(()=>buttons('查看'),12000,key+' 查看按钮未就绪 '+id)).click();
+    const d=await waitFor(()=>upDialog()&&upDescriptions(upDialog())[key]===id&&upDialog(),16000)
         .catch(()=>{throw Error('详情与查询条件未匹配 '+key+' '+id)});
-    await waitFor(()=>!pendingGrid());return d
+    await waitFor(()=>!pendingGrid()&&visible(d)&&upDescriptions(d)[key]===id&&(key!=='工序编码'||upDescriptions(d)['工序状态']),14000,key+' 详情未加载完成 '+id);return d
 }
 async function readParents(child){
     const f=await waitFor(()=>one('input[placeholder="请选择BOM"]'),12000);
     f.click();
-    const popup=await waitFor(upDialog);
+    const popup=await waitFor(()=>{
+        for(const d of upAll('[role=dialog],.el-dialog')){
+            const roots=[d,...upAll('iframe',d).map(e=>e.contentDocument).filter(Boolean)];
+            for(const root of roots)if(upAll('th',root).some(h=>gridHeading(h)==='物料编码'&&h.querySelector('input')))return root;
+        }
+        return false
+    },12000,'BOM 选择表未加载');
     const choices=(await upGrid(popup,'物料编码',child)).filter(x=>x['物料编码']===child);
     assert(choices.length===1,'子件的 BOM 记录为 '+choices.length+' 条，不能确定上级 · '+child+' '+choices.map(x=>x['bom编码']).join('、'));
     const code=choices[0]['bom编码']||choices[0]['BOM编码'];

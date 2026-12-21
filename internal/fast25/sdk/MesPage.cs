@@ -106,7 +106,9 @@ namespace Mes.Fast19
         // Outer deadlines cover the entire page operation, including missing web messages.
         static int Deadline(string mode){
             switch(mode){
-                case "card":return 18000;
+                case "parents":return 115000;
+                case "workplace":return 90000;
+                case "card":return 72000; // 18 + 8 + 20 + 20 seconds plus bridge overhead
                 case "lookup":case "dispatch":return 22000;
                 case "mold":case "inspect":return 38000;
                 case "recv":case "move":return 35000;
