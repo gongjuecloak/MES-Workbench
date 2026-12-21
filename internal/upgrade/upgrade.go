@@ -24,7 +24,7 @@ import (
 	"smom-helper-workbench/internal/smomclient"
 )
 
-//go:embed web/index.html web/trace.html web/mold.html
+//go:embed web/index.html web/bom.html web/trace.html web/mold.html
 var webFiles embed.FS
 
 var activeOrderStatuses = map[string]bool{"CF": true, "AP": true, "RL": true, "IP": true}

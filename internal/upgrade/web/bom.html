@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOM 上下阶查询</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<script defer src="/assets/localization.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f8;color:#183638;font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{padding:18px;max-width:1550px;margin:auto}
+header,section{background:white;border:1px solid #d9e5e6;border-radius:12px;padding:16px;min-width:0}
+form,.row,h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input,button{font:inherit;padding:8px 14px;border:1px solid #c6d7d7;border-radius:7px;background:white;color:inherit}
+input{flex:1;min-width:150px;max-width:460px}
+button{cursor:pointer}
+button:hover{background:#e5f4f1}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:#08766d;color:white;border-color:#08766d}
+.primary:hover{background:#065e55}
+p{color:#586e77;margin:10px 0 0}
+#center{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+#center:not(:empty){margin-top:14px}
+#trees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+section{--accent:#126a62;overflow:auto}
+section+section{--accent:#285d99}
+h2{font-size:17px;margin:0 0 10px;color:var(--accent)}
+small,.meta{font-size:13px;color:#586e77;font-weight:400}
+.branch{border-top:1px solid #e2ebed;padding:11px 0;min-width:250px;overflow-wrap:anywhere}
+.children{margin:9px 0 0 12px;border-left:2px solid #d6e6e6;padding-left:16px}
+.children:empty{display:none}
+.code{padding:0;border:0;font-weight:700;color:var(--accent);font-size:15px;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.toggle{font-size:13px;padding:3px 9px;color:var(--accent)}
+.meta{margin-top:4px}
+.warn{color:#a44b0a}
+@media(max-width:780px){#trees{grid-template-columns:1fr}main{padding:9px}}
+</style>
+</head>
+<body><main>
+<header>
+<form><label for="code">物料料号</label><input id="code" required autofocus maxlength="128" placeholder="输入完整料号，按回车查询">
+<button class="primary">查询上下阶</button><button type="button" id="back" disabled>返回上一料号</button></form>
+<p>点击「展开」逐层查看，点击料号切换查询中心。用量对应当前 BOM 明细行，基数为父项基础数量。</p>
+<div id="center" aria-live="polite"></div>
+</header>
+<div id="trees"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const historyStack=[]
+let current,session
+function add(parent,tag,text='',cls=''){
+ const el=document.createElement(tag)
+ el.textContent=text
+ el.className=cls
+ parent.append(el)
+ return el
+}
+async function query(data,signal){
+ const r=await fetch('./api/query',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const result=await r.json()
+ if(!r.ok||result.error)throw Error(result.error||'查询失败，请检查登录状态')
+ return result
+}
+async function load(state,box,id,dir,path){
+ const key=dir+id
+ box.replaceChildren()
+ add(box,'p','查询中…')
+ try{
+  if(!state.cache.has(key))state.cache.set(key,query({ID:id,Direction:dir},state.controller.signal))
+  const {Nodes,Warnings}=await state.cache.get(key)
+  box.replaceChildren()
+  if(Warnings?.length){
+   state.cache.delete(key)
+   for(const msg of new Set(Warnings))add(box,'p',msg,'warn')
+   add(box,'button','重试').onclick=()=>load(state,box,id,dir,path)
+  }
+  if(!Nodes.length&&!Warnings?.length)add(box,'p',dir==='up'?'未查到直接上阶':'未查到直接下阶')
+  if(Nodes.length)add(box,'small',Nodes.length+' 条关系')
+  for(const n of Nodes){
+   const branch=add(box,'div','','branch')
+   const row=add(branch,'div','','row')
+   const cycle=path.includes(n.ID)
+   const toggle=add(row,'button',cycle?'循环引用':'＋ 展开','toggle')
+   toggle.disabled=cycle
+   const link=add(row,'button',n.Code,'code')
+   link.title='以此料号为中心查询'
+   link.onclick=()=>search(n)
+   add(row,'span',n.Name)
+   const fields=['BOM '+n.BOM,n.Version&&'版本 '+n.Version,n.Line&&'行 '+n.Line,n.Qty&&'用量 '+n.Qty+n.Unit,n.Base&&'基数 '+n.Base]
+   add(branch,'div',fields.filter(Boolean).join(' · '),'meta')
+   const children=add(branch,'div','','children')
+   children.hidden=true
+   toggle.setAttribute('aria-expanded','false')
+   toggle.onclick=()=>{
+    children.hidden=!children.hidden
+    toggle.textContent=children.hidden?'＋ 展开':'− 收起'
+    toggle.setAttribute('aria-expanded',String(!children.hidden))
+    if(!children.childElementCount)load(state,children,n.ID,dir,[...path,n.ID])
+   }
+  }
+ }catch(e){
+  state.cache.delete(key)
+  if(state.controller.signal.aborted)return
+  box.replaceChildren()
+  add(box,'p',e.message,'warn')
+  add(box,'button','重试').onclick=()=>load(state,box,id,dir,path)
+ }
+}
+async function search(node,back=false){
+ session?.controller.abort()
+ const state=session={controller:new AbortController(),cache:new Map()}
+ $('trees').replaceChildren()
+ $('center').textContent='正在查找物料…'
+ try{
+  const n=node||await query({Code:$('code').value.trim()},state.controller.signal)
+  if(state!==session)return
+  if(!back&&current&&current.ID!==n.ID)historyStack.push(current)
+  current=n
+  $('back').disabled=!historyStack.length
+  $('code').value=n.Code
+  $('center').textContent=n.Code+'　'+n.Name
+  for(const dir of ['up','down']){
+   const pane=add($('trees'),'section')
+   const title=add(pane,'h2',dir==='up'?'↑ 上阶':'↓ 下阶')
+   add(title,'small',dir==='up'?'哪些产品使用它':'它由哪些物料组成')
+   load(state,add(pane,'div'),n.ID,dir,[n.ID])
+  }
+ }catch(e){if(state===session)$('center').textContent=e.message}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();search()}
+$('back').onclick=()=>search(historyStack.pop(),true)
+</script></body></html>

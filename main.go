@@ -120,6 +120,7 @@ func main() {
 	legacyTransfer.RegisterPlatform(mux)
 	mux.Handle("/api/task-queue", auth.Require(queueStore(auth)))
 	mux.Handle("/mold-link/", http.StripPrefix("/mold-link", auth.Require(upgradeRunner.MoldHandler())))
+	mux.Handle("/bom-tree/", http.StripPrefix("/bom-tree", auth.Require(upgradeRunner.BOMHandler())))
 	mux.Handle("/material-trace/", http.StripPrefix("/material-trace", auth.Require(upgradeRunner.TraceHandler())))
 	mux.Handle("/upgrade/", http.StripPrefix("/upgrade", auth.Require(upgradeRunner.Handler())))
 	mux.Handle("/route/", http.StripPrefix("/route", auth.Require(routeRunner.Handler())))
