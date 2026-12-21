@@ -2691,6 +2691,8 @@ const logModules = [
   ['IPQC 过站', /^ipqc_|^\/ipqc\//],
   ['路线推进', /^routeflow_|^\/route-run\//],
   ['客户码关联', /^customer_label_|^\/customer-label\//],
+  ['条码迁移', /^serial_move_|^serial_move|^\/serial-move\//],
+  ['料号迁移', /^material_move_|^material_move|^\/material-move\//],
   ['条码状态查询', /^\/ncr\/api\/query/],
   ['返工助手', /^ncr_|^\/ncr\//],
   ['流程卡对比', /^flow_card_|^\/flow-compare\//],

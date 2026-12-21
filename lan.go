@@ -94,7 +94,7 @@ func lanAllowed(p string) bool {
 	case "/api/fleet", "/", "/api/session", "/api/session/login", "/api/session/logout", "/api/task-queue", "/api/update", "/api/platform/version", "/api/platform/changelog", "/cleaner/app.css", "/cleaner/app.js", "/faq/":
 		return true
 	}
-	for _, prefix := range []string{"/assets/", "/ipqc/", "/report/", "/transfer/", "/ncr/", "/flow-compare/", "/customer-label/", "/material-trace/", "/mold-link/", "/wip-import/", "/upgrade/", "/route/", "/legacy-transfer/"} {
+	for _, prefix := range []string{"/assets/", "/ipqc/", "/report/", "/transfer/", "/ncr/", "/flow-compare/", "/customer-label/", "/serial-move/", "/material-move/", "/material-trace/", "/mold-link/", "/wip-import/", "/upgrade/", "/route/", "/legacy-transfer/"} {
 		if strings.HasPrefix(p, prefix) {
 			return !strings.HasPrefix(p, "/route/change") && !strings.Contains(p, "/resume") && !strings.Contains(p, "/change-")
 		}

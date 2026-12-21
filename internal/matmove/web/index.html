@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>料号迁移</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js" defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--wb-bg);color:var(--wb-ink);font:14px/1.6 var(--wb-sans)}
+main{max-width:1400px;margin:auto;padding:20px 22px 32px;display:grid;gap:14px}
+.card{background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:var(--wb-radius-lg);padding:18px;box-shadow:var(--wb-shadow)}
+h2{margin:0 0 4px;font-size:var(--wb-fs-lg)}
+h3{margin:14px 0 6px;font-size:var(--wb-fs-md)}
+.lead{margin:0 0 14px;color:var(--wb-muted);font-size:var(--wb-fs-sm)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label.field{display:grid;gap:6px;font-weight:600;color:var(--wb-ink);font-size:var(--wb-fs-sm)}
+label.field small{font-weight:400;color:var(--wb-muted);font-size:var(--wb-fs-xs)}
+input,select,textarea{width:100%;font:inherit;color:var(--wb-ink);background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:var(--wb-radius);padding:8px 10px}
+input,select{height:var(--wb-ctrl-md)}
+textarea{min-height:130px;resize:vertical;font-family:var(--wb-mono);font-size:var(--wb-fs-sm);line-height:1.55}
+.barcodes{margin-top:14px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;height:var(--wb-ctrl-md);padding:0 16px;border-radius:var(--wb-radius);cursor:pointer}
+button.secondary{background:var(--wb-surface);color:var(--wb-muted);border:1px solid var(--wb-line)}
+button.secondary:hover:not(:disabled){background:var(--wb-bg);color:var(--wb-brand-dark)}
+button:disabled{opacity:.5;cursor:not-allowed}
+output{color:var(--wb-muted);font-size:var(--wb-fs-sm);min-height:22px}
+output.error{color:var(--wb-danger)}
+output.ok{color:var(--wb-ok);font-weight:600}
+.steps{margin:0;padding-left:20px;color:var(--wb-muted);font-size:var(--wb-fs-sm)}
+.steps li+li{margin-top:4px}
+.consequence{margin:0;padding-left:20px;font-size:var(--wb-fs-sm);color:var(--wb-ink)}
+.consequence li+li{margin-top:5px}
+.consequence li.risk{color:var(--wb-danger);font-weight:600}
+.summary{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--wb-line);border-radius:999px;background:var(--wb-surface-2);font-size:var(--wb-fs-sm)}
+.chip b{font-weight:700;color:var(--wb-ink)}
+.chip.ready{background:var(--wb-brand-soft);border-color:#b9ded8;color:var(--wb-brand-dark)}
+.chip.warn{background:var(--wb-warn-soft);border-color:#f1d3b3;color:var(--wb-warn)}
+.chip.bad{background:var(--wb-danger-soft);border-color:#efc7c3;color:var(--wb-danger)}
+.warnings{margin:8px 0 12px;padding:10px 12px 10px 28px;border:1px solid var(--wb-line);border-radius:var(--wb-radius);background:var(--wb-surface-2);color:var(--wb-muted);font-size:var(--wb-fs-sm)}
+.warnings li+li{margin-top:4px}
+.warnings.missing{border-color:#efc7c3;background:var(--wb-danger-soft);color:var(--wb-danger)}
+.tablewrap{overflow:auto;border:1px solid var(--wb-line);border-radius:var(--wb-radius)}
+table{width:100%;border-collapse:collapse;font-size:var(--wb-fs-sm);background:var(--wb-surface)}
+th,td{padding:9px 10px;border-bottom:1px solid var(--wb-line-soft);text-align:left;vertical-align:top}
+th{background:var(--wb-bg);color:var(--wb-ink);font-weight:600;white-space:nowrap;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:var(--wb-mono);overflow-wrap:anywhere}
+td.note{color:var(--wb-muted);min-width:200px}
+td.note .warnline{display:block;color:var(--wb-warn);margin-top:3px}
+td.note .badline{display:block;color:var(--wb-danger);margin-top:3px;font-weight:600}
+td select{height:34px;padding:4px 8px;min-width:190px}
+tr.row-blocked td{background:#fffafa}
+tr.row-invalid td{background:#fafafa;color:var(--wb-muted)}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--wb-fs-xs);font-weight:600;white-space:nowrap;background:var(--wb-bg);color:var(--wb-muted)}
+.badge.ready{background:var(--wb-brand-soft);color:var(--wb-brand-dark)}
+.badge.blocked{background:var(--wb-danger-soft);color:var(--wb-danger)}
+.badge.invalid{background:var(--wb-bg);color:var(--wb-subtle)}
+.confirmbar{margin-top:12px;padding:10px 12px;border:1px solid #efc7c3;border-radius:var(--wb-radius);background:var(--wb-danger-soft);display:flex;gap:8px;align-items:flex-start;font-size:var(--wb-fs-sm);color:var(--wb-danger)}
+.confirmbar input{width:auto;height:auto;margin-top:3px}
+.result{margin-top:12px;padding:12px 14px;border-radius:var(--wb-radius);border:1px solid #b9ded8;background:var(--wb-ok-soft);color:var(--wb-ok);overflow-wrap:anywhere}
+.result b{color:var(--wb-ink)}
+.result small{display:block;color:var(--wb-muted);margin-top:4px;font-size:var(--wb-fs-xs)}
+.tasklist{font-family:var(--wb-mono);font-size:var(--wb-fs-xs);color:var(--wb-muted);white-space:pre-line}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h2>料号迁移</h2>
+    <p class="lead">把条码及其整条升阶链（裁切 / 预型 / 成型 / 胶合…）从旧料号迁到同尾缀的新料号与新工单链。请先读完流程与作业后果，再预检、核对、确认执行；执行前自动备份。</p>
+    <h3>操作流程</h3>
+    <ol class="steps" id="stepList">
+      <li>输入条码与新旧料号：新旧料号必须等长，仅尾部后缀不同（如 61FC2491ABB485NA → 61FC2491ABB485NB）。</li>
+      <li>预检解析：助手按条码流水的工单履历识别升阶链各阶段，逐阶段找到同后缀的新料号、新工单与同工序任务。</li>
+      <li>核对映射：新工单有多个候选时，必须在「升阶链映射」中逐个选定后再重新预检；缺少新工单或缺路线节点任务的阶段会被阻断，请先补建工单 / 任务。</li>
+      <li>确认执行：勾选已阅读作业后果后执行；系统自动备份受影响行，并在单个数据库事务内更新全部归属、料号与来源快照，任一条码行版本变化整体回滚。</li>
+      <li>复核结果：到流程卡、检验任务页面核对是否已显示新料号与新工单。</li>
+    </ol>
+    <h3>作业后果（请务必阅读）</h3>
+    <ul class="consequence" id="consequenceList">
+      <li>会修改：条码主档、工序流水（含来源快照 serial 与校验快照 allocationProof）、生产报工、工序移转、开工记录、扫码记录、过程检验任务（含按新料号匹配检验方案）、成型绑定明细 / 单、标签打印记录、目标工单 need_serial_label。</li>
+      <li>不会修改：任务 / 工单累计数量（completed_qty 等）不重算；mes_label_print_log、sys_label_print_task、mes_serial_no_sync 等批次级记录不动；mes_production_report_detail 不改。</li>
+      <li>扫码校验依赖流水快照里的 allocationProof（任务 / 工单成员 / 单据引用），助手会同步改写；若仍有其它来源校验不通过，需按提示单独处理。</li>
+      <li>执行人为当前登录的 SMOM 账号（写入 updater / operator_id），请确认账号与现场操作一致。</li>
+      <li class="risk">本操作会同时改动多张业务表，属于不可轻易回退的生产数据变更：请凭预检结果核对后再执行；执行失败会整体回滚，备份目录仅作留档。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>输入</h2>
+    <form id="form" novalidate>
+      <div class="grid">
+        <label class="field">旧料号（升阶链头）
+          <input id="oldCode" maxlength="64" autocomplete="off" spellcheck="false" placeholder="例如 61FC2491ABB485NA">
+          <small>按旧料号尾缀识别整条升阶链（61FC / 62FC / 63FC / 64FM …）。</small>
+        </label>
+        <label class="field">新料号（升阶链头）
+          <input id="newCode" maxlength="64" autocomplete="off" spellcheck="false" placeholder="例如 61FC2491ABB485NB">
+          <small>与旧料号等长，仅尾部后缀不同；对应新料号需已建档。</small>
+        </label>
+      </div>
+      <label class="field barcodes">条码
+        <textarea id="barcodes" spellcheck="false" placeholder="每行一个条码，也可从 Excel 整列粘贴；支持空格、逗号分隔，单批最多 200 个。"></textarea>
+        <small id="count">已输入 0 个条码（自动去重）</small>
+      </label>
+      <div class="actions">
+        <button id="preview" type="submit">预检</button>
+        <button id="apply" type="button" disabled>确认执行</button>
+        <button id="clear" type="button" class="secondary">清空</button>
+        <output id="notice" role="status"></output>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="previewCard" hidden>
+    <h2>预检结果</h2>
+    <div class="summary" id="summary"></div>
+    <ul class="warnings missing" id="missing" hidden></ul>
+
+    <h3>升阶链映射（新工单有多个候选时请逐个选择，再点「重新预检」）</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>旧料号</th><th>新料号</th><th>旧工单</th><th>旧工单状态</th><th>目标新工单</th><th>任务映射</th><th>提示</th></tr></thead>
+        <tbody id="stages"></tbody>
+      </table>
+    </div>
+
+    <h3>条码处理结果</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条码</th><th>当前料号</th><th>当前工单</th><th>动作</th><th>说明</th></tr></thead>
+        <tbody id="serials"></tbody>
+      </table>
+    </div>
+
+    <h3>预计影响的表（可执行条码汇总）</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>数据表</th><th>说明</th><th>预计影响行数</th></tr></thead>
+        <tbody id="changes"></tbody>
+      </table>
+    </div>
+
+    <ul class="warnings" id="warnings"></ul>
+
+    <div class="confirmbar">
+      <input id="agree" type="checkbox" disabled>
+      <label for="agree">我已阅读上述操作流程与作业后果，确认按预检结果迁移这些条码的料号、工单归属与来源快照（会修改多张业务表）。</label>
+    </div>
+    <div class="result" id="result" hidden></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const ACTION_TEXT = {ready:'可执行',blocked:'被阻断',invalid:'无效'};
+let busy = false, previewId = '', readySerials = [], lastData = null;
+
+function notify(state, text) {
+  if (window.parent !== window) window.parent.postMessage({source:'wb-module',module:'matMove',state,text}, location.origin);
+}
+window.workbenchSuccessCodes = () => readySerials.slice();
+
+function parseBarcodes() {
+  const seen = new Set(), out = [];
+  for (const token of $('barcodes').value.split(/[\s,，;；]+/)) {
+    const value = token.trim();
+    if (!value || seen.has(value)) continue;
+    if (value.length > 160) throw Error('条码过长：' + value.slice(0, 24) + '…');
+    seen.add(value); out.push(value);
+  }
+  if (!out.length) throw Error('请粘贴至少一个条码');
+  if (out.length > 200) throw Error('单批最多 200 个条码，请分批处理');
+  return out;
+}
+function updateCount() {
+  const tokens = $('barcodes').value.split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean);
+  $('count').textContent = '已输入 ' + new Set(tokens).size + ' 个条码（自动去重）';
+}
+function clearPreview(keepResult) {
+  previewId = ''; readySerials = []; lastData = null;
+  if (!keepResult) { $('previewCard').hidden = true; $('result').hidden = true; $('result').replaceChildren(); }
+  $('agree').checked = false; $('agree').disabled = true; $('apply').disabled = true;
+}
+function resetNotice() { $('notice').textContent = ''; $('notice').className = ''; }
+function setNotice(text, cls) { $('notice').textContent = text; $('notice').className = cls || ''; }
+function collectOverrides() {
+  const out = {};
+  document.querySelectorAll('select[data-oldwo]').forEach(sel => {
+    const oldNo = sel.dataset.oldwo, val = sel.value.trim();
+    if (val) out[oldNo] = val;
+  });
+  return out;
+}
+function appendChip(box, label, value, cls) {
+  const chip = document.createElement('span');
+  chip.className = 'chip ' + (cls || '');
+  chip.append(label + ' ');
+  const b = document.createElement('b'); b.textContent = value; chip.append(b);
+  box.append(chip);
+}
+function renderPreview(data) {
+  lastData = data;
+  const box = $('summary'); box.replaceChildren();
+  appendChip(box, '旧料号', data.oldCode || '—');
+  appendChip(box, '新料号', data.newCode || '—');
+  if (data.operator) appendChip(box, '操作人', data.operator.name + '（ID ' + data.operator.id + '）');
+  appendChip(box, '可执行条码', String(data.summary.ready), data.summary.ready ? 'ready' : '');
+  if (data.summary.blocked) appendChip(box, '被阻断', String(data.summary.blocked), 'bad');
+  if (data.summary.invalid) appendChip(box, '无效', String(data.summary.invalid), 'warn');
+  appendChip(box, '升阶阶段', String(data.summary.stages));
+  appendChip(box, '旧工单 / 新工单', data.summary.oldWos + ' / ' + data.summary.newWos);
+
+  const miss = $('missing'); miss.replaceChildren();
+  for (const text of data.missing || []) { const li = document.createElement('li'); li.textContent = text; miss.append(li); }
+  miss.hidden = !(data.missing || []).length;
+
+  const stg = $('stages'); stg.replaceChildren();
+  for (const stage of data.stages || []) {
+    for (const ow of stage.oldWos || []) {
+      const tr = document.createElement('tr');
+      const cells = [stage.oldMaterial, stage.newMaterial, ow.woNo + '（#' + ow.woId + '）', ow.status || '—'];
+      cells.forEach((v, i) => { const td = document.createElement('td'); if (i === 0 || i === 1 || i === 2) td.className = 'mono'; td.textContent = v; tr.append(td); });
+      const tdWO = document.createElement('td');
+      const sel = document.createElement('select');
+      sel.dataset.oldwo = ow.woNo;
+      const ph = document.createElement('option'); ph.value = ''; ph.textContent = (ow.candidates || []).length ? '请选择目标工单…' : '无候选工单'; sel.append(ph);
+      for (const c of ow.candidates || []) {
+        const op = document.createElement('option'); op.value = c.no;
+        op.textContent = c.no + '（' + (c.status || '—') + (c.releaseStatus ? '，' + c.releaseStatus : '，未下达') + '）';
+        if (c.no === ow.chosenNo) op.selected = true;
+        sel.append(op);
+      }
+      sel.onchange = () => { clearPreview(true); $('result').hidden = true; setNotice('已修改目标工单选择，请点击「预检」按当前选择重新预检', ''); };
+      tdWO.append(sel); tr.append(tdWO);
+      const tdTask = document.createElement('td'); tdTask.className = 'tasklist';
+      tdTask.textContent = (ow.tasks || []).length ? ow.tasks.map(t => (t.processName || t.routeProcessId) + '：' + t.oldTaskNo + '→' + (t.newTaskNo || '缺任务')).join('\n') : '—';
+      tr.append(tdTask);
+      const tdNote = document.createElement('td'); tdNote.className = 'note';
+      if (ow.issue) { const span = document.createElement('span'); span.className = 'badline'; span.textContent = ow.issue; tdNote.append(span); }
+      else tdNote.textContent = ow.auto ? '自动匹配（唯一候选）' : '已选定';
+      tr.append(tdNote);
+      stg.append(tr);
+    }
+  }
+
+  const stb = $('serials'); stb.replaceChildren();
+  for (const sp of data.serials || []) {
+    const tr = document.createElement('tr'); tr.className = 'row-' + sp.action;
+    const c1 = document.createElement('td'); c1.className = 'mono'; c1.textContent = sp.serial; tr.append(c1);
+    const c2 = document.createElement('td'); c2.className = 'mono'; c2.textContent = sp.material || '—'; tr.append(c2);
+    const c3 = document.createElement('td'); c3.className = 'mono'; c3.textContent = sp.woNo || '—'; tr.append(c3);
+    const c4 = document.createElement('td'); const badge = document.createElement('span'); badge.className = 'badge ' + sp.action; badge.textContent = ACTION_TEXT[sp.action] || sp.action; c4.append(badge); tr.append(c4);
+    const c5 = document.createElement('td'); c5.className = 'note'; c5.textContent = sp.message || '—';
+    for (const w of sp.warnings || []) { const s = document.createElement('span'); s.className = 'warnline'; s.textContent = '⚠ ' + w; c5.append(s); }
+    tr.append(c5);
+    stb.append(tr);
+  }
+
+  const chg = $('changes'); chg.replaceChildren();
+  for (const c of data.changes || []) {
+    const tr = document.createElement('tr');
+    [c.table, c.note, String(c.count)].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+    chg.append(tr);
+  }
+  if (!(data.changes || []).length) {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3; td.className = 'note'; td.textContent = '没有可执行条码，未产生变更'; tr.append(td); chg.append(tr);
+  }
+
+  const warns = $('warnings'); warns.replaceChildren();
+  for (const text of data.warnings || []) { const li = document.createElement('li'); li.textContent = text; warns.append(li); }
+  warns.hidden = !(data.warnings || []).length;
+
+  readySerials = (data.serials || []).filter(s => s.action === 'ready').map(s => s.serial);
+  $('previewCard').hidden = false;
+  $('result').hidden = true;
+  $('agree').checked = false;
+  $('agree').disabled = readySerials.length === 0;
+  $('apply').disabled = true;
+}
+
+$('agree').onchange = () => { $('apply').disabled = busy || !previewId || !readySerials.length || !$('agree').checked; };
+$('barcodes').addEventListener('input', () => { updateCount(); clearPreview(false); resetNotice(); });
+$('oldCode').addEventListener('input', () => { clearPreview(false); resetNotice(); });
+$('newCode').addEventListener('input', () => { clearPreview(false); resetNotice(); });
+$('clear').onclick = () => {
+  if (busy) return;
+  $('oldCode').value = ''; $('newCode').value = ''; $('barcodes').value = '';
+  updateCount(); clearPreview(false); resetNotice();
+};
+
+async function post(path, body) {
+  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  let data = {};
+  try { data = await response.json(); } catch { throw Error('服务未返回有效数据（HTTP ' + response.status + '）'); }
+  if (!response.ok) throw Error(data.error || ('请求失败（HTTP ' + response.status + '）'));
+  return data;
+}
+
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  let barcodes;
+  try { barcodes = parseBarcodes(); } catch (error) { setNotice(error.message, 'error'); return; }
+  const oldCode = $('oldCode').value.trim().toUpperCase();
+  const newCode = $('newCode').value.trim().toUpperCase();
+  if (!oldCode || !newCode) { setNotice('请填写旧料号与新料号', 'error'); return; }
+  const overrides = collectOverrides();
+  busy = true; clearPreview(false); $('preview').disabled = true; $('apply').disabled = true;
+  setNotice('正在预检 ' + barcodes.length + ' 个条码，解析升阶链…');
+  notify('running', '料号迁移预检（' + barcodes.length + ' 个条码）');
+  try {
+    const data = await post('./api/preview', {oldCode, newCode, barcodes, overrides});
+    previewId = data.previewId;
+    renderPreview(data);
+    const s = data.summary;
+    setNotice('预检完成：可执行 ' + s.ready + ' 个，被阻断 ' + s.blocked + ' 个，无效 ' + s.invalid + ' 个' + (s.ready ? '。请核对映射与后果后勾选确认。' : '。'), s.ready ? 'ok' : 'error');
+    notify('done', '预检完成：可执行 ' + s.ready + ' 个');
+  } catch (error) {
+    setNotice(error.message, 'error');
+    notify('stopped', error.message);
+  } finally {
+    busy = false; $('preview').disabled = false;
+    $('agree').disabled = readySerials.length === 0;
+    $('apply').disabled = !previewId || !readySerials.length || !$('agree').checked;
+  }
+};
+
+$('apply').onclick = async () => {
+  if (busy || !previewId || !$('agree').checked) return;
+  if (!readySerials.length) return;
+  if (!confirm('确认执行料号迁移？\n\n条码：' + readySerials.length + ' 个\n旧料号：' + lastData.oldCode + '\n新料号：' + lastData.newCode +
+    '\n\n会同时修改条码主档、流水及来源快照、报工、移转、开工/扫码、检验任务、成型绑定、标签记录与目标工单。\n执行前自动备份，失败整体回滚。')) return;
+  busy = true; $('preview').disabled = true; $('apply').disabled = true;
+  const id = previewId; previewId = '';
+  setNotice('正在执行，请稍候…');
+  notify('running', '料号迁移执行（' + readySerials.length + ' 个条码）');
+  try {
+    const result = await post('./api/apply', {previewId: id});
+    const box = $('result'); box.replaceChildren();
+    const line = document.createElement('div');
+    line.append('执行成功：');
+    const b = document.createElement('b'); b.textContent = '迁移 ' + result.ready + ' 个条码';
+    line.append(b, '（阻断 ' + result.blocked + ' 个，无效 ' + result.invalid + ' 个）');
+    const small = document.createElement('small');
+    small.textContent = '涉及数据表：' + ((result.tables || []).join('、') || '—') + '\n目标工单：' + ((result.newWos || []).join('、') || '—') +
+      '　备份目录：' + (result.backupDir || '—') + '　操作编号：' + (result.opId || '—') +
+      '\n请到流程卡与检验任务页面复核：应显示新料号与新工单，历史报工归属已同步。';
+    small.style.whiteSpace = 'pre-line';
+    box.append(line, small); box.hidden = false;
+    setNotice('执行成功', 'ok');
+    notify('done', '料号迁移完成：迁移 ' + result.ready + ' 个条码');
+    window.queueFinish?.(readySerials.map(code => ({code, status: 'success'})));
+    $('agree').checked = false; $('agree').disabled = true;
+  } catch (error) {
+    setNotice(error.message, 'error');
+    notify('stopped', error.message);
+  } finally {
+    busy = false; $('preview').disabled = false;
+  }
+};
+updateCount();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>条码迁移</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<script src="/assets/localization.js" defer></script>
+<script src="/assets/loading.js" defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--wb-bg);color:var(--wb-ink);font:14px/1.6 var(--wb-sans)}
+main{max-width:1400px;margin:auto;padding:20px 22px 32px;display:grid;gap:14px}
+.card{background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:var(--wb-radius-lg);padding:18px;box-shadow:var(--wb-shadow)}
+h2{margin:0 0 4px;font-size:var(--wb-fs-lg)}
+.lead{margin:0 0 14px;color:var(--wb-muted);font-size:var(--wb-fs-sm)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label.field{display:grid;gap:6px;font-weight:600;color:var(--wb-ink);font-size:var(--wb-fs-sm)}
+label.field small{font-weight:400;color:var(--wb-muted);font-size:var(--wb-fs-xs)}
+input,select,textarea{width:100%;font:inherit;color:var(--wb-ink);background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:var(--wb-radius);padding:8px 10px}
+input,select{height:var(--wb-ctrl-md)}
+textarea{min-height:150px;resize:vertical;font-family:var(--wb-mono);font-size:var(--wb-fs-sm);line-height:1.55}
+.barcodes{margin-top:14px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;height:var(--wb-ctrl-md);padding:0 16px;border-radius:var(--wb-radius);cursor:pointer}
+button.secondary{background:var(--wb-surface);color:var(--wb-muted);border:1px solid var(--wb-line)}
+button.secondary:hover:not(:disabled){background:var(--wb-bg);color:var(--wb-brand-dark)}
+button:disabled{opacity:.5;cursor:not-allowed}
+output{color:var(--wb-muted);font-size:var(--wb-fs-sm);min-height:22px}
+output.error{color:var(--wb-danger)}
+output.ok{color:var(--wb-ok);font-weight:600}
+.summary{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--wb-line);border-radius:999px;background:var(--wb-surface-2);font-size:var(--wb-fs-sm)}
+.chip b{font-weight:700;color:var(--wb-ink)}
+.chip.ready{background:var(--wb-brand-soft);border-color:#b9ded8;color:var(--wb-brand-dark)}
+.chip.warn{background:var(--wb-warn-soft);border-color:#f1d3b3;color:var(--wb-warn)}
+.chip.bad{background:var(--wb-danger-soft);border-color:#efc7c3;color:var(--wb-danger)}
+.warnings{margin:8px 0 12px;padding:10px 12px 10px 28px;border:1px solid var(--wb-line);border-radius:var(--wb-radius);background:var(--wb-surface-2);color:var(--wb-muted);font-size:var(--wb-fs-sm)}
+.warnings li+li{margin-top:4px}
+.tablewrap{overflow:auto;border:1px solid var(--wb-line);border-radius:var(--wb-radius)}
+table{width:100%;border-collapse:collapse;font-size:var(--wb-fs-sm);background:var(--wb-surface)}
+th,td{padding:9px 10px;border-bottom:1px solid var(--wb-line-soft);text-align:left;vertical-align:top}
+th{background:var(--wb-bg);color:var(--wb-ink);font-weight:600;white-space:nowrap;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:var(--wb-mono);overflow-wrap:anywhere}
+td.note{color:var(--wb-muted);min-width:180px}
+td.note .warnline{display:block;color:var(--wb-warn);margin-top:3px}
+tr.row-skip td{color:var(--wb-muted)}
+tr.row-invalid td{background:#fffafa}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--wb-fs-xs);font-weight:600;white-space:nowrap;background:var(--wb-bg);color:var(--wb-muted)}
+.badge.move{background:var(--wb-brand-soft);color:var(--wb-brand-dark)}
+.badge.status{background:var(--wb-accent-soft);color:var(--wb-accent)}
+.badge.both{background:#eef2ff;color:#3730a3}
+.badge.skip{background:var(--wb-bg);color:var(--wb-subtle)}
+.badge.invalid{background:var(--wb-danger-soft);color:var(--wb-danger)}
+.result{margin-top:12px;padding:12px 14px;border-radius:var(--wb-radius);border:1px solid #b9ded8;background:var(--wb-ok-soft);color:var(--wb-ok);overflow-wrap:anywhere}
+.result b{color:var(--wb-ink)}
+.result small{display:block;color:var(--wb-muted);margin-top:4px;font-size:var(--wb-fs-xs)}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h2>条码迁移</h2>
+    <p class="lead">把条码迁移到指定工单，或只更新条码状态。先预检核对影响范围，再确认执行；执行前自动备份。</p>
+    <form id="form" novalidate>
+      <div class="grid">
+        <label class="field">目标工单号
+          <input id="targetWo" maxlength="80" autocomplete="off" spellcheck="false" placeholder="例如 GD20261235500008（只改状态时可留空）">
+          <small>迁移到已有下达记录（RELEASED）的工单；留空时仅更新状态。</small>
+        </label>
+        <label class="field">目标状态
+          <input id="status" list="statusList" maxlength="32" autocomplete="off" spellcheck="false" placeholder="留空表示不修改状态">
+          <small>填写状态代码；只能填系统中的已知状态。</small>
+          <datalist id="statusList">
+            <option value="CREATED"></option><option value="JY"></option><option value="KG"></option>
+            <option value="WG"></option><option value="OK"></option><option value="NG"></option>
+            <option value="TC"></option><option value="BF"></option><option value="REVOKE"></option>
+            <option value="FG"></option>
+          </datalist>
+        </label>
+      </div>
+      <label class="field barcodes">条码
+        <textarea id="barcodes" spellcheck="false" placeholder="每行一个条码，也可从 Excel 整列粘贴；支持空格、逗号分隔，单批最多 500 个。"></textarea>
+        <small id="count">已输入 0 个条码（自动去重）</small>
+      </label>
+      <div class="actions">
+        <button id="preview" type="submit">预检</button>
+        <button id="apply" type="button" disabled>确认执行</button>
+        <button id="clear" type="button" class="secondary">清空</button>
+        <output id="notice" role="status"></output>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="previewCard" hidden>
+    <h2>预检结果</h2>
+    <div class="summary" id="summary"></div>
+    <ul class="warnings" id="warnings"></ul>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>条码</th><th>当前工单</th><th>当前状态</th><th>目标工单</th><th>目标状态</th><th>动作</th><th>说明</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="result" id="result" hidden></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const ACTION_TEXT = {move:'迁移工单',status:'更新状态',move_status:'迁移+改状态',skip:'跳过',invalid:'无效'};
+const ACTION_CLASS = {move:'move',status:'status',move_status:'both',skip:'skip',invalid:'invalid'};
+let busy = false, previewId = '', rows = [], lastReady = [];
+
+function notify(state, text) {
+  if (window.parent !== window) window.parent.postMessage({source:'wb-module',module:'serialMove',state,text}, location.origin);
+}
+window.workbenchSuccessCodes = () => lastReady.map(row => row.serial);
+
+function parseBarcodes() {
+  const seen = new Set(), out = [];
+  for (const token of $('barcodes').value.split(/[\s,，;；]+/)) {
+    const value = token.trim();
+    if (!value || seen.has(value)) continue;
+    if (value.length > 160) throw Error('条码过长：' + value.slice(0, 24) + '…');
+    seen.add(value); out.push(value);
+  }
+  if (!out.length) throw Error('请粘贴至少一个条码');
+  if (out.length > 500) throw Error('单批最多 500 个条码，请分批处理');
+  return out;
+}
+function updateCount() {
+  try {
+    const tokens = $('barcodes').value.split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean);
+    $('count').textContent = '已输入 ' + new Set(tokens).size + ' 个条码（自动去重）';
+  } catch { $('count').textContent = '已输入条码'; }
+}
+function clearPreview(keepResult) {
+  previewId = ''; rows = []; lastReady = [];
+  if (!keepResult) { $('previewCard').hidden = true; $('result').hidden = true; $('result').replaceChildren(); }
+  $('apply').disabled = true;
+}
+function resetNotice() { $('notice').textContent = ''; $('notice').className = ''; }
+function setNotice(text, cls) { $('notice').textContent = text; $('notice').className = cls || ''; }
+
+function appendChip(box, label, value, cls) {
+  const chip = document.createElement('span');
+  chip.className = 'chip ' + (cls || '');
+  chip.append(label + ' ');
+  const b = document.createElement('b'); b.textContent = value; chip.append(b);
+  box.append(chip);
+}
+function renderPreview(data) {
+  const box = $('summary'); box.replaceChildren();
+  if (data.target) {
+    appendChip(box, '目标工单', data.target.woNo + '（ID ' + data.target.woId + '，下达 #' + data.target.releaseId + '）');
+    appendChip(box, '目标工单状态', data.target.woStatus || '—');
+    appendChip(box, '需打印标记', data.target.needSerialLabel === '1' ? '已开启' : '将置为 1');
+  } else {
+    appendChip(box, '目标工单', '不修改');
+  }
+  if (data.operator) appendChip(box, '操作人', data.operator.name + '（ID ' + data.operator.id + '）');
+  appendChip(box, '可执行', String(data.summary.ready), data.summary.ready ? 'ready' : '');
+  if (data.summary.move) appendChip(box, '迁移', String(data.summary.move));
+  if (data.summary.statusChanged) appendChip(box, '改状态', String(data.summary.statusChanged));
+  if (data.summary.skipped) appendChip(box, '跳过', String(data.summary.skipped), 'warn');
+  if (data.summary.invalid) appendChip(box, '无效', String(data.summary.invalid), 'bad');
+
+  const warns = $('warnings'); warns.replaceChildren();
+  for (const text of data.warnings || []) { const li = document.createElement('li'); li.textContent = text; warns.append(li); }
+  warns.hidden = !(data.warnings || []).length;
+
+  const tbody = $('rows'); tbody.replaceChildren();
+  for (const row of data.rows) {
+    const tr = document.createElement('tr');
+    tr.className = 'row-' + row.action;
+    const cells = [row.serial, row.currentWo || '—', row.currentStatus || '—', row.targetWo || '—', row.targetStatus || '—'];
+    cells.forEach((value, index) => {
+      const td = document.createElement('td');
+      if (index === 0) td.className = 'mono';
+      td.textContent = value;
+      tr.append(td);
+    });
+    const actionTd = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (ACTION_CLASS[row.action] || '');
+    badge.textContent = ACTION_TEXT[row.action] || row.action;
+    actionTd.append(badge); tr.append(actionTd);
+    const noteTd = document.createElement('td'); noteTd.className = 'note';
+    noteTd.textContent = row.message || '—';
+    if (row.warning) { const span = document.createElement('span'); span.className = 'warnline'; span.textContent = '⚠ ' + row.warning; noteTd.append(span); }
+    tr.append(noteTd);
+    tbody.append(tr);
+  }
+  $('previewCard').hidden = false;
+  $('result').hidden = true;
+  $('apply').disabled = busy || !previewId || !data.summary.ready;
+  lastReady = data.rows.filter(row => ['move','status','move_status'].includes(row.action));
+}
+
+async function post(path, body) {
+  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  let data = {};
+  try { data = await response.json(); } catch { throw Error('服务未返回有效数据（HTTP ' + response.status + '）'); }
+  if (!response.ok) throw Error(data.error || ('请求失败（HTTP ' + response.status + '）'));
+  return data;
+}
+
+$('barcodes').addEventListener('input', () => { updateCount(); clearPreview(false); resetNotice(); });
+$('targetWo').addEventListener('input', () => { clearPreview(false); resetNotice(); });
+$('status').addEventListener('input', () => { clearPreview(false); resetNotice(); });
+$('clear').onclick = () => {
+  if (busy) return;
+  $('targetWo').value = ''; $('status').value = ''; $('barcodes').value = '';
+  updateCount(); clearPreview(false); resetNotice();
+};
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  let barcodes;
+  try { barcodes = parseBarcodes(); } catch (error) { setNotice(error.message, 'error'); return; }
+  const targetWo = $('targetWo').value.trim();
+  const status = $('status').value.trim().toUpperCase();
+  if (!targetWo && !status) { setNotice('请填写目标工单，或选择要更新的目标状态', 'error'); return; }
+  busy = true; clearPreview(false); $('preview').disabled = true; $('apply').disabled = true;
+  setNotice('正在预检 ' + barcodes.length + ' 个条码…');
+  notify('running', '条码迁移预检（' + barcodes.length + ' 个条码）');
+  try {
+    const data = await post('./api/preview', {targetWo, status, barcodes});
+    previewId = data.previewId;
+    rows = data.rows;
+    renderPreview(data);
+    const s = data.summary;
+    setNotice('预检完成：可执行 ' + s.ready + ' 个，跳过 ' + s.skipped + ' 个，无效 ' + s.invalid + ' 个' + (s.ready ? '。请核对后点击「确认执行」。' : '。'), s.ready ? 'ok' : 'error');
+    notify('done', '预检完成：可执行 ' + s.ready + ' 个');
+  } catch (error) {
+    setNotice(error.message, 'error');
+    notify('stopped', error.message);
+  } finally {
+    busy = false; $('preview').disabled = false;
+    $('apply').disabled = !previewId || !rows.some(row => ['move','status','move_status'].includes(row.action));
+  }
+};
+
+$('apply').onclick = async () => {
+  if (busy || !previewId) return;
+  const ready = rows.filter(row => ['move','status','move_status'].includes(row.action));
+  if (!ready.length) return;
+  const moveCount = ready.filter(row => row.action === 'move' || row.action === 'move_status').length;
+  const statusCount = ready.filter(row => row.action === 'status' || row.action === 'move_status').length;
+  if (!confirm('确认执行？\n\n可执行条码：' + ready.length + ' 个\n迁移工单：' + moveCount + ' 个\n更新状态：' + statusCount + ' 个\n\n执行前会自动备份受影响数据。')) return;
+  busy = true; $('preview').disabled = true; $('apply').disabled = true;
+  const id = previewId; previewId = '';
+  setNotice('正在执行，请稍候…');
+  notify('running', '条码迁移执行（' + ready.length + ' 个条码）');
+  try {
+    const result = await post('./api/apply', {previewId: id});
+    const box = $('result'); box.replaceChildren();
+    const line = document.createElement('div');
+    line.append('执行成功：');
+    const b = document.createElement('b');
+    b.textContent = '迁移 ' + result.moved + ' 个，状态更新 ' + result.statusChanged + ' 个';
+    line.append(b, '，跳过 ' + result.skipped + ' 个，无效 ' + result.invalid + ' 个');
+    const small = document.createElement('small');
+    small.textContent = '备份目录：' + (result.backupDir || '—') + '　操作编号：' + (result.opId || '—');
+    box.append(line, small); box.hidden = false;
+    setNotice('执行成功', 'ok');
+    notify('done', '条码迁移完成：迁移 ' + result.moved + ' 个，状态更新 ' + result.statusChanged + ' 个');
+    window.queueFinish?.(ready.map(row => ({code: row.serial, status: 'success'})));
+  } catch (error) {
+    setNotice(error.message, 'error');
+    notify('stopped', error.message);
+  } finally {
+    busy = false; $('preview').disabled = false;
+  }
+};
+updateCount();
+</script>
+</body>
+</html>

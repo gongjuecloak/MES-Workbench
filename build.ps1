@@ -24,8 +24,14 @@ try {
     # Keep the release signing key in the publisher's Windows key container.
     $params = [Security.Cryptography.CspParameters]::new(24)
     $params.KeyContainerName = 'SMOMWorkbenchRelease'
+    $params.Flags = [Security.Cryptography.CspProviderFlags]::UseExistingKey
     $signer = [Security.Cryptography.RSACryptoServiceProvider]::new(2048, $params)
     $modulus = [Convert]::ToBase64String($signer.ExportParameters($false).Modulus)
+    # The updater in existing installations pins this release public key.
+    $keyHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Convert]::FromBase64String($modulus))).Replace('-', '')
+    if ($keyHash -ne '07DBBE388DE2601C05F265F443AE9FE0E2058BBFF7F0651BA30E1DE7083D17D7') {
+        throw 'Release signing key mismatch. Run the build under the original publisher account.'
+    }
     $flags += " -X 'main.updateModulus=$modulus'"
     & (Join-Path $project "internal/fast25/build.ps1") -Test
     go test momfaq/...

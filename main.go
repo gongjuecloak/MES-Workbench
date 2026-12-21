@@ -27,11 +27,13 @@ import (
 	"smom-helper-workbench/internal/gluecompare"
 	"smom-helper-workbench/internal/ipqc"
 	"smom-helper-workbench/internal/legacytransfer"
+	"smom-helper-workbench/internal/matmove"
 	"smom-helper-workbench/internal/mesconv"
 	"smom-helper-workbench/internal/ncr"
 	"smom-helper-workbench/internal/platform"
 	"smom-helper-workbench/internal/reporting"
 	"smom-helper-workbench/internal/route"
+	"smom-helper-workbench/internal/serialmove"
 	"smom-helper-workbench/internal/smomauth"
 	"smom-helper-workbench/internal/transfer"
 	"smom-helper-workbench/internal/upgrade"
@@ -129,6 +131,8 @@ func main() {
 	mux.Handle("/report/", http.StripPrefix("/report", auth.Require(reporting.Handler(auth, appLog, client))))
 	mux.Handle("/ipqc/", http.StripPrefix("/ipqc", auth.Require(ipqc.Handler(auth, appLog, client))))
 	mux.Handle("/customer-label/", http.StripPrefix("/customer-label", customerlabel.Handler(auth, appLog, client)))
+	mux.Handle("/serial-move/", http.StripPrefix("/serial-move", serialmove.Handler(auth, appLog, client)))
+	mux.Handle("/material-move/", http.StripPrefix("/material-move", matmove.Handler(auth, appLog, client)))
 	mux.Handle("/mesconv/", http.StripPrefix("/mesconv", auth.Require(mesconv.Handler(appdata.DirData))))
 	mux.Handle("/ncr/", http.StripPrefix("/ncr", ncr.Handler(auth, client, appdata.RuntimeDir())))
 	mux.Handle("/wip-import/", http.StripPrefix("/wip-import", auth.Require(wipentry.Handler(auth, appLog, client))))

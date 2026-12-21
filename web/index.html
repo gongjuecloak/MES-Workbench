@@ -64,6 +64,8 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
           <button type="button" class="module-link" data-module="bomTree">BOM 上下阶查询</button>
           <button type="button" class="module-link" data-module="materialTrace">料号与上阶查询</button>
           <button type="button" class="module-link" data-module="customerLabel">客户码关联</button>
+          <button type="button" class="module-link" data-module="serialMove">条码迁移</button>
+          <button type="button" class="module-link" data-module="matMove">料号迁移</button>
           <button type="button" class="module-link" data-module="flowCompare">流程卡对比</button>
           <button type="button" class="module-link" data-module="glueCompare">新旧 MES 收拨比对</button>
           <button type="button" class="module-link" data-module="cleaner">MES 条码修复</button>
@@ -290,6 +292,8 @@ const modules={
   bomTree:{title:'BOM 上下阶查询',subtitle:'输入料号，查看使用它的产品和组成物料',desc:'逐层展开分支，查看 BOM 版本和用量',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / BOM',url:'/bom-tree/',auth:true,biz:true},
   materialTrace:{title:'料号与上阶查询',subtitle:'按条码或型号和架高查找物料',desc:'查看上阶分支、工单和下达状态',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / MATERIAL',url:'/material-trace/',auth:true,biz:true},
   customerLabel:{title:'客户码关联',subtitle:'批量预检和关联厂内码与客户码',desc:'粘贴两列条码，预检后逐条提交',tag:'SMOM API',crumb:'WORKBENCH / TRACEABILITY / CUSTOMER LABEL',url:'/customer-label/',auth:true,biz:true},
+  serialMove:{title:'条码迁移',subtitle:'把条码迁移到指定工单，并可按需更新条码状态',desc:'预检条码归属与状态，备份后批量更新',tag:'POSTGRESQL',crumb:'WORKBENCH / TRACEABILITY / SERIAL MOVE',url:'/serial-move/',auth:true,biz:true},
+  matMove:{title:'料号迁移',subtitle:'把条码及升阶链从旧料号迁到新料号的新工单链',desc:'解析升阶链映射，预检影响表，备份后整链迁移',tag:'POSTGRESQL',crumb:'WORKBENCH / TRACEABILITY / MATERIAL MOVE',url:'/material-move/',auth:true,biz:true},
   glueCompare:{title:'新旧 MES 收拨比对',subtitle:'按业务日核对六个工段的接收与拨交，查看差异条码和历史依据',desc:'核对两套系统的六工段收拨日报与条码明细',tag:'双源只读',crumb:'WORKBENCH / TRACEABILITY / RECONCILE',url:'/glue-compare/',auth:true,biz:true},
   flowCompare:{title:'流程卡对比',subtitle:'一次查询 SMOM 与旧流程卡，快速核对当前工段和履历',desc:'两套系统并排核对工段与履历',tag:'双源只读',crumb:'WORKBENCH / TRACEABILITY / COMPARE',url:'/flow-compare/',auth:true,biz:true},
   wipImport:{title:'条码补建工单',subtitle:'给料号与条码，自动建单、下达并写入其他在制入库',desc:'自动建单下达，再批量导入 WIP',tag:'SMOM 建单+导入',crumb:'WORKBENCH / PRODUCTION / WIP ENTRY',url:'/wip-import/',auth:true,biz:true},
