@@ -115,7 +115,9 @@
     }
   }
 
+  let needsTranslation = false;
   function refresh() {
+    const restoreOriginals = needsTranslation;
     try { custom = readConfig(localStorage.getItem(storageKey)); } catch {}
     lang = localStorage.getItem(preference) || 'zh-CN';
     const locales = {...defaults, ...Object.fromEntries(Object.entries(custom).map(([code, value]) => [code, value.label]))};
@@ -129,7 +131,8 @@
       controls.edit.textContent = translate('编辑翻译');
       controls.language.setAttribute('aria-label', translate('界面语言'));
     }
-    walk(document.documentElement);
+    needsTranslation = lang !== 'zh-CN' || keys.length > 0;
+    if (needsTranslation || restoreOriginals) walk(document.documentElement);
     dispatchEvent(new Event("workbench-localization-updated"));
   }
 
@@ -179,6 +182,7 @@
   }
 
   const observer = new MutationObserver(records => {
+    if (!needsTranslation) return;
     for (const record of records) {
       if (record.type === 'childList') for (const node of record.addedNodes) pending.add(node);
       else pending.add(record.target);
@@ -209,10 +213,13 @@
     const original = window[name].bind(window);
     window[name] = message => original(typeof message === 'string' ? translate(message) : message);
   }
-  const ready = fetch('/assets/translations.json').then(response => {
+  // Same-origin module frames can reuse the shell's parsed dictionary.
+  let shared
+  try { if (parent !== window) shared = parent.workbenchLocalization } catch {}
+  const ready = (shared ? shared.ready.then(() => shared.dictionary()) : fetch('/assets/translations.json').then(response => {
     if (!response.ok) throw Error('基础词库加载失败');
     return response.json();
-  }).then(data => {
+  })).then(data => {
     dictionary = data;
     vietnamesePattern = pattern(Object.keys(dictionary.vietnamese).filter(term=>!term.includes('{')));
     vietnameseTemplates = Object.entries(dictionary.vietnamese).filter(([term])=>/\{\w+\}/.test(term)).map(([term,target])=>{

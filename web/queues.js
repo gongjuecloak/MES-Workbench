@@ -93,8 +93,9 @@ function paint(){
  for(const name of [...Object.keys(specs),'moldLink']){
  const t=tasks.get(name),s=name==='moldLink'?mold:t?.state
  if(!s?.jobs?.length)continue
- const n=stats(s);pending+=s.jobs.filter(b=>b.results.length<b.items.length).length
+ pending+=s.jobs.filter(b=>b.results.length<b.items.length).length
  if(!view||view.hidden)continue
+ const n=stats(s)
  const row=element('section');row.className='task-summary'
  row.append(element('h3',modules[name].title+' · '+(t?.message||(n.total===n.done?'处理结束':'等待继续'))),element('p',summary(s)))
  const progress=element('progress');progress.max=n.total||1;progress.value=n.done;progress.style.width='100%';row.append(progress)
@@ -105,6 +106,14 @@ function paint(){
  view.append(row)
  }
  document.getElementById('taskCount').textContent=pending?String(pending):''
+ if(view&&!view.hidden&&restore){
+  const left=restore.waiting.size+restore.running
+  if(left)view.append(element('p','正在恢复队列，剩余 '+left+' 项'))
+  if(restore.errors.size)button(view,'重试读取失败的 '+restore.errors.size+' 项',()=>{
+   for(const key of restore.errors)restore.waiting.add(key)
+   restore.errors.clear();pump();paint()
+  })
+ }
  if(view&&!view.hidden&&!view.childNodes.length)view.append(element('p','暂无队列，请在助手输入区下方展开「批量执行队列」。'))
 }
 async function save(t){
@@ -380,9 +389,9 @@ function attach(name,frame){
  if(!specs[name])return
  mounts.set(name,frame.contentWindow);mount(name,frame.contentWindow)
 }
-async function load(name,gen){
- const response=await fetch(url(name))
- if(!response.ok)return
+async function load(name,gen,signal){
+ const response=await fetch(url(name),{signal,priority:restore?.current===name?'auto':'low'})
+ if(!response.ok)throw Error('读取队列失败 '+name)
  const {owner,state,account:user}=await response.json()
  if(gen!==generation)return
  account=user
@@ -398,9 +407,32 @@ async function load(name,gen){
  if(mounts.has(name))mount(name,mounts.get(name))
  paint()
 }
+// Restore one queue in the background. Reserve a second slot for the visible assistant.
+let restore=null
+function pump(){
+ const job=restore
+ if(!job)return
+ const priority=job.waiting.has(job.current)
+ const limit=view&&!view.hidden?2:priority?2:job.background?1:0
+ if(job.running>=limit||!job.waiting.size)return
+ const name=priority?job.current:job.waiting.values().next().value
+ job.waiting.delete(name)
+ job.running++
+ load(name,job.gen,job.controller.signal).catch(e=>{
+  if(job===restore){job.errors.add(name);console.error(e)}
+ }).finally(()=>{
+  if(job!==restore)return
+  job.running--
+  pump()
+  if(view&&!view.hidden||!job.running&&!job.waiting.size)paint()
+ })
+ if(!priority||job.background)pump()
+}
 function sessionChanged(session){
  const key=session.authenticated?JSON.stringify([session.baseUrl,session.tenantId,session.account]):''
  if(key===identity)return
+ restore?.controller.abort()
+ restore=null
  identity=key;generation++
  for(const t of tasks.values()){
  t.stop=true;t.ui?.box.getRootNode().host?.remove()
@@ -408,7 +440,10 @@ function sessionChanged(session){
  tasks.clear();mounts.clear();files.clear();mold=null;moldBusy=false;active=null
  for(const name of ['cleaner','molding','prefixSeq'])mounts.set(name,window)
  paint()
- if(key)for(const name of [...Object.keys(specs),'moldLink'])load(name,generation).catch(console.error)
+ if(key){
+  const job=restore={gen:generation,controller:new AbortController(),waiting:new Set([...Object.keys(specs),'moldLink']),running:0,errors:new Set()}
+  setTimeout(()=>{if(job===restore){job.background=true;pump()}},1500)
+ }
 }
 function page(name){
  if(!view){
@@ -416,6 +451,7 @@ function page(name){
  document.getElementById('dashboard').after(view)
  }
  view.hidden=name!=='tasks'
+ if(restore){restore.current=name;pump()}
  if(!view.hidden)paint()
 }
 return {sessionChanged,page,attach,finish,canStart:()=>!active,moldChanged:(s,busy)=>{mold=s;moldBusy=busy;paint()},split,add,match,stats}

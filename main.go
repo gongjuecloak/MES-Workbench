@@ -77,6 +77,10 @@ func main() {
 		}
 	}()
 	logx.InitLogger()
+	if sharedInstance != "" {
+		finishBrowseLog := logx.StartBrowseLog()
+		defer finishBrowseLog()
+	}
 	for _, warning := range appconfig.Warnings() {
 		logx.LogWarn("配置项被忽略：%s", warning)
 	}

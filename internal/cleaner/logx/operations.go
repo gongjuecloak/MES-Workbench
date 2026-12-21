@@ -41,6 +41,9 @@ func Operation(w http.ResponseWriter, r *http.Request, next http.Handler, source
 		host, _ := os.Hostname()
 		now := time.Now()
 		line := fmt.Sprintf("%s [INFO] 操作人=%q HTTP %s %q %d %s client=%q account=%q host=%q source=%s\n", now.Format("2006-01-02 15:04:05.000"), name, r.Method, path, rec.status, time.Since(start), r.RemoteAddr, name, host, source)
+		if r.Method == http.MethodGet && rec.status == 200 && (path == "/" || strings.HasSuffix(path, "/") || path == "/api/task-queue") && enqueueBrowse(now, line) {
+			return
+		}
 		if err := appendOperation(opDir(), now, line); err != nil {
 			LogError("操作日志写入失败 %v %s", err, line)
 		}

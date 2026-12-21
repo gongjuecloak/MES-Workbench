@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"smom-helper-workbench/internal/cleaner/appdata"
 	"smom-helper-workbench/internal/smomauth"
+	"strings"
 	"sync"
 	"time"
 )
@@ -19,7 +20,8 @@ import (
 func queueStore(auth interface {
 	Config(*http.Request) (smomauth.Config, bool)
 }) http.HandlerFunc {
-	var mu sync.Mutex
+	// Independent queues must not wait for unrelated network files.
+	var locks [64]sync.Mutex
 	valid := regexp.MustCompile(`^[a-zA-Z]{1,32}$`)
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, ok := auth.Config(r)
@@ -63,6 +65,8 @@ func queueStore(auth interface {
 			return
 		}
 		path := filepath.Join(dir, fmt.Sprintf("%x.json", sha256.Sum256([]byte(owner))))
+		bucket := sha256.Sum256([]byte(strings.ToLower(path)))
+		mu := &locks[bucket[0]%64]
 		mu.Lock()
 		defer mu.Unlock()
 		w.Header().Set("Cache-Control", "no-store")

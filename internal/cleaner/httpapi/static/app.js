@@ -88,10 +88,10 @@ function go(view) {
   }
   if (IN_WORKBENCH) document.querySelector('#cleanerWorkspace .body').scrollTop = 0;
   else window.scrollTo({ top: 0, behavior: 'auto' });
-  if (view === 'home') { loadRecent(); }
+  if (view === 'home' && (!IN_WORKBENCH || !$('cleanerWorkspace').hidden)) { loadRecent(); }
   if (view === 'molding') { loadMoldingHistory(); }
   if (view === 'history') { loadBackups(); loadAudit(); }
-  if (view === 'settings') { loadConfig(); loadConn(); }
+  if (view === 'settings') { loadConfig(); loadConn().then(autoProbe); }
   if (view === 'log') { loadLog(); }
   if (IN_WORKBENCH) window.dispatchEvent(new CustomEvent('cleaner-view-change', { detail: view }));
 }
@@ -2855,11 +2855,18 @@ document.addEventListener('DOMContentLoaded', async function () {
   const fromHash = IN_WORKBENCH ? '' : (location.hash || '').replace('#/', '').replace('#', '');
   go(VIEWS[fromHash] ? fromHash : 'home');
 
-  await loadConn();
-  autoProbe();
-  loadConfig();
-  loadRecent();
-  loadBackups();
+  // The embedded workspace starts hidden. Read its configuration on first use.
+  if (IN_WORKBENCH) {
+    window.addEventListener('cleaner-view-change', function initialize(event) {
+      if ($('cleanerWorkspace').hidden) return;
+      window.removeEventListener('cleaner-view-change', initialize);
+      if (event.detail !== 'settings') { loadConn().then(autoProbe); loadConfig(); }
+    });
+  } else {
+    await loadConn();
+    autoProbe();
+    loadConfig();
+  }
   renderGates();
   syncDock();
   setStepPill('pillStep1', 'idle', '待填写');
@@ -2890,7 +2897,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // 首次进入给一句可执行的提示
   setTimeout(function () {
-    if (!vault.configured) toast('还没有保存连接信息：先到「系统配置」填好并保存', 'err');
+    if (!IN_WORKBENCH && !vault.configured) toast('还没有保存连接信息：先到「系统配置」填好并保存', 'err');
   }, 1200);
   if (IN_WORKBENCH) window.dispatchEvent(new CustomEvent('cleaner-ready'));
 });
