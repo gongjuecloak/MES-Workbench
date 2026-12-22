@@ -22,7 +22,7 @@ internal partial class Desk : Form {
         c[12].Value=JoinSteps(a,t=>t.ProcessCode);
         if(a.Length==0||result.Projected){
             string label=JoinSteps(a,t=>(t.Process??"").Split('(','（')[0].Trim());
-            c[3].Value=label.Length>0?label:result.Status;
+            c[3].Value=result.Status=="多个候选"||result.Status.Contains("待核实")?"待核实":label.Length>0?label:result.Status;
             c[4].Value=result.Status=="生产完成"?"无需实测":"未扫码";
             c[5].Value=string.Join(" · ",new[]{result.Status,result.Message,JoinSteps(a,t=>t.Note)}.Where(t=>!string.IsNullOrWhiteSpace(t)));
         }

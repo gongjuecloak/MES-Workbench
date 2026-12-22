@@ -51,12 +51,13 @@ function routePreview(d){
         return {x:num(r,'x'),y:num(r,'y'),w:num(r,'width'),h:num(r,'height'),label:n.querySelector('foreignObject div[title]').title}
     });
     const labels=firstRouteNodes({x:num(start,'cx'),y:num(start,'cy'),r:num(start,'r')},edges,boxes);
-    return labels.map(name=>{
+    const resolve=name=>{
         const options=[...d.querySelectorAll('.node-label')].filter(visible).map(e=>textOf(e)).filter(s=>s.replace(/[（(][^()（）]+[）)]$/,'').trim()===name);
         const codes=[...new Set(options.map(s=>s.match(/[（(]([^()（）]+)[）)]$/)?.[1]).filter(Boolean))];
         assert(codes.length===1,'预览路线中工序编码不唯一 '+name);
         return {name,code:codes[0]}
-    })
+    };
+    return {steps:labels.map(resolve),all:boxes.map(b=>resolve(b.label))}
 }
 const upAll=(s,r=document)=>[...r.querySelectorAll(s)].filter(visible);
 const upDialog=()=>upAll('[role=dialog]').at(-1);
@@ -169,14 +170,18 @@ async function readOrders(parent){
         await waitFor(()=>/bom明细/i.test(textOf(d))&&textOf(d).includes('工单变更记录')&&!pendingGrid(),8000);
         const v=upDescriptions(d);
         assert(v['物料编码']===parent&&released(v['工单状态'],v['下达状态'],v['ERP端结案状态'])&&/^(--?||—)$/.test(v['关闭时间']),'工单明细状态需复核 '+id);
-        const parts=await waitFor(()=>{
+        const inputs=await waitFor(()=>{
             const header=upAll('table',d).find(t=>/物料编码/.test(textOf(t))&&/基础用量/.test(textOf(t)));
             if(!header||pendingGrid())return;
             const detail=header.closest('.el-table,.vxe-table')||header;
-            const rows=upCells(detail).filter(c=>/^\d+$/.test(c[0])&&c[1]).map(c=>c[1]);
+            const cells=upCells(detail);
+            const titles=cells.find(c=>c.includes('物料编码')&&c.includes('基础用量'));
+            const code=titles?.findIndex(t=>/^(投料|接收|用料)?工序编码$/.test(t))??-1;
+            const name=titles?.findIndex(t=>/^(投料|接收|用料)?工序名称$/.test(t))??-1;
+            const rows=cells.filter(c=>/^\d+$/.test(c[0])&&c[1]).map(c=>({material:c[1],code:c[code],name:c[name]}));
             return rows.length&&rows;
         },5000).catch(()=>{throw Error('工单 BOM 未返回子件 '+id+' · '+upAll('table',d).filter(t=>textOf(t).includes('基础用量')).map(t=>t.parentNode.className))});
-        orders.push({id,material:parent,name:v['物料名称'],route:x['工艺路线编码']||v['工艺路线'],routeName:v['工艺路线'],sale:v['销售订单'],origin:v['来源单号'],spec:v['物料规格'],parts});
+        orders.push({id,material:parent,name:v['物料名称'],route:x['工艺路线编码']||v['工艺路线'],routeName:v['工艺路线'],sale:v['销售订单'],origin:v['来源单号'],spec:v['物料规格'],inputs,parts:inputs.map(i=>i.material)});
         await closeRead(d)
     }
     return {orders,count:rows.length}
@@ -194,7 +199,7 @@ async function readRoute(key){
     const preview=await waitFor(()=>upDialog()&&upAll('.lf-node foreignObject div[title]',upDialog()).length&&upAll('.node-label',upDialog()).length&&upAll('.lf-edge',upDialog()).length&&upDialog(),10000);
     await waitFor(()=>upAll('.lf-node',preview).some(x=>x.querySelector('text')?.textContent.trim()==='开始')&&!pendingGrid(),4000);
     await delay(65);
-    return {code,name:v['路线名称'],steps:routePreview(preview)}
+    return {code,name:v['路线名称'],...routePreview(preview)}
 }
 async function readUpstream(mode,p){
     const id=p.key;

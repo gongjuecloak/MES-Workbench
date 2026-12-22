@@ -556,6 +556,10 @@
       <!-- ================= 系统设置 ================= -->
       <section class="view" id="view-settings">
         <div class="card">
+          <div class="card-h"><h2>数据库连接状态</h2><button type="button" class="btn btn-primary btn-sm" id="serverCheck">数据库自检</button></div>
+          <div class="card-b" id="dbSummary" aria-live="polite">点击数据库自检，检查当前连接及 SSH 主机公钥。</div>
+        </div>
+        <div class="card">
           <div class="card-h"><h2>SMOM 共享环境</h2><span class="sub">所有生产助手读取这一份环境和登录会话</span></div>
           <div class="card-b">
             <div class="grid two">

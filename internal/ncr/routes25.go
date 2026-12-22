@@ -65,11 +65,10 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 		return nil
 	}
 	type option struct {
-		material, wo, route string
-		rank                int
+		material, wo string
+		node         obj25
 	}
 	var best []option
-	rank := -1
 	seen := map[string]bool{}
 	for _, parent := range parents {
 		code := stringValue(parent, "materialCode", "parentMaterialCode")
@@ -95,99 +94,79 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 			row.NextReason = safeError(err, token)
 			return nil
 		}
-		if len(orders) == 0 {
-			materials, err := s.list25(ctx, token, "/mdm/material/page?"+url.Values{"pageNo": {"1"}, "pageSize": {"50"}, "materialCode": {code}}.Encode())
-			if err != nil || len(materials) != 1 || stringValue(materials[0], "materialCode") != code {
-				row.NextReason = "默认路线不唯一"
-				return nil
-			}
-			orders = []obj25{{"routeId": stringValue(materials[0], "defaultRouteId", "routeId"), "materialCode": code, "fallback": true}}
-		}
 		for _, o := range orders {
 			if stringValue(o, "materialCode") != code {
 				continue
 			}
-			op := option{code, stringValue(o, "woNo", "workOrderNo"), stringValue(o, "routeId"), 0}
-			if o["fallback"] != true {
-				switch strings.ToUpper(stringValue(o, "status", "woStatus")) {
-				case "RELEASED", "IN_PROGRESS", "STARTED", "已下达", "生产中", "已开工":
-				default:
-					continue
-				}
-				if op.wo == "" {
-					continue
-				}
-				raw, err := s.get(ctx, token, "/pmc/work-order/get?id="+url.QueryEscape(stringValue(o, "id")))
-				if err != nil {
-					row.NextReason = safeError(err, token)
-					return nil
-				}
-				info, _ := asObject(raw)
-				if stringValue(info, "woNo", "workOrderNo") != op.wo {
-					row.NextReason = "工单详情不一致"
-					return nil
-				}
-				valid := false
-				for _, key := range []string{"bomList", "materialList", "workOrderBomList", "parts", "details"} {
-					list, _ := info[key].([]any)
-					for _, item := range list {
-						m, _ := item.(obj25)
-						if stringValue(m, "materialCode", "childMaterialCode") == row.MaterialCode {
-							valid = true
-						}
-					}
-				}
-				if !valid {
-					row.NextReason = "上阶工单子件未核实"
-					return nil
-				}
-				op.rank = 8
-				if stringValue(o, "sourceWoNo", "originWoNo") == row.WorkOrder {
-					op.rank += 4
-				}
-				for k, weight := range map[string]int{"saleOrderNo": 2, "specification": 1} {
-					if v := stringValue(serial, k); v != "" && v == stringValue(o, k) {
-						op.rank += weight
-					}
-				}
+			wo := stringValue(o, "woNo", "workOrderNo")
+			switch strings.ToUpper(stringValue(o, "status", "woStatus")) {
+			case "RELEASED", "IN_PROGRESS", "STARTED", "已下达", "生产中", "已开工":
+			default:
+				continue
 			}
-			if op.rank > rank {
-				rank = op.rank
-				best = nil
+			if wo == "" {
+				continue
 			}
-			if op.rank == rank {
-				best = append(best, op)
-			}
-		}
-	}
-	if len(best) != 1 || best[0].route == "" {
-		row.NextReason = fmt.Sprintf("上阶路线待核实，候选 %d 项", len(best))
-		return nil
-	}
-	op := best[0]
-	nodes, e := s.list25(ctx, token, "/edm/route-process/list?routeId="+url.QueryEscape(op.route))
-	if e != nil {
-		row.NextReason = safeError(e, token)
-		return nil
-	}
-	var first obj25
-	for _, n := range nodes {
-		if stringValue(n, "processSeq") == "1" {
-			if first != nil {
-				row.NextReason = "首道工序不唯一"
+			raw, err := s.get(ctx, token, "/pmc/work-order/get?id="+url.QueryEscape(stringValue(o, "id")))
+			if err != nil {
+				row.NextReason = safeError(err, token)
 				return nil
 			}
-			first = n
+			info, _ := asObject(raw)
+			if stringValue(info, "woNo", "workOrderNo") != wo {
+				row.NextReason = "工单详情不一致"
+				return nil
+			}
+			route := stringValue(info, "routeId")
+			if route == "" {
+				route = stringValue(o, "routeId")
+			}
+			valid := false
+			ids := map[string]bool{}
+			for _, key := range []string{"bomList", "materialList", "workOrderBomList", "parts", "details"} {
+				list, _ := info[key].([]any)
+				for _, item := range list {
+					m, _ := item.(obj25)
+					if stringValue(m, "childMaterialCode", "materialCode") != row.MaterialCode {
+						continue
+					}
+					valid = true
+					if v := stringValue(m, "feedProcessId", "processId"); v != "" && v != "0" {
+						ids[v] = true
+					}
+				}
+			}
+			if !valid {
+				continue
+			}
+			if route == "" {
+				row.NextReason = "上阶路线待核实"
+				return nil
+			}
+			nodes, err := s.list25(ctx, token, "/edm/route-process/list?routeId="+url.QueryEscape(route))
+			if err != nil {
+				row.NextReason = safeError(err, token)
+				return nil
+			}
+			for _, n := range nodes {
+				if len(ids) > 0 && !ids[stringValue(n, "processId")] || len(ids) == 0 && stringValue(n, "processSeq") != "1" {
+					continue
+				}
+				if stringValue(n, "processName") == "" || stringValue(n, "enabled") == "false" {
+					continue
+				}
+				best = append(best, option{code, wo, n})
+			}
 		}
 	}
-	if first == nil {
-		row.NextReason = "未确认首道工序"
+	if len(best) != 1 {
+		row.NextReason = fmt.Sprintf("上阶工序待核实，候选 %d 项", len(best))
 		return nil
 	}
-	row.targetOrder, row.targetMaterial = op.wo, op.material
+	row.targetOrder, row.targetMaterial = best[0].wo, best[0].material
 	row.source25 = "预计下一工序"
 	row.NextReason = ""
-	return first
+	return best[0].node
 }
 func (s *server) measure25(ctx context.Context, token string, row *barcodeStatus) {
 	row.NextAvailability = "unverified"

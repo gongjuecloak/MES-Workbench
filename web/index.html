@@ -116,7 +116,6 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
             <button data-faq-path="/resources/attachments">附件库</button>
             <button data-faq-path="/system">系统管理</button>
           </div>
-          <button type="button" class="head-login" id="serverCheck" hidden>数据库自检</button>
           <button type="button" class="module-link" data-module="tasks" id="queueNav">任务队列 <span id="taskCount"></span></button>
           <button type="button" class="module-link" data-module="queries">统一查询历史</button>
           <button type="button" class="module-link" data-module="downloads">统一导出中心</button>
@@ -254,13 +253,7 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
 <div class="service-actions"><button id="lanOn">开启分享</button><button id="lanOff">停止分享</button></div>
 </dialog>
 <p id="fleetScope"></p>
-<section class="fleet-tools">
-<div class="service-head"><h3>数据库连接状态</h3><div class="service-actions">
-<button type="button" class="head-login" id="dbTest">重新检测</button>
-<button type="button" class="head-login" id="dbManage">连接管理</button>
-</div></div>
-<div id="dbSummary" aria-live="polite">点击重新检测，检查当前连接及 SSH 主机公钥。</div>
-</section>
+
 <details class="fleet-tools"><summary>更新包体检与失败诊断</summary>
 <p>按版本检查最近三份共享包的文件、版本标记、签名和 SHA-256。不会安装更新。</p>
 <button class="head-login" id="packagesCheck">运行体检</button><div id="packagesRows" role="status"></div></details>
@@ -846,7 +839,7 @@ $('meshStart').onclick=()=>meshAction('start')
 $('meshStop').onclick=()=>meshAction('stop')
 $('meshRefresh').onclick=()=>meshAction('status')
 async function checkDatabase(showDialog){
- const buttons=[$('serverCheck'),$('dbTest')]
+ const buttons=[$('serverCheck')]
  buttons.forEach(b=>b.disabled=true)
  const info=$('dbSummary')
  info.textContent='正在检测数据库连接…'
@@ -862,9 +855,7 @@ async function checkDatabase(showDialog){
  finally{buttons.forEach(b=>b.disabled=false)}
  if(showDialog)alert(info.textContent)
 }
-$('dbManage').onclick=()=>selectModule('settings')
-$('dbTest').onclick=()=>checkDatabase(false)
-$('serverCheck').onclick=()=>checkDatabase(true)
+$('serverCheck').onclick=()=>checkDatabase(false)
 $('lanShortcut').onclick=()=>{
  const address=$('lanShortcut').dataset.url
  if(!address)return

@@ -510,7 +510,12 @@ func HandleMoldingPreview(auth *smomauth.Store, client *http.Client) http.Handle
 		ctx := r.Context()
 		conn, _, _, cleanup, dbErr := dbx.DialAndConnect(req.Params)
 		if cleanup != nil {
-			defer cleanup()
+			// MES 优先会提前归还连接，退出时不能再次解锁。
+			defer func() {
+				if cleanup != nil {
+					cleanup()
+				}
+			}()
 		}
 		var employee moldingResources
 		var warnings, employeeBlocks []string
@@ -531,6 +536,7 @@ func HandleMoldingPreview(auth *smomauth.Store, client *http.Client) http.Handle
 		}
 		if cleanup != nil && cfg.Mode == "mes-first" {
 			cleanup()
+			cleanup = nil
 			conn = nil
 		}
 		if dbErr != nil {

@@ -20,12 +20,14 @@ internal class ReverseCases{
   if(which=="sale")a.sale="SO-1";
   if(which=="spec"){a.spec="A";b.spec="B";}
   if(which=="bad"){a.parts=new[]{"MAT010B"};b.parts=new[]{"MAT010B"};}
+  if(which=="middle")a.inputs=new[]{new RouteResolver.Input{material="MAT010",code="OP-2"}};
+  if(which=="unique"||which=="middle")b.parts=new[]{"OTHER"};
   switch(mode){
     case "parents":v=which=="empty"?new RouteResolver.Parent[0]:new[]{new RouteResolver.Parent{material="P-1",name="预型"}};break;
     case "orders":v=new {count=which=="noOrder"?0:2,orders=which=="noOrder"?new RouteResolver.Order[0]:new[]{a,b}};break;
     case "defaultRoute":v=new {route="R-2",spec="A"};break;
-    case "route":v=new {code="R-2",name="预型",steps=new[]{new {code="OP-1",name="預型自檢"}}};break;
-    case "workplace":v=new {code="OP-1",name="預型自檢",station="A1"};break;
+    case "route":v=new {code="R-2",name="预型",all=new[]{new {code="OP-2",name="接收"}},steps=new[]{new {code="OP-1",name="預型自檢"}}};break;
+    case "workplace":v=new {code=which=="middle"?"OP-2":"OP-1",name=which=="middle"?"接收":"預型自檢",station="A1"};break;
     default:throw new Exception(mode);
   }
   return Task.FromResult(json.Serialize(v));
@@ -36,12 +38,15 @@ internal class ReverseCases{
  int count=called;await cache.ResolveAsync(card());Require(called==count);
  foreach(var key in new[]{"link","sale","spec"}){
   which=key;var z=await resolver().ResolveAsync(card());
-  Require(z.Status=="预计下一工序"&&z.Options.Length==1&&z.Options[0].Order==(key=="link"?"W-2":"W-1"));
+  Require(z.Status=="多个候选"&&z.Options.Length==2);
  }
+ which="unique";var unique=await resolver().ResolveAsync(card());
+ Require(unique.Status=="预计下一工序"&&unique.Options.Single().Order=="W-1");
+ which="middle";var mid=await resolver().ResolveAsync(card());Require(mid.Status=="预计下一工序"&&mid.Options.Single().ProcessCode=="OP-2");
  which="bad";Require((await resolver().ResolveAsync(card())).Options.Length==0);
  which="noOrder";var d=await resolver().ResolveAsync(card());
- Require(d.Options.Single().Workplace=="A1"&&d.Message.Contains("上阶工单未开立"));
- which="empty";Require((await resolver().ResolveAsync(card())).Status=="未匹配到上级BOM");
+ Require(d.Options.Length==0&&d.Message.Contains("上阶工单未开立"));
+ which="empty";Require((await resolver().ResolveAsync(card())).Status=="上阶待核实");
  m.kind="成品";Require((await resolver().ResolveAsync(card())).Status=="生产完成");
  int calls=0;
  var gate=new TaskCompletionSource<string>();
