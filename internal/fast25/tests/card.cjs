@@ -19,10 +19,13 @@ const document = {
 }
 const request = new Function('document','getComputedStyle',script+'\nreturn request')(document,()=>({visibility:'visible'}))
 async function main(){
+    const route = new Function(script+'\nreturn nextEvidence')()
+    const evidence = route(['成型移转','是','跨段路线待核实',''],[],{route:'R1'})
+    assert.equal(evidence.action,'ascend')
     for(const sn of ['DEMO0001','DEMO0002']){
         const result = await request('card',sn,'')
         assert.equal(result.length,9)
-        assert.deepEqual(result.slice(0,3),['成型移转','是','跨段路线待核实'])
+        assert.deepEqual(result.slice(0,2),['成型移转','是']);assert.equal(result[2],'上阶工序待确认')
         assert.deepEqual(result.slice(4),['ITEM001','','ORDER0001','',sn])
     }
     await assert.rejects(request('card',title,''),/已停留/)

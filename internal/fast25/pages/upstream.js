@@ -16,8 +16,8 @@ function nextEvidence(a,nodes,m){
         a[2]=norm(m.transfer.split(' / ')[0]);m.source='实际移转'
     }else if(useful(m.next)&&/接收|接收站/.test(m.next)&&norm(m.next.split(' / ')[0])!==a[0]){
         a[2]=norm(m.next.split(' / ')[0]);m.source='流程卡接收'
-    }else if(final&&uncertain(a[2])&&a[2]!=='路线节点待核实'){
-        m.action='ascend';m.source='跨工段反查'
+    }else if((final||(a[1]==='是'&&a[2]==='跨段路线待核实'))&&uncertain(a[2])&&a[2]!=='路线节点待核实'){
+        m.action='ascend';m.source='跨工段反查';if(a[2]==='跨段路线待核实')a[2]='上阶工序待确认'
     }
     if(!useful(m.station))m.station='';
     if(m.action==='ascend'&&m.status&&/报废|作废|取消|暂停|冻结/.test(m.status)){

@@ -134,17 +134,24 @@ func (d *desktop25) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // Recheck the same serial with the signed-in read-only trace service. Never issue
 // a probe ticket from this path or change the desktop scan selection.
 func (d *desktop25) recoverRoute(ctx context.Context, line []byte) []byte {
-	if !strings.Contains(string(line), "parents ·") {
-		return line
-	}
 	var r map[string]any
-	if json.Unmarshal(line, &r) != nil || r["completed"] != true || r["status"] != "readOnly" ||
-		r["error"] != "" || r["canMeasure"] == true || r["source"] != "反查待核实" {
+	if json.Unmarshal(line, &r) != nil || r["completed"] != true || r["status"] != "readOnly" || r["canMeasure"] == true {
 		return line
 	}
-	msg, _ := r["message"].(string)
-	if !strings.HasPrefix(msg, "parents ·") || !(strings.Contains(msg, "超时") || strings.Contains(msg, "列表刷新")) {
+	if msg, _ := r["error"].(string); msg != "" {
 		return line
+	}
+	if r["nextProcess"] != "跨段路线待核实" && r["source"] != "反查待核实" && r["nextProcess"] != "上阶工序待确认" {
+		return line
+	}
+	if r["source"] == "返修路线" || r["source"] == "异常状态" {
+		return line
+	}
+	r["nextProcess"] = "未确认上阶工序"
+	r["message"] = "流程卡与 MES 物料、工单或当前工序未能核对"
+	fallback, err := json.Marshal(r)
+	if err == nil {
+		line = fallback
 	}
 	sn, _ := r["barcode"].(string)
 	if !fastCode.MatchString(sn) {
@@ -177,9 +184,11 @@ func (d *desktop25) recoverRoute(ctx context.Context, line []byte) []byte {
 		}
 	}
 	evidence := fmt.Sprint(r["evidence"])
-	note := "流程卡显示本路线已结束，跨段工单待核实"
+	note := "未找到可确认的上阶工单或工序"
 	if row.source25 == "当前路线" && row.NextProcess != "" {
-		note = "本路线末道已完成，MES 另返回 " + row.NextProcess + "，需核对跨段路线"
+		r["nextProcess"] = row.NextProcess
+		r["source"] = "当前路线"
+		note = "MES 当前路线返回后续工序"
 	}
 	if row.source25 == "预计下一工序" && row.NextProcess != "" && row.targetMaterial != "" && row.NextReason == "" {
 		r["nextProcess"] = row.NextProcess
