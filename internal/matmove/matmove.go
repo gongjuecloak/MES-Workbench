@@ -386,7 +386,7 @@ func openConn() (*pgx.Conn, context.Context, func(), error) {
 	}
 	conn, ctx, _, release, err := dbx.DialAndConnect(params)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("无法连接工作台已配置的 MES 数据库：%s", dbx.FriendlyErr(err))
+		return nil, nil, nil, errors.New("服务端数据库连接失败，请联系管理员检查 SSH 和数据库配置")
 	}
 	return conn, ctx, release, nil
 }

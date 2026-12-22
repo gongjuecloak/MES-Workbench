@@ -14,7 +14,7 @@ func TestSharedProfiles(t *testing.T) {
 		if err := InitShared(root, profile); err != nil {
 			t.Fatal(err)
 		}
-		if DirData != root || VaultFile != filepath.Join(root, "config", "connection.vault") {
+		if DirData != root || VaultFile != LocalVaultPath() || filepath.Dir(VaultFile) == filepath.Join(root, "config") {
 			t.Fatal("shared configuration moved")
 		}
 		for _, name := range []string{"config.json", "molding.json", "legacy-transfer.json", "connection.vault", "faq-admins.json"} {

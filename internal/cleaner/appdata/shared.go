@@ -32,9 +32,9 @@ func InitShared(root, profile string) error {
 	DirBackups = filepath.Join(private, "backups")
 	AuditFile = filepath.Join(DirLogs, "audit.jsonl")
 	SessionFile = filepath.Join(private, "config", "smom-session.dat")
-	VaultFile = ExistingConfigPath("connection.vault")
-	if _, err := os.Stat(VaultFile); os.IsNotExist(err) {
-		VaultFile = ConfigPath("connection.vault")
+	VaultFile = LocalVaultPath()
+	if VaultFile == "" {
+		return fmt.Errorf("无法确定本机连接配置目录")
 	}
 	return nil
 }

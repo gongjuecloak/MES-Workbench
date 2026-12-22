@@ -128,14 +128,14 @@ func HandleConnProbe(w http.ResponseWriter, r *http.Request) {
 	logx.LogInfo("用已保存的配置做连接自检: %s", logx.ConnSummary(ap))
 	conn, _, _, cleanup, err := dbx.DialAndConnect(ap)
 	if err != nil {
-		logx.LogWarn("已保存配置的连接自检失败: %v", err)
+		logx.LogWarn("已保存配置的连接自检失败")
 		util.WriteJSON(w, 500, map[string]string{"error": "连接失败：" + dbx.FriendlyErr(err)})
 		return
 	}
 	defer cleanup()
 	var version string
 	if err := conn.QueryRow(context.Background(), "SELECT version()").Scan(&version); err != nil {
-		logx.LogWarn("已保存配置能连上，但查询版本失败: %v", err)
+		logx.LogWarn("已保存配置能连上，但查询版本失败")
 		util.WriteJSON(w, 500, map[string]string{"error": "连接已建立但查询版本失败：" + dbx.FriendlyErr(err)})
 		return
 	}
@@ -146,6 +146,10 @@ func HandleConnProbe(w http.ResponseWriter, r *http.Request) {
 // HandleConnKeyGen 生成一份新的密钥文件。需要先解锁（否则谁都能换钥匙）。
 // 密钥明文只在这次响应里出现一次，服务端只保存它的校验值。
 func HandleConnKeyGen(w http.ResponseWriter, r *http.Request) {
+	if sharedMode() {
+		util.WriteJSON(w, 403, map[string]string{"error": "共享模式不支持此操作"})
+		return
+	}
 	if r.Method != "POST" {
 		util.WriteJSON(w, 405, map[string]string{"error": "仅支持 POST"})
 		return
@@ -275,7 +279,17 @@ func HandleConnSave(w http.ResponseWriter, r *http.Request) {
 		keyHash = keyGateHash(newKeyContent)
 	}
 
-	if err := saveVaultWith(cfg, setMaster, keyHash); err != nil {
+	var err error
+	if sharedMode() {
+		if setMaster != "" {
+			util.WriteJSON(w, 400, map[string]string{"error": "共享模式仅使用管理密钥"})
+			return
+		}
+		err = writeShared(cfg, newKeyContent)
+	} else {
+		err = saveVaultWith(cfg, setMaster, keyHash)
+	}
+	if err != nil {
 		logx.LogError("保存连接信息失败：%v", err)
 		util.WriteJSON(w, 500, map[string]string{"error": "加密保存失败: " + err.Error()})
 		return
@@ -297,6 +311,10 @@ func HandleConnSave(w http.ResponseWriter, r *http.Request) {
 
 // HandleConnReset 清空已保存的连接信息。必须有管理权限，避免随手抹掉配置。
 func HandleConnReset(w http.ResponseWriter, r *http.Request) {
+	if sharedMode() {
+		util.WriteJSON(w, 403, map[string]string{"error": "共享模式不支持此操作"})
+		return
+	}
 	if r.Method != "POST" {
 		util.WriteJSON(w, 405, map[string]string{"error": "仅支持 POST"})
 		return

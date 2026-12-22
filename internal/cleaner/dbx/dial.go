@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"smom-helper-workbench/internal/cleaner/appdata"
+	"smom-helper-workbench/internal/cleaner/deployment"
 	"smom-helper-workbench/internal/cleaner/model"
 	"time"
 
@@ -27,7 +28,7 @@ import (
 func DialAndConnect(ap model.APIParams) (*pgx.Conn, context.Context, context.CancelFunc, func(), error) {
 	e, err := acquire(ap)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, errors.New(ConnectionMessage(err))
 	}
 	return e.conn, e.ctx, nil, e.release, nil
 }
@@ -38,6 +39,9 @@ func setupTunnel(ap model.APIParams) (int, func(), error) {
 	if sshPort == "" {
 		sshPort = "22"
 	}
+	if appdata.RuntimeDir() != appdata.DirData && ap.SSHKeyFile != "" {
+		return 0, nil, errors.New("共享连接不支持本地私钥")
+	}
 	verifyHost, err := sshHostVerifier()
 	if err != nil {
 		return 0, nil, err
@@ -46,6 +50,9 @@ func setupTunnel(ap model.APIParams) (int, func(), error) {
 		User:            ap.SSHUser,
 		HostKeyCallback: verifyHost,
 		Timeout:         15 * time.Second,
+	}
+	if appdata.RuntimeDir() != appdata.DirData {
+		cfg.HostKeyAlgorithms = []string{ssh.KeyAlgoED25519}
 	}
 	if ap.SSHPassword != "" {
 		cfg.Auth = append(cfg.Auth, ssh.Password(ap.SSHPassword))
@@ -148,7 +155,23 @@ func dialSSHHost(address string, config *ssh.ClientConfig) (*ssh.Client, error) 
 }
 
 func sshHostVerifier() (ssh.HostKeyCallback, error) {
-	paths := []string{filepath.Join(appdata.DirData, "known_hosts")}
+	if appdata.RuntimeDir() != appdata.DirData {
+		marker, hosts, key, _, rest, err := ssh.ParseKnownHosts(deployment.HostRecord)
+		if err != nil || marker != "" || len(hosts) != 1 || len(rest) > 0 || key.Type() != ssh.KeyAlgoED25519 {
+			return nil, errors.New("共享版缺少可信 SSH 主机公钥")
+		}
+		verify := ssh.FixedHostKey(key)
+		return func(addr string, remote net.Addr, k ssh.PublicKey) error {
+			if knownhosts.Normalize(addr) != hosts[0] || verify(addr, remote, k) != nil {
+				return errors.New("SSH 主机密钥与 known_hosts 不一致")
+			}
+			return nil
+		}, nil
+	}
+	paths := []string{filepath.Join(filepath.Dir(appdata.VaultFile), "known_hosts")}
+	if appdata.RuntimeDir() == appdata.DirData {
+		paths = append(paths, filepath.Join(appdata.DirData, "known_hosts"))
+	}
 	if home, err := os.UserHomeDir(); err == nil {
 		paths = append(paths, filepath.Join(home, ".ssh", "known_hosts"))
 	}

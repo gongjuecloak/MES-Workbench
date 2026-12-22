@@ -148,12 +148,9 @@ func maskDSN(dsn string) string {
 // ConnSummary 生成不泄露密码的连接描述，用于日志。
 func ConnSummary(ap model.APIParams) string {
 	if ap.SSHHost != "" {
-		return fmt.Sprintf("DB host=%s port=%s db=%s user=%s (经 SSH %s:%s user=%s)",
-			ap.Host, util.StringOr(ap.Port, "5432"), ap.Database, ap.User,
-			ap.SSHHost, util.StringOr(ap.SSHPort, "22"), ap.SSHUser)
+		return "数据库经 SSH 连接"
 	}
-	return fmt.Sprintf("DB host=%s port=%s db=%s user=%s",
-		ap.Host, util.StringOr(ap.Port, "5432"), ap.Database, ap.User)
+	return "数据库直接连接"
 }
 
 // HandleLog 返回当前日志文件的最近内容，便于网页端排错。

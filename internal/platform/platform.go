@@ -247,7 +247,7 @@ func handleTest(w http.ResponseWriter, r *http.Request) {
 	logx.LogInfo("测试连接请求: %s", logx.ConnSummary(params))
 	conn, _, _, cleanup, err := dbx.DialAndConnect(params)
 	if err != nil {
-		logx.LogError("测试连接失败: %s | 原因: %v", logx.ConnSummary(params), err)
+		logx.LogError("测试连接失败: %s", logx.ConnSummary(params))
 		util.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "连接失败：" + dbx.FriendlyErr(err)})
 		return
 	}

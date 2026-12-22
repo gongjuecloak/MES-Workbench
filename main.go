@@ -17,6 +17,7 @@ import (
 
 	"smom-helper-workbench/internal/appconfig"
 	"smom-helper-workbench/internal/cleaner/appdata"
+	"smom-helper-workbench/internal/cleaner/creds"
 	"smom-helper-workbench/internal/cleaner/dbx"
 	cleanerhttp "smom-helper-workbench/internal/cleaner/httpapi"
 	"smom-helper-workbench/internal/cleaner/logx"
@@ -123,6 +124,7 @@ func main() {
 		}
 	}()
 	auth.Register(mux)
+	mux.Handle("POST /api/server-check", auth.RequireVerified(http.HandlerFunc(creds.ServerCheck)))
 	registerCenters(mux, auth)
 	mux.Handle("POST /api/diagnose", auth.Require(http.HandlerFunc(upgradeRunner.Diagnose)))
 	platform.Register(mux)

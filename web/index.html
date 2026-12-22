@@ -116,6 +116,7 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
             <button data-faq-path="/resources/attachments">附件库</button>
             <button data-faq-path="/system">系统管理</button>
           </div>
+          <button type="button" class="head-login" id="serverCheck" hidden>数据库自检</button>
           <button type="button" class="module-link" data-module="tasks" id="queueNav">任务队列 <span id="taskCount"></span></button>
           <button type="button" class="module-link" data-module="queries">统一查询历史</button>
           <button type="button" class="module-link" data-module="downloads">统一导出中心</button>
@@ -248,9 +249,18 @@ dialog.service-dialog{margin:auto;width:min(720px,94vw);max-height:86vh;overflow
 <p>启动时默认开启，可停止分享后切换地址。请仅在可信内网使用。HTTP 明文传输登录和业务数据，退出工作台后停止分享。</p>
 <label>主机地址 <select id="lanIP"></select></label>
 <div id="lanInfo" aria-live="polite"></div>
+<p>直接打开共享 EXE 无需开启局域网访问。若选择浏览器访问，此主机须保持运行。请仅在可信内网或受保护的专网内使用。</p>
+<button class="head-login" id="lanShortcut" disabled>下载浏览器快捷方式</button>
 <div class="service-actions"><button id="lanOn">开启分享</button><button id="lanOff">停止分享</button></div>
 </dialog>
 <p id="fleetScope"></p>
+<section class="fleet-tools">
+<div class="service-head"><h3>数据库连接状态</h3><div class="service-actions">
+<button type="button" class="head-login" id="dbTest">重新检测</button>
+<button type="button" class="head-login" id="dbManage">连接管理</button>
+</div></div>
+<div id="dbSummary" aria-live="polite">点击重新检测，检查当前连接及 SSH 主机公钥。</div>
+</section>
 <details class="fleet-tools"><summary>更新包体检与失败诊断</summary>
 <p>按版本检查最近三份共享包的文件、版本标记、签名和 SHA-256。不会安装更新。</p>
 <button class="head-login" id="packagesCheck">运行体检</button><div id="packagesRows" role="status"></div></details>
@@ -408,6 +418,7 @@ function setSession(next){
   if(!next?.authenticated||next?.account!==session?.account||next?.tenantId!==session?.tenantId)centers.reset();
   session=next||{authenticated:false};
   const on=!!session.authenticated;
+  $('serverCheck').hidden=!on;
   window.workQueues?.sessionChanged(session);
   $('desktopShortcut').hidden=$('lanButton').hidden=!on||location.port==='18880';
   const label=on?(session.tenantId==='11'?'SMOM 测试库':'SMOM 正式库'):'SMOM 未登录';
@@ -834,12 +845,45 @@ $('meshFile').onchange=async e=>{
 $('meshStart').onclick=()=>meshAction('start')
 $('meshStop').onclick=()=>meshAction('stop')
 $('meshRefresh').onclick=()=>meshAction('status')
+async function checkDatabase(showDialog){
+ const buttons=[$('serverCheck'),$('dbTest')]
+ buttons.forEach(b=>b.disabled=true)
+ const info=$('dbSummary')
+ info.textContent='正在检测数据库连接…'
+ try{
+  const res=await fetch('/api/server-check',{method:'POST'})
+  const d=await res.json()
+  const parts=[d.message||'请重新登录后自检']
+  if(d.configured)parts.push(d.ssh?(d.ok?'SSH 隧道及主机公钥校验通过':'SSH 模式'):'数据库直连')
+  if(typeof d.elapsed==='number')parts.push(d.elapsed+' ms')
+  parts.push(new Date().toLocaleTimeString())
+  info.textContent=parts.join(' · ')
+ }catch{info.textContent='无法联系工作台，请检查网络'}
+ finally{buttons.forEach(b=>b.disabled=false)}
+ if(showDialog)alert(info.textContent)
+}
+$('dbManage').onclick=()=>selectModule('settings')
+$('dbTest').onclick=()=>checkDatabase(false)
+$('serverCheck').onclick=()=>checkDatabase(true)
+$('lanShortcut').onclick=()=>{
+ const address=$('lanShortcut').dataset.url
+ if(!address)return
+ const a=document.createElement('a')
+ a.download='SMOM工作台-浏览器访问.url'
+ a.href=URL.createObjectURL(new Blob(['[InternetShortcut]\r\nURL='+address+'/\r\n'],{type:'application/octet-stream'}))
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
 async function lanControl(action){
+ $('lanShortcut').disabled=true
+ $('lanShortcut').dataset.url=''
  try{
  const d=await api('/api/lan',{action,ip:$('lanIP').value})
  $('lanIP').replaceChildren(...(d.ips||[]).map(ip=>new Option(ip,ip)))
  $('lanOn').disabled=!!d.url||!d.ips?.length
  $('lanOff').disabled=!d.url
+ $('lanShortcut').disabled=!d.url
+ $('lanShortcut').dataset.url=d.url||''
  $('lanIP').disabled=!!d.url
  if(d.url)$('lanIP').value=new URL(d.url).hostname
  $('lanInfo').textContent=d.url?['● 分享中','工作台地址',d.url,'FAQ 地址',d.faq].join('\n'):d.ips?.length?'未开启':'未检测到可用的内网 IPv4 地址'

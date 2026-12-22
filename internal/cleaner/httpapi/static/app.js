@@ -695,22 +695,26 @@ function renderVaultBar() {
   const bar = $('vaultBar'), edit = $('btnVaultEdit'), save = $('btnVaultSave'), keybtn = $('btnVaultKey');
   const masked = !!vault.configured && !connAdmin;
   $('connBody').classList.toggle('masked', masked);
-  $('pgTag').textContent = vault.source === 'bundled' ? '连接信息已内置在程序中' : '密码加密保存在本机';
-  keybtn.style.display = (vault.configured && connAdmin) ? '' : 'none';
+  $('pgTag').textContent = vault.shared ? '共享连接 · 每 15 秒同步' : '本机连接 · Windows 用户保护';
+  $('btnSettingsKey').hidden = !!vault.shared;
+  $('keyPwWrap').hidden = !!vault.shared;
+  $('sshKeyFile').closest('label').hidden = !!vault.shared;
+  if (vault.shared) $('sshKeyFile').value = '';
+  keybtn.style.display = (!vault.shared && vault.configured && connAdmin) ? '' : 'none';
 
   if (!vault.configured) {
     bar.dataset.state = 'none';
     $('vaultText').textContent = '连接信息尚未保存';
-    $('vaultMeta').textContent = '填好后点右侧按钮，加密存到本机';
+    $('vaultMeta').textContent = vault.problem || (vault.shared ? '管理员首次保存后请离线保管 .key，切勿放在共享盘' : '填好后点右侧按钮，加密存到本机');
     edit.style.display = 'none';
-    save.textContent = '加密保存到本机';
-    save.style.display = '';
-    setConnLocked(false);
+    save.textContent = vault.shared ? '加密保存到共享盘' : '加密保存到本机';
+    save.style.display = vault.problem ? 'none' : '';
+    setConnLocked(!!vault.problem);
     return;
   }
   if (!connAdmin) {
     bar.dataset.state = 'hidden';
-    $('vaultText').textContent = vault.source === 'bundled' ? '连接信息已随程序内置 · 已锁定' : '连接信息已加密保存 · 已锁定';
+    $('vaultText').textContent = (vault.shared ? '共享' : '本机') + '连接已加密保存 · 已锁定';
     $('vaultMeta').textContent = (vault.source === 'bundled' ? '可直接连库' : (vault.updatedAt || ''))
       + (vault.hasKey ? ' · 出示密钥文件可查看和修改' : ' · 尚未绑定密钥文件');
     edit.style.display = ''; edit.textContent = '解锁管理';
@@ -761,7 +765,7 @@ function refreshHomeConn() {
   const db = $('homeDb');
   if (!db) return;
   if (vault.configured) {
-    db.textContent = (vault.source === 'bundled' ? '已内置连接' : '已保存连接');
+    db.textContent = '已保存连接';
     $('homeDbMeta').textContent = M.conn === 'ok' ? '已通过连通性测试' : '尚未在本次会话测试';
   } else {
     db.textContent = '未配置';

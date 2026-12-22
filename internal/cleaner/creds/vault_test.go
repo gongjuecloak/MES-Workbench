@@ -127,8 +127,8 @@ func TestMaskSecretNeverLeaks(t *testing.T) {
 	if strings.Contains(r, "P@ssw0rd") || strings.Contains(r, "SshPw") {
 		t.Fatalf("日志脱敏失效: %s", r)
 	}
-	if !strings.Contains(r, "postgres") {
-		t.Fatalf("非敏感字段应保留: %s", r)
+	if strings.Contains(r, "postgres") {
+		t.Fatalf("日志不应显示连接账号: %s", r)
 	}
 }
 
@@ -311,5 +311,23 @@ func TestNormalizeConfigTrimsPasswords(t *testing.T) {
 	normalizeConfig(&empty)
 	if empty.Password != "" || empty.SSHPassword != "" {
 		t.Fatal("空白密码应清成空串")
+	}
+}
+
+func TestExplicitTargetDoesNotInheritSecrets(t *testing.T) {
+	credMu.Lock()
+	saved := credState
+	credState = credStore{cfg: connConfig{Host: "original", Password: "test-only", SSHPassword: "test-only"}, unlocked: true}
+	credMu.Unlock()
+	defer func() { credMu.Lock(); credState = saved; credMu.Unlock() }()
+	ap := model.APIParams{Host: "other"}
+	FillCreds(&ap)
+	if ap.Password != "" || ap.SSHPassword != "" {
+		t.Fatal("unexpected credentials")
+	}
+	w := httptest.NewRecorder()
+	ServerCheck(w, httptest.NewRequest("POST", "/api/server-check?host=other", nil))
+	if w.Code != 400 || strings.Contains(w.Body.String(), "test-only") {
+		t.Fatal("probe should reject parameters")
 	}
 }

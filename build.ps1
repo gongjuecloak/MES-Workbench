@@ -40,7 +40,41 @@ try {
     go vet ./...
     if ($LASTEXITCODE -ne 0) { throw "静态检查未通过，已中止构建" }
     $binary = Join-Path $releaseDir ('.build-' + [guid]::NewGuid().ToString('N') + '.exe')
-    go build -buildvcs=false -trimpath -ldflags $flags -o $binary .
+    # Keep a stable deployment secret per release account, independent of signing.
+    Add-Type -AssemblyName System.Security
+    $store = Join-Path $env:LOCALAPPDATA 'SMOM-Workbench\build'
+    [IO.Directory]::CreateDirectory($store) | Out-Null
+    $secretPath = Join-Path $store 'deployment-v1.dpapi'
+    $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
+    if (![IO.File]::Exists($secretPath)) {
+        $seed = New-Object byte[] 32
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($seed) } finally { $rng.Dispose() }
+        $protected = [Security.Cryptography.ProtectedData]::Protect($seed,$null,$scope)
+        $file = [IO.File]::Open($secretPath,'CreateNew','Write','None')
+        try { $file.Write($protected,0,$protected.Length) } finally { $file.Dispose() }
+        Write-Warning '首次生成共享连接构建材料。更换构建账户后需重新配置共享连接。'
+    }
+    $seed = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($secretPath),$null,$scope)
+    if ($seed.Length -ne 32) { throw '共享构建材料异常' }
+    $record = ''
+    if (Test-Path -LiteralPath "$project\known_hosts") {
+        $record = [IO.File]::ReadAllText("$project\known_hosts").Trim()
+        if ($record -cnotmatch '^[^\s,]+ ssh-ed25519 [A-Za-z0-9+/=]+$') { throw '请提供一条已确认的 SSH Ed25519 主机记录' }
+    }
+    $source = "$binary.go"
+    $overlay = "$binary.json"
+    $original = Join-Path $project 'internal\cleaner\deployment\material.go'
+    $replace = @{}
+    $replace[$original] = $source
+    try {
+        [IO.File]::WriteAllText($source,"package deployment`nvar Material=[]byte{$($seed -join ',')}`nvar HostRecord=[]byte{$([Text.Encoding]::UTF8.GetBytes($record) -join ',')}`n")
+        [IO.File]::WriteAllText($overlay,(@{Replace=$replace} | ConvertTo-Json))
+        go build -overlay $overlay -buildvcs=false -trimpath -ldflags $flags -o $binary .
+    } finally {
+        [IO.File]::Delete($source)
+        [IO.File]::Delete($overlay)
+    }
     if ($LASTEXITCODE -ne 0) { throw "构建失败" }
     $stream = [IO.File]::Open($binary, 'Open', 'ReadWrite', 'None')
     try {

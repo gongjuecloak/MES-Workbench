@@ -1,15 +1,10 @@
-// Package appdata 决定运行数据（连接密文 / 日志 / 备份）落在哪里。
-//
-// 程序本身是单文件 exe，运行后会产生三类东西：连接信息密文、日志、执行前备份。
-// 为了让「分享」这件事不出错，这些数据统一放在 exe 同级的 _data 目录里：
-// 发布文件夹里只有程序和说明，把整个文件夹拷给别人也不会带上自己的连接配置。
-//
-// 未调用 InitDataDir（例如 go test）时，路径仍按当前目录的相对路径处理。
+// Package appdata 管理工作台数据。连接凭据独立保存在当前用户本机目录。
 package appdata
 
 import (
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 var (
@@ -55,7 +50,7 @@ func setDataDir(d string) {
 	for _, name := range []string{"config.json", "molding.json", "legacy-transfer.json"} {
 		relocate(filepath.Join(d, name), ConfigPath(name))
 	}
-	VaultFile = relocate(filepath.Join(d, "connection.vault"), ConfigPath("connection.vault"))
+	VaultFile = LocalVaultPath()
 	AuditFile = relocate(filepath.Join(d, "audit.jsonl"), filepath.Join(d, "logs", "audit.jsonl"))
 	SessionFile = relocate(filepath.Join(d, "smom-session.dat"), ConfigPath("smom-session.dat"))
 	DirLogs = filepath.Join(d, "logs")
@@ -83,4 +78,13 @@ func relocate(oldPath, newPath string) string {
 		return oldPath
 	}
 	return newPath
+}
+
+// LocalVaultPath never falls back to the executable or a UNC share.
+func LocalVaultPath() string {
+	base, err := os.UserCacheDir()
+	if err != nil || !filepath.IsAbs(base) || strings.HasPrefix(base, `\`) {
+		return ""
+	}
+	return filepath.Join(base, "SMOM-Workbench", "server", "connection-v3.vault")
 }

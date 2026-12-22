@@ -516,7 +516,7 @@
                   <label class="field"><span>主机 Host</span><input id="host" value="127.0.0.1" autocomplete="off" /></label>
                   <label class="field"><span>端口 Port</span><input id="port" value="5432" autocomplete="off" /></label>
                   <label class="field"><span>数据库名 Database</span><input id="database" value="smom" autocomplete="off" /></label>
-                  <label class="field"><span>用户名 User</span><input id="user" value="postgres" autocomplete="off" /></label>
+                  <label class="field"><span>用户名 User</span><input id="user" autocomplete="off" /></label>
                   <label class="field"><span>密码 Password</span>
                     <div class="pw"><input id="password" type="password" placeholder="数据库密码" autocomplete="off" />
                       <button type="button" class="pw-btn" data-pw="password" aria-label="显示密码">
@@ -530,9 +530,9 @@
               <div class="group">
                 <div class="group-h">SSH 隧道 <span class="tag warn">远程库必填</span></div>
                 <div class="grid">
-                  <label class="field"><span>SSH 主机</span><input id="sshHost" placeholder="服务器 IP，如 192.168.30.31" autocomplete="off" /></label>
+                  <label class="field"><span>SSH 主机</span><input id="sshHost" placeholder="由管理员填写" autocomplete="off" /></label>
                   <label class="field"><span>SSH 端口</span><input id="sshPort" value="22" autocomplete="off" /></label>
-                  <label class="field"><span>SSH 用户名</span><input id="sshUser" value="solinkuser" autocomplete="off" /></label>
+                  <label class="field"><span>SSH 用户名</span><input id="sshUser" autocomplete="off" /></label>
                   <label class="field"><span>SSH 密码</span>
                     <div class="pw"><input id="sshPassword" type="password" placeholder="与私钥二选一" autocomplete="off" />
                       <button type="button" class="pw-btn" data-pw="sshPassword" aria-label="显示密码">
@@ -542,7 +542,7 @@
                   <label class="field"><span>SSH 私钥路径（可选）</span><input id="sshKeyFile" placeholder="留空则用密码" autocomplete="off" /></label>
                 </div>
                 <p class="note">走 SSH 时，上方「主机」填 <b>127.0.0.1</b> 即可，工具会自动把端口转发过去；不要填本机地址。</p>
-                <p class="note">SSH 主机公钥须经管理员确认，并添加到工作台数据目录或用户 <code>.ssh</code> 目录下的 <code>known_hosts</code>。</p>
+                <p class="note">共享版使用发布时确认的 SSH 主机公钥和密码认证。本机版读取 known_hosts。</p>
               </div>
             </div>
           </div>
@@ -634,7 +634,7 @@
         <div class="card">
           <div class="card-h"><h2>安全边界</h2></div>
           <div class="card-b">
-            <p class="note" style="margin-top:0">程序本身即「能连库的钥匙」——拿到 exe 就能连库；密钥文件只保护<b>查看与修改</b>连接信息。固定密钥在 exe 内防不住反编译，请把程序放在受控的工位机上。</p>
+            <p class="note" style="margin-top:0">共享版由管理员首次配置，其他电脑打开同一共享程序即可使用连接。管理密钥文件请离线保管。</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
               <button class="btn btn-ghost btn-sm" id="btnSettingsKey">生成新的密钥文件</button>
               <button class="btn btn-ghost btn-sm" data-goto="log">查看操作日志</button>
@@ -710,7 +710,7 @@
 <div class="modal-mask" id="keyModal">
   <div class="modal">
     <h3 id="keyTitle">选择密钥文件</h3>
-    <p class="sub" id="keySub">连接信息已经加密放在程序里，谁拿到程序都能直接连库。但要「查看」或「修改」，必须出示当初生成的密钥文件。</p>
+    <p class="sub" id="keySub">要「查看」或「修改」，必须出示当初生成的密钥文件。</p>
     <label class="field"><span>密钥文件（.key）</span><input id="keyFile" type="file" accept=".key,.txt,text/plain" /></label>
     <div class="or-sep" id="keyOrSep">或使用旧版主密码</div>
     <label class="field" id="keyPwWrap"><span>主密码</span><input id="keyInput" type="password" placeholder="只有旧配置才需要" autocomplete="off" /></label>

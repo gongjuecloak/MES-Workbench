@@ -126,3 +126,25 @@ func wrapErr(prefix string, err error) error {
 	}
 	return fmt.Errorf("%s：%s", prefix, FriendlyErr(err))
 }
+
+// ConnectionMessage returns fixed, non-sensitive diagnostics for connection failures.
+func ConnectionMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	msg := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(msg, "known_hosts"), strings.Contains(msg, "主机密钥"), strings.Contains(msg, "主机未受信任"):
+		return "SSH 主机公钥未通过校验，请管理员核对信任记录"
+	case strings.Contains(msg, "unable to authenticate"), strings.Contains(msg, "ssh 认证失败"), strings.Contains(msg, "私钥"), strings.Contains(msg, "ssh 需要密码"):
+		return "SSH 认证失败，请管理员核对认证配置"
+	case strings.Contains(msg, "28p01"), strings.Contains(msg, "password authentication failed"), strings.Contains(msg, "28000"):
+		return "数据库认证失败，请管理员核对连接配置"
+	case strings.Contains(msg, "timeout"), strings.Contains(msg, "deadline exceeded"), strings.Contains(msg, "超时"):
+		return "网络连接超时，请检查内网或 VPN"
+	case strings.Contains(msg, "ssh"):
+		return "SSH 隧道建立失败，请检查网络和 SSH 服务"
+	default:
+		return "数据库连接失败，请检查网络和数据库服务"
+	}
+}

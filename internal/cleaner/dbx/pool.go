@@ -23,7 +23,7 @@ import (
 	"os"
 	"smom-helper-workbench/internal/cleaner/logx"
 	"smom-helper-workbench/internal/cleaner/model"
-	"smom-helper-workbench/internal/cleaner/util"
+
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -118,7 +118,17 @@ func (e *pooledConn) dial(ap model.APIParams) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	setup, stopSetup := context.WithTimeout(ctx, 10*time.Second)
 	defer stopSetup()
-	conn, err := pgx.Connect(setup, dsn)
+	config, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		cancel()
+		if tunnelClean != nil {
+			tunnelClean()
+		}
+		return fmt.Errorf("数据库连接配置格式错误")
+	}
+	config.RuntimeParams["statement_timeout"] = strconv.Itoa(StatementTimeoutMs())
+	config.RuntimeParams["application_name"] = "mes-barcode-cleaner"
+	conn, err := pgx.ConnectConfig(setup, config)
 	if err != nil {
 		cancel()
 		if tunnelClean != nil {
@@ -127,24 +137,7 @@ func (e *pooledConn) dial(ap model.APIParams) error {
 		return err
 	}
 
-	// 语句级超时 + 便于 DBA 在 pg_stat_activity 里认出是谁。
-	if _, err := conn.Exec(setup, fmt.Sprintf("SET statement_timeout = %d", StatementTimeoutMs())); err != nil {
-		_ = conn.Close(ctx)
-		cancel()
-		if tunnelClean != nil {
-			tunnelClean()
-		}
-		return err
-	}
-	_, _ = conn.Exec(setup, "SET application_name = 'mes-barcode-cleaner'")
-
-	// 只在「新建」时记一条，复用不记：这样日志里能直接看出省掉了多少次握手。
-	if ap.SSHHost != "" {
-		logx.LogInfo("[连接池] 新建连接：DB %s:%s/%s（经 SSH %s:%s 转发到本地 %s）",
-			ap.Host, util.StringOr(ap.Port, "5432"), ap.Database, ap.SSHHost, util.StringOr(ap.SSHPort, "22"), dbPort)
-	} else {
-		logx.LogInfo("[连接池] 新建连接：DB %s:%s/%s", ap.Host, util.StringOr(ap.Port, "5432"), ap.Database)
-	}
+	logx.LogInfo("[连接池] 新建连接，SSH=%t", ap.SSHHost != "")
 
 	e.conn = conn
 	e.ctx = ctx
@@ -254,7 +247,7 @@ func acquire(ap model.APIParams) (*pooledConn, error) {
 	}
 
 	if e.usable() {
-		if idle := e.idle(); idle > poolPingAfter {
+		if idle := e.idle(); ap.SSHHost != "" || idle > poolPingAfter {
 			pctx, pcancel := context.WithTimeout(e.ctx, 3*time.Second)
 			err := e.conn.Ping(pctx)
 			pcancel()

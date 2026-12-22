@@ -32,6 +32,7 @@ func WorkspaceFragment() (string, error) {
 
 // Handler registers the cleaner in the shared workbench process.
 func Handler(prefillDSN string, auth *smomauth.Store, client *http.Client) http.Handler {
+	creds.StartRefresh()
 	if err := creds.AutoUnlock(); err != nil {
 		logx.LogWarn("连接信息未能加载：%v", err)
 	}

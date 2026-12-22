@@ -1,29 +1,12 @@
 package creds
 
-// 连接信息的加密存储。
-//
-// 按需求定的规则：
-//  1. 连接信息固定保存在本机，落盘永远是密文；
-//  2. 程序运行时不生成任何本机密钥文件（不用 DPAPI），用的是**编进程序的固定密钥**，
-//     所以启动即可解开密文用于「连接数据库」；
-//  3. 但「查看 / 修改」连接信息必须有主密码，没有主密码就什么都看不到、也改不了。
-//
-// 两层密钥：
-//   - DEK（数据密钥，随机 32 字节）：直接加密配置；
-//   - wrapKey：编译期固定常量派生，用来包裹 DEK —— 让程序随时能拿到 DEK 去连库。
-// 主密码不参与解密，而是作为「管理门禁」：vault 里存 PBKDF2(master) 的校验值，
-// 校验通过才把 admin 置为 true，前端这才允许拿字段、允许保存。
-//
-// 安全边界（必须在文档里讲清）：固定密钥在程序里，能防「文件被直接打开看到明文」，
-// 防不住「拿到 exe 反编译」。这是「读取使用不需要密钥」这个前提的必然代价。
-
+// 服务端本机保存连接，Windows DPAPI 保护数据密钥。禁止在程序中携带连接配置。
 import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
-	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -41,46 +24,10 @@ import (
 )
 
 const (
-	vaultVersion  = 2
+	vaultVersion  = 3
 	kdfIterations = 200000
 	minMasterLen  = 6
 )
-
-// vaultFile 是完整路径（默认相对当前目录，启动时由 initDataDir 指向 exe 旁的 _data），
-// 定义见 paths.go。
-
-// builtinSeed 是编进程序的固定密钥种子（不落地、不依赖本机环境）。
-// 换成别的字符串会让已有的 connection.vault 解不开，等于强制重新配置。
-const builtinSeed = "MBC::vault::fixed::7d41c9a2f8b6e0531c4a9d27be6385f0::mes-barcode-cleaner"
-
-// bundledVault 是「出厂配置」：把加密后的连接信息直接编进 exe。
-// 这样把 exe 单独发给别人，对方双击就能连库，不需要填任何东西。
-// 内容由 固化到exe.bat 从 发布/_data/connection.vault 复制到 internal/creds/vault/internal.vault。
-//
-// 为什么不直接 embed 单个文件：那份密文配上源码里的 builtinSeed 就能解出数据库密码，
-// 一旦被当成源码提交出去就等于泄密。改成 embed 整个 vault 目录，真实文件由
-// .gitignore 挡住，仓库里只有 vault/placeholder.txt，clone 下来照样能编译。
-//
-//go:embed vault
-var bundledFS embed.FS
-
-// bundledVaultPath 是目录内真实配置的位置；不存在时 bundledVault 为 nil，
-// vaultBytes 会按「未配置」处理。
-const bundledVaultPath = "vault/internal.vault"
-
-var bundledVault = func() []byte {
-	b, err := bundledFS.ReadFile(bundledVaultPath)
-	if err != nil {
-		return nil
-	}
-	return b
-}()
-
-// wrapKey 由固定种子派生，长度 32 字节（AES-256）。
-func wrapKey() []byte {
-	h := sha256.Sum256([]byte(builtinSeed))
-	return h[:]
-}
 
 // connConfig 是完整连接信息（含明文密码），只在内存与密文中出现。
 type connConfig struct {
@@ -107,33 +54,16 @@ type vaultData struct {
 	Iter       int    `json:"iter"`       // PBKDF2 迭代次数
 	MasterHash string `json:"masterHash"` // PBKDF2(master, salt)，旧版主密码校验值
 	KeyHash    string `json:"keyHash"`    // 密钥文件的校验值（base64），没有表示还没绑定密钥文件
-	DEKWrap    string `json:"dekWrap"`    // seal(wrapKey, DEK)
+	DEKWrap    string `json:"dekWrap"`    // Windows DPAPI
 	Cfg        string `json:"cfg"`        // seal(DEK, configJSON)
 	UpdatedAt  string `json:"updatedAt"`
 }
 
-// ---------- 配置来源 ----------
+const sourceLocal = "local"
 
-// vaultSource 说明当前用的配置从哪来，仅用于日志与状态展示。
-const (
-	sourceLocal   = "local"   // exe 旁边 _data/connection.vault（本机改过的）
-	sourceBundled = "bundled" // 编进 exe 的出厂配置
-)
-
-// vaultBytes 返回当前生效的配置内容。
-// 优先级：本机 _data 覆盖 > 编进 exe 的出厂配置。都没有才算未配置。
 func vaultBytes() ([]byte, string, error) {
-	if raw, err := os.ReadFile(appdata.VaultFile); err == nil {
-		return raw, sourceLocal, nil
-	}
-	// 编进程序的出厂配置：必须是真的能解析的 vault，占位空文件视为没有。
-	var probe struct {
-		V int `json:"v"`
-	}
-	if len(bundledVault) > 0 && json.Unmarshal(bundledVault, &probe) == nil && probe.V > 0 {
-		return bundledVault, sourceBundled, nil
-	}
-	return nil, "", os.ErrNotExist
+	raw, err := os.ReadFile(appdata.VaultFile)
+	return raw, sourceLocal, err
 }
 
 var credMu sync.RWMutex
@@ -242,7 +172,7 @@ func saveVaultWith(cfg connConfig, masterToSet, keyHashToSet string) error {
 	// 能复用就复用 DEK，避免每次保存都换密钥。
 	if hasOld {
 		if wrap, err := unb64(old.DEKWrap); err == nil {
-			if d, err := open(wrapKey(), wrap); err == nil && len(d) == 32 {
+			if d, err := cryptVaultKey(wrap, false); err == nil && len(d) == 32 {
 				dek = d
 			}
 		}
@@ -270,7 +200,7 @@ func saveVaultWith(cfg connConfig, masterToSet, keyHashToSet string) error {
 		iter = kdfIterations
 	}
 
-	wrap, err := seal(wrapKey(), dek)
+	wrap, err := cryptVaultKey(dek, true)
 	if err != nil {
 		return err
 	}
@@ -329,9 +259,12 @@ func saveVaultWith(cfg connConfig, masterToSet, keyHashToSet string) error {
 
 // ---------- 启动加载 ----------
 
-// AutoUnlock 启动时用固定密钥解开 DEK，让「连接可用」。
+// AutoUnlock 启动时用当前用户 DPAPI 解开 DEK，让「连接可用」。
 // 注意：这一步只让程序能连库，不会把配置暴露给前端（admin 仍为 false）。
 func AutoUnlock() error {
+	if sharedMode() {
+		return reloadShared()
+	}
 	if _, _, err := vaultBytes(); err != nil {
 		credMu.Lock()
 		credState = credStore{}
@@ -350,9 +283,9 @@ func AutoUnlock() error {
 	if err != nil {
 		return errors.New("配置文件的密钥段损坏")
 	}
-	dek, err := open(wrapKey(), wrap)
+	dek, err := cryptVaultKey(wrap, false)
 	if err != nil {
-		return errors.New("配置文件与程序的固定密钥不匹配（可能是别的程序或旧格式生成的）")
+		return errors.New("请使用保存连接的服务端 Windows 账户启动，或由管理员重新配置")
 	}
 	cfgEnc, err := unb64(v.Cfg)
 	if err != nil {
@@ -416,6 +349,9 @@ func normalizeConfig(c *connConfig) bool {
 // unlockWithPassword 校验主密码，通过后开放「查看/修改」权限。
 // 它不解密任何东西 —— 配置本来就能用固定密钥解开，主密码只是门禁。
 func unlockWithPassword(master string) error {
+	if sharedMode() {
+		return errors.New("共享连接请用管理密钥解锁")
+	}
 	v, err := loadVault()
 	if err != nil {
 		return err
@@ -463,6 +399,9 @@ func keyGateHash(content string) string {
 
 // unlockWithKey 用密钥文件内容换取「查看/修改」权限。
 func unlockWithKey(content string) error {
+	if sharedMode() {
+		return unlockShared(content)
+	}
 	v, err := loadVault()
 	if err != nil {
 		return err
@@ -508,6 +447,11 @@ func generateAccessKey() (string, error) {
 
 // lockAdmin 收回「查看/修改」权限（进程内有效）。
 func lockAdmin() {
+	if sharedMode() {
+		sharedState.Lock()
+		defer sharedState.Unlock()
+		sharedState.admin = nil
+	}
 	credMu.Lock()
 	credState.admin = false
 	credMu.Unlock()
@@ -527,17 +471,18 @@ func storedCreds() (connConfig, bool) {
 
 // FillCreds 在请求未带连接细节时补上已保存的内容，使浏览器端完全不需要持有明文。
 //   - useSaved=true（前端锁定态）：整份连接信息以保存值为准，只保留业务参数；
-//   - 否则只补密码，不覆盖用户手填的地址。
+//   - 指定其他连接时绝不自动带上已保存的密码。
 func FillCreds(ap *model.APIParams) {
 	cfg, ok := storedCreds()
 	if !ok {
 		return
 	}
-	if ap.UseSaved || (strings.TrimSpace(ap.Host) == "" && strings.TrimSpace(ap.SSHHost) == "") {
-		ap.DSN = ""
-		ap.Host, ap.Port, ap.Database, ap.User, ap.SSLMode = cfg.Host, cfg.Port, cfg.Database, cfg.User, cfg.SSLMode
-		ap.SSHHost, ap.SSHPort, ap.SSHUser, ap.SSHKeyFile = cfg.SSHHost, cfg.SSHPort, cfg.SSHUser, cfg.SSHKeyFile
+	if !ap.UseSaved && (ap.DSN != "" || (ap.Host != "" || ap.SSHHost != "") && (ap.Host != cfg.Host || ap.Port != cfg.Port || ap.User != cfg.User || ap.Database != cfg.Database || ap.SSLMode != cfg.SSLMode || ap.SSHHost != cfg.SSHHost || ap.SSHPort != cfg.SSHPort || ap.SSHUser != cfg.SSHUser || ap.SSHKeyFile != cfg.SSHKeyFile)) {
+		return
 	}
+	ap.DSN = ""
+	ap.Host, ap.Port, ap.Database, ap.User, ap.SSLMode = cfg.Host, cfg.Port, cfg.Database, cfg.User, cfg.SSLMode
+	ap.SSHHost, ap.SSHPort, ap.SSHUser, ap.SSHKeyFile = cfg.SSHHost, cfg.SSHPort, cfg.SSHUser, cfg.SSHKeyFile
 	if ap.Password == "" {
 		ap.Password = cfg.Password
 	}
@@ -556,13 +501,18 @@ func maskSecret(s string) string {
 
 // redactConfig 用于日志：密码一律打码。
 func redactConfig(c connConfig) string {
-	return fmt.Sprintf("host=%s port=%s db=%s user=%s password=%s | ssh=%s:%s user=%s password=%s",
-		c.Host, c.Port, c.Database, c.User, maskSecret(c.Password),
-		c.SSHHost, c.SSHPort, c.SSHUser, maskSecret(c.SSHPassword))
+	return fmt.Sprintf("数据库密码=%s SSH密码=%s", maskSecret(c.Password), maskSecret(c.SSHPassword))
 }
 
 // VaultStatus 供 UI 展示。刻意不含任何连接字段。
 func VaultStatus() map[string]any {
+	if sharedMode() {
+		sharedState.Lock()
+		defer sharedState.Unlock()
+		credMu.RLock()
+		defer credMu.RUnlock()
+		return map[string]any{"shared": true, "source": "shared", "problem": sharedState.problem, "configured": credState.configured, "unlocked": credState.unlocked, "admin": credState.admin, "hasKey": credState.hasKey, "updatedAt": credState.updatedAt}
+	}
 	credMu.RLock()
 	defer credMu.RUnlock()
 	return map[string]any{
