@@ -90,7 +90,7 @@ func (d *desktop25) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := d.auth.WaitPage(r, ctx); err != nil {
-		json.NewEncoder(w).Encode(map[string]string{"fatal": "条码页准备已中止，请确认当前登录状态"})
+		json.NewEncoder(w).Encode(map[string]string{"fatal": err.Error()})
 		return
 	}
 	err := fast25.Run(ctx, opts, func(line []byte) error {

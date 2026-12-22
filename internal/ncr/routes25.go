@@ -48,6 +48,26 @@ func (s *server) list25(ctx context.Context, token, path string) ([]obj25, error
 	}
 	return page.List, nil
 }
+func activeParentOrder(o obj25) bool {
+	switch strings.ToUpper(stringValue(o, "workOrderStatus", "woStatus", "status")) {
+	case "RL", "RELEASED", "IN_PROGRESS", "STARTED", "已下达", "生产中", "已开工":
+		return true
+	}
+	return false
+}
+func parentRouteID(detail, summary obj25) string {
+	for _, record := range []obj25{detail, summary} {
+		for _, field := range []string{"routeId", "routingId"} {
+			if record[field] == nil {
+				continue
+			}
+			if id := strings.TrimSpace(fmt.Sprint(record[field])); id != "" && id != "0" && id != "<nil>" {
+				return id
+			}
+		}
+	}
+	return ""
+}
 func (s *server) parent25(ctx context.Context, token string, serial obj25, row *barcodeStatus) obj25 {
 	row.source25 = "上阶反查"
 	row.NextReason = "缺少上阶匹配条件"
@@ -69,9 +89,10 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 		node         obj25
 	}
 	var best []option
+	var exact, active, matched int
 	seen := map[string]bool{}
 	for _, parent := range parents {
-		code := stringValue(parent, "materialCode", "parentMaterialCode")
+		code := stringValue(parent, "parentMaterialCode", "materialCode")
 		if code == "" {
 			raw, err := s.get(ctx, token, "/project/bom/get?id="+url.QueryEscape(stringValue(parent, "id", "bomId")))
 			if err != nil {
@@ -98,13 +119,9 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 			if stringValue(o, "materialCode") != code {
 				continue
 			}
+			exact++
 			wo := stringValue(o, "woNo", "workOrderNo")
-			switch strings.ToUpper(stringValue(o, "status", "woStatus")) {
-			case "RELEASED", "IN_PROGRESS", "STARTED", "已下达", "生产中", "已开工":
-			default:
-				continue
-			}
-			if wo == "" {
+			if wo == "" || !activeParentOrder(o) {
 				continue
 			}
 			raw, err := s.get(ctx, token, "/pmc/work-order/get?id="+url.QueryEscape(stringValue(o, "id")))
@@ -113,14 +130,15 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 				return nil
 			}
 			info, _ := asObject(raw)
-			if stringValue(info, "woNo", "workOrderNo") != wo {
+			if material := stringValue(info, "materialCode"); stringValue(info, "woNo", "workOrderNo") != wo || (material != "" && material != code) {
 				row.NextReason = "工单详情不一致"
 				return nil
 			}
-			route := stringValue(info, "routeId")
-			if route == "" {
-				route = stringValue(o, "routeId")
+			if stringValue(info, "workOrderStatus", "woStatus") != "" && !activeParentOrder(info) {
+				continue
 			}
+			active++
+			route := parentRouteID(info, o)
 			valid := false
 			ids := map[string]bool{}
 			for _, key := range []string{"bomList", "materialList", "workOrderBomList", "parts", "details"} {
@@ -139,6 +157,7 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 			if !valid {
 				continue
 			}
+			matched++
 			if route == "" {
 				row.NextReason = "上阶路线待核实"
 				return nil
@@ -158,6 +177,19 @@ func (s *server) parent25(ctx context.Context, token string, serial obj25, row *
 				best = append(best, option{code, wo, n})
 			}
 		}
+	}
+	if len(best) == 0 {
+		switch {
+		case exact == 0:
+			row.NextReason = "已找到上阶 BOM，未查到料号完全匹配的上阶工单"
+		case active == 0:
+			row.NextReason = fmt.Sprintf("匹配 %d 张上阶工单，未确认有效生产状态", exact)
+		case matched == 0:
+			row.NextReason = fmt.Sprintf("%d 张有效上阶工单的 BOM 明细未匹配子件 %s", active, row.MaterialCode)
+		default:
+			row.NextReason = "上阶工单已匹配子件，路线中未找到对应投料工序或入口"
+		}
+		return nil
 	}
 	if len(best) != 1 {
 		row.NextReason = fmt.Sprintf("上阶工序待核实，候选 %d 项", len(best))

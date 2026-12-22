@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -125,6 +126,7 @@ func (s *Store) PageContext(r *http.Request) (string, context.Context, func(), b
 }
 
 type pageStart struct {
+	issue  error
 	done   chan struct{}
 	cancel context.CancelFunc
 }
@@ -132,7 +134,7 @@ type pageStart struct {
 // The account has already been verified. Only barcode work needs the embedded page.
 // The password is passed once to the normal login form and is never stored on Store.
 func (s *Store) preparePage(id, account, password string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	start := &pageStart{done: make(chan struct{}), cancel: cancel}
 	s.mu.Lock()
 	if s.pageStarts == nil {
@@ -144,11 +146,16 @@ func (s *Store) preparePage(id, account, password string) {
 		defer cancel()
 		defer close(start.done)
 		if ctx.Err() == nil {
-			_ = s.pageLogin.Start(ctx, pageProfile(id), account, password)
+			if err := s.pageLogin.Start(ctx, pageProfile(id), account, password); err != nil {
+				start.issue = fmt.Errorf("工作台已登录，流程卡页面未完成登录。请检查内网 MES 网页是否可用，再用正式库账号密码登录工作台")
+			}
 		}
 		password = ""
+		if ctx.Err() == context.DeadlineExceeded {
+			start.issue = fmt.Errorf("工作台已登录，流程卡页面启动超时。请检查内网连接后重新登录")
+		}
 		s.mu.Lock()
-		if s.pageStarts[id] == start {
+		if s.pageStarts[id] == start && start.issue == nil {
 			delete(s.pageStarts, id)
 		}
 		s.mu.Unlock()
@@ -166,6 +173,7 @@ func (s *Store) WaitPage(r *http.Request, ctx context.Context) error {
 	if start != nil {
 		select {
 		case <-start.done:
+			return start.issue
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -177,6 +185,7 @@ func (s *Store) revokePage(id string) {
 	s.mu.Lock()
 	cancel := s.pageContexts[id]
 	start := s.pageStarts[id]
+	delete(s.pageStarts, id)
 	s.mu.Unlock()
 	if start != nil {
 		start.cancel()
